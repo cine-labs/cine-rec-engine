@@ -29,7 +29,7 @@ self-hosted system.
 ## 60-second local run
 
 ```bash
-git clone https://github.com/DovBerKaplan/cine-rec-engine \
+git clone https://github.com/cine-labs/cine-rec-engine \
   && cd cine-rec-engine/demo
 docker compose up   # Postgres + 830 real titles + recommendations
 ```

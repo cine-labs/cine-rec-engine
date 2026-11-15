@@ -26,3 +26,6 @@ rust/*/target/
 
 # Rust extension (built locally; wheels bundle it at release time)
 *.so
+
+# tool state
+.claude-flow/

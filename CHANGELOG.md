@@ -227,7 +227,7 @@ line; recorded here for completeness).
 - **Property tests** (hypothesis): score bounds, no-NaN on partial
   input, order independence, and fast-path == full-path parity on
   RANDOM pairs (complementing the fixed golden vectors).
-- **Docs site** — https://dovberkaplan.github.io/cine-rec-engine/ :
+- **Docs site** — https://cine-labs.github.io/cine-rec-engine/ :
   mkdocs-material via Pages Actions — architecture (recall → scoring →
   rerank), interactive HTTP API reference (OpenAPI), data contract,
   personalization, benchmark, stability policy. The browser demo is

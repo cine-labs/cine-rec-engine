@@ -1,8 +1,8 @@
 site_name: cine-rec-engine
 site_description: Content-based movie & series recommendations over your own PostgreSQL TMDB mirror
-site_url: https://dovberkaplan.github.io/cine-rec-engine/
-repo_url: https://github.com/DovBerKaplan/cine-rec-engine
-repo_name: DovBerKaplan/cine-rec-engine
+site_url: https://cine-labs.github.io/cine-rec-engine/
+repo_url: https://github.com/cine-labs/cine-rec-engine
+repo_name: cine-labs/cine-rec-engine
 
 theme:
   name: material

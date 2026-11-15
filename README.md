@@ -2,7 +2,7 @@
 
 > Extracted from a production self-hosted system — the same scorer serves real users daily. [Where this came from →](ORIGIN.md)
 
-[![CI](https://github.com/DovBerKaplan/cine-rec-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/DovBerKaplan/cine-rec-engine/actions/workflows/ci.yml)
+[![CI](https://github.com/cine-labs/cine-rec-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/cine-labs/cine-rec-engine/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](pyproject.toml)
 
@@ -10,14 +10,14 @@
 
 **PostgreSQL in · ranked titles out · zero external calls on the hot path.**
 
-**🖥️ [Try it in your browser — no install](https://dovberkaplan.github.io/cine-rec-engine/demo/)** — every recommendation precomputed by the real engine, each row with its *why*, plus two user personas producing entirely different lists. Recommendations are picked from the bundled **830-title demo catalog**, not from all of TMDB — point the engine at your own mirror (ingest included) for the full catalog. 📚 **[Documentation site](https://dovberkaplan.github.io/cine-rec-engine/)** — architecture, HTTP API reference, data contract, the public benchmark, and the stability policy.
+**🖥️ [Try it in your browser — no install](https://cine-labs.github.io/cine-rec-engine/demo/)** — every recommendation precomputed by the real engine, each row with its *why*, plus two user personas producing entirely different lists. Recommendations are picked from the bundled **830-title demo catalog**, not from all of TMDB — point the engine at your own mirror (ingest included) for the full catalog. 📚 **[Documentation site](https://cine-labs.github.io/cine-rec-engine/)** — architecture, HTTP API reference, data contract, the public benchmark, and the stability policy.
 
 ![demo](docs/demo.gif)
 
 ## Try it in 60 seconds — no API key
 
 ```bash
-git clone https://github.com/DovBerKaplan/cine-rec-engine && cd cine-rec-engine/demo
+git clone https://github.com/cine-labs/cine-rec-engine && cd cine-rec-engine/demo
 docker compose up          # Postgres + 830 real titles + recommendations
 ```
 

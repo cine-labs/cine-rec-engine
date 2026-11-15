@@ -25,13 +25,16 @@ Five tuned encoders live on Hugging Face under
 fine-tune of a permissively-licensed base model; the base-model lineage
 and license are recorded in each model card.
 
-| Space | Dim | Languages | Best at | Base model |
-|---|---|---|---|---|
-| `bge` | 768 | en | strongest English-only retrieval | `BAAI/bge-base-en-v1.5` (MIT) |
-| `mpnet` | 768 | multilingual | mixed-language catalogs | `paraphrase-multilingual-mpnet-base-v2` (Apache-2.0) |
-| `mpnet_enrich` | 768 | multilingual | catalogs with cinematic-tag enrichment | same, continued |
-| `e5_enrich` | 768 | multilingual | E5-style query/passage prefixes | multilingual-E5 (Apache-2.0) |
-| `minilm_tuned` | 384 | en | cheapest tuned space, CPU-friendly | `all-MiniLM-L6-v2` (Apache-2.0) |
+| Space | Dim | Languages | Held-out¹ | Best at | Base model |
+|---|---|---|---|---|---|
+| `bge` | 768 | en | **0.325** | strongest English-only retrieval | `BAAI/bge-base-en-v1.5` (MIT) |
+| `mpnet` | 768 | multilingual | 0.281 | Hebrew free-text queries | `paraphrase-multilingual-mpnet-base-v2` (Apache-2.0) |
+| `mpnet_enrich` | 768 | multilingual | 0.290 | catalogs with cinematic-tag enrichment | same, continued |
+| `e5_enrich` | 768 | multilingual | **0.310** | mixed-language catalogs — best all-round | multilingual-E5 (Apache-2.0) |
+| `minilm_tuned` | 384 | en | 0.259 | cheapest tuned space, CPU-friendly | `all-MiniLM-L6-v2` (Apache-2.0) |
+
+¹ Held-out genre-Jaccard@5 (titles never used in training) — see
+[Measured quality](#measured-quality-held-out).
 
 ### Quickstart (immediate use)
 
@@ -63,11 +66,47 @@ column when needed). The engine picks the space up from
 ### Choosing a space
 
 - **English-only catalog** → `bge` (or `minilm_tuned` on small machines).
-- **Multilingual catalog** (overviews in Hebrew, Spanish, …) → `mpnet`
-  or `e5_enrich`.
+- **Multilingual catalog** (overviews in Hebrew, Spanish, …) → `e5_enrich`
+  first: measured best all-round — +0.054 over its own base (95% CI
+  +0.026…+0.083) and above the general-purpose giants `BAAI/bge-m3`
+  (+0.036) and `multilingual-e5-large` (+0.039) at a quarter of their
+  size. Pick `mpnet` instead when Hebrew free-text queries are the
+  priority (8/12 top-10, best of the five). For absolute best Hebrew
+  retrieval at any size, stock `BAAI/bge-m3` leads (9/12, median rank 1)
+  — bring it with the recipe below.
 - **You maintain cinematic tags** (the optional `tmdb_cinematic`
   table) → the `_enrich` spaces see the full canonical template and
   perform best; without it they run on the Title+Overview fallback.
+
+### Measured quality (held-out)
+
+Evaluated 2026-11 on titles the encoders never trained on: 80 held-out
+TMDB titles (neighbors drawn from the same 80), paired bootstrap over
+titles (10k resamples) for every difference, and 12 hand-written Hebrew
+queries against held-out targets. Generic bring-your-own-catalog harness:
+[`eval/compare_encoders.py`](../eval/compare_encoders.py); the same
+tables live on every model card on Hugging Face.
+
+| encoder | dim | held-out genre-Jaccard@5 | Δ vs own base (95% CI) |
+|---|---|---|---|
+| **cine-embed-bge-v1** | 768 | **0.325** | +0.026 [−0.004, +0.055] |
+| **cine-embed-e5-enrich-v1** | 768 | **0.310** | **+0.054 [+0.026, +0.083]** |
+| BAAI/bge-base-en-v1.5 *(base of bge)* | 768 | 0.299 | — |
+| **cine-embed-mpnet-enrich-v1** | 768 | 0.290 | +0.026 [+0.002, +0.049] |
+| **cine-embed-mpnet-v1** | 768 | 0.281 | +0.016 [−0.009, +0.040] |
+| BAAI/bge-m3 *(568M general)* | 1024 | 0.274 | — |
+| intfloat/multilingual-e5-large *(560M general)* | 1024 | 0.272 | — |
+| sentence-transformers/all-mpnet-base-v2 | 768 | 0.271 | — |
+| sentence-transformers/paraphrase-multilingual-mpnet-base-v2 | 768 | 0.264 | — |
+| beeformer/Llama-movielens-mpnet | 768 | 0.263 | −0.008 [−0.037, +0.021] |
+| **cine-embed-minilm-v1** | 384 | 0.259 | +0.027 [+0.007, +0.048] |
+| intfloat/multilingual-e5-base | 768 | 0.257 | — |
+| sentence-transformers/all-MiniLM-L6-v2 | 384 | 0.232 | — |
+
+Hebrew free-text queries (n=12 held-out targets, top-10 hits / median
+rank): `cine-embed-mpnet-v1` **8/12**, rank 6 · `mpnet-enrich` 7/12,
+rank 8 · `e5-enrich` 6/12, rank 8 · stock bases 7/12 · `BAAI/bge-m3`
+(4× size) 9/12, rank 1 · beeFormer **0/12** (English-only).
 
 ### Input format (what `embed` builds)
 

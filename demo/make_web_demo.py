@@ -206,7 +206,7 @@ HTML = """<!doctype html>
  code{background:var(--panel);padding:2px 6px;border-radius:4px}
 </style></head><body>
 <div class="top"><h1>&#127916; cine-rec-engine</h1>
-<a class="star" href="https://github.com/DovBerKaplan/cine-rec-engine" target="_blank">&#9733; Star on GitHub</a></div>
+<a class="star" href="https://github.com/cine-labs/cine-rec-engine" target="_blank">&#9733; Star on GitHub</a></div>
 <div class="sub">Click a title \u2014 see the recommendations <b>and why</b> each one scored. Precomputed by the real engine from a bundled 830-title catalog (TMDB top-rated + their rec graphs), not all of TMDB.</div>
 <div class="bar" style="position:relative"><input id="q" placeholder="search any of the 830 titles\u2026" autocomplete="off"><div id="sugg" class="sugg"></div></div>
 <div class="tabs" id="tabs"></div>
@@ -214,8 +214,8 @@ HTML = """<!doctype html>
 <div id="list"></div>
 <div class="foot">
 Run it yourself \u2014 one command, no API key:<br>
-<code>git clone https://github.com/DovBerKaplan/cine-rec-engine && cd cine-rec-engine/demo && docker compose up</code><br>
-Or in Python: <code>pip install cine-rec-engine</code> \u00b7 <a href="https://github.com/DovBerKaplan/cine-rec-engine">source &amp; docs</a><br>
+<code>git clone https://github.com/cine-labs/cine-rec-engine && cd cine-rec-engine/demo && docker compose up</code><br>
+Or in Python: <code>pip install cine-rec-engine</code> \u00b7 <a href="https://github.com/cine-labs/cine-rec-engine">source &amp; docs</a><br>
 Demo catalog: 830 titles. The same engine runs in production on a larger private mirror.<br>
 Data from <a href="https://www.themoviedb.org/" target="_blank">TMDB</a> \u2014 this product uses the TMDB API but is not endorsed or certified by TMDB.
 </div>

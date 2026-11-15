@@ -5,7 +5,7 @@ Thanks for considering a contribution.
 ## Getting started
 
 ```bash
-git clone https://github.com/DovBerKaplan/cine-rec-engine
+git clone https://github.com/cine-labs/cine-rec-engine
 cd cine-rec-engine
 pip install -e ".[dev]"
 pytest                    # offline suite — no database needed
