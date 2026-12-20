@@ -983,9 +983,13 @@ a `pyproject.toml` with the entry point, `<name>/layer.py` on
 `LayerBase` with one feature that reads the titles themselves,
 `<name>/migrations/0001_init.sql` with a table of the layer's own,
 `tests/test_contract.py` on the kit, and a README with the steps. It
-installs nothing and runs nothing. `examples/layers/` holds two
-examples: a one-feature layer ("same original language") and the full
-`person_dna`.
+installs nothing and runs nothing. `examples/layers/same_language/` is
+the smallest layer that changes a score, as a whole project: one feature
+read off the titles, the contract kit as its tests, and nothing to
+migrate or build. It is not copied from the template — the template is
+a starting point with a table of its own in place; the example is the
+least there is. (`person_dna` is not duplicated here: it lives in its
+own repository, `cine-rec-person-dna`.)
 
 **Versioning.** `cine_rec_engine.layers.API_VERSION = 1`; a layer whose
 `api_version` is unsupported does not load. `layers.api` joins the

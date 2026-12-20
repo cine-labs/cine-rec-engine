@@ -1,5 +1,10 @@
 # One-command demo — NO TMDB API key needed.
 #   docker compose up -d && docker compose run --rm demo
+# With the example layer under examples/layers/ on:
+#   docker compose run --rm \
+#     -e CINE_REC_LAYERS=same_language \
+#     -e CINE_REC_LAYER_PATHS=/engine/examples/layers/same_language/same_language/layer.py:LAYER \
+#     demo
 services:
   db:
     image: pgvector/pgvector:pg16

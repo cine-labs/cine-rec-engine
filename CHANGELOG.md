@@ -208,6 +208,13 @@ versions follow [SemVer](https://semver.org/).
   No score changes — every query that feeds `cast_sim` takes the first 5
   by billing order, in Python and in Rust, and the other crew features
   read only their own jobs.
+- `examples/layers/same_language/`: the smallest layer that changes a
+  score, as a whole project — one feature read off the titles, the
+  contract kit as its tests, a README with the steps. Nothing to migrate
+  and nothing to build, so a name is all it takes to enable it:
+  `CINE_REC_LAYERS=same_language`, with the package installed or
+  `CINE_REC_LAYER_PATHS` pointing at its file. The demo's compose file
+  shows the run.
 
 ### Fixed
 - `docker compose run --rm demo` stopped at the seed: `demo/seed.py`
