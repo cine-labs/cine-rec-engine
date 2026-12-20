@@ -169,6 +169,22 @@ versions follow [SemVer](https://semver.org/).
   startup the endpoint's manifest is compared with the engine's copy: a
   different layer fails it, an unreachable one does not. No SQL, no
   request context and no user crosses the wire.
+- The contract kit (`cine_rec_engine.layers.testing`): `LayerContract`,
+  a base class a layer's own test suite inherits — `layer = LAYER` and
+  nothing else. It checks that the layer is well formed and every
+  `requires` key provided, that `compute_batch` returns its declared
+  shape, in range and the same answer twice, that a channel answers a
+  list per seed, an Enricher only the keys it was asked, a Reranker no
+  row it was not given and a `pre_cache` one the same answer whoever is
+  on the request, that the migrations apply and apply again as nothing
+  (with a database), and that `compute_batch` stays inside its budget
+  over 20 seeds × 150 candidates. `fixtures = "demo"` runs over the
+  catalog's titles; `synthetic`, the default, needs no database, and
+  there a layer can keep a golden file of its extension vectors.
+- `cine-rec layers new <name> [--dir DIR]`: a layer project — a package
+  with its entry point, a layer on `LayerBase` with one feature, a
+  migration with a table of its own, the contract kit's tests and a
+  README with the steps. It installs nothing and runs nothing.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

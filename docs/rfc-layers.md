@@ -902,24 +902,44 @@ from cine_rec_person_dna import LAYER
 
 class TestPersonDna(LayerContract):
     layer = LAYER
-    fixtures = "demo"          # or "synthetic" without a database
+    fixtures = "demo"           # or "synthetic", the default, without a database
+    budget_ms = 10              # what compute_batch may take over the whole matrix
+    golden = "golden_ext.json"  # the layer's own record of its extension vectors, or None
 ```
 
 It checks that names are well-formed and unique, that every `requires`
-key is provided, that `compute_batch` returns the declared shape in
-range and deterministically, that a channel returns a list per seed with
-`(id, media_type)` keys, that an Enricher returns only keys it was asked
-for, that a Reranker adds no row and a `pre_cache` one does not depend on
-`user_id`, that migrations run twice without error (with a database),
-and that `compute_batch` stays inside its budget on 20 seeds × 150
-candidates. A layer can keep its own golden file of extension vectors,
-in the format of `tests/golden_feature_vectors.json`.
+key is provided, that `compute_batch` returns the declared shape, in its
+declared range (before the engine would clip it), and the same answer
+twice, that a channel returns a list per seed with `(id, media_type)`
+keys, that an Enricher answers only the keys it was asked for, that a
+Reranker adds no row and a `pre_cache` one gives the same answer with a
+user on the request, that the migrations apply and apply again as
+nothing (with a database), and that `compute_batch` stays inside its
+budget on 20 seeds × 150 candidates — the best of three calls. A check
+with nothing to check is skipped and says so. A hook that reaches for
+the database in a run that has none skips its check the same way.
 
-**Template.** `cine-rec layers new <name>` writes a folder with a
-`pyproject.toml` (entry point included), `layer.py` on `LayerBase`,
-`migrations/0001_init.sql`, `tests/test_contract.py` and a README.
-`examples/layers/` holds two examples: a one-feature layer ("same
-original language") and the full `person_dna`.
+With `fixtures = "demo"` the titles are the catalog's best-rated ones,
+read through a `pool` fixture the layer's suite may replace with a
+database of its own. `synthetic` needs nothing: the titles are made up,
+so a layer can keep a golden file of its extension vectors there, in the
+format of `tests/golden_feature_vectors.json` (`golden`), rewritten with
+`CINE_REC_LAYER_GOLDEN_REGEN=1`.
+
+Every check is also a plain function — `check_well_formed`,
+`check_enricher`, `check_channels`, `check_providers`, `check_budget`,
+`check_rerankers`, `check_pre_cache_rerankers_see_no_user`,
+`check_migrations`, `check_golden` — for a suite that would rather call
+one.
+
+**Template.** `cine-rec layers new <name> [--dir DIR]` writes a project:
+a `pyproject.toml` with the entry point, `<name>/layer.py` on
+`LayerBase` with one feature that reads the titles themselves,
+`<name>/migrations/0001_init.sql` with a table of the layer's own,
+`tests/test_contract.py` on the kit, and a README with the steps. It
+installs nothing and runs nothing. `examples/layers/` holds two
+examples: a one-feature layer ("same original language") and the full
+`person_dna`.
 
 **Versioning.** `cine_rec_engine.layers.API_VERSION = 1`; a layer whose
 `api_version` is unsupported does not load. `layers.api` joins the

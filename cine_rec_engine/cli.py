@@ -9,6 +9,7 @@
     cine-rec layers explain <seed> <cand> [--json]   one pair, feature by feature
     cine-rec layers list [--all] [--json]            what is installed, what is enabled, status
     cine-rec layers check [--json]                   the startup validation, without a server
+    cine-rec layers new <name> [--dir DIR]           a layer project: package, layer, tests
 
 Every subcommand takes --dsn, defaulting to DATABASE_URL then
 CINE_REC_DATABASE_URL — same resolution order as the serving layer.
@@ -172,6 +173,41 @@ async def cmd_layers_check(args: argparse.Namespace) -> int:
         print(f"layers: {len(report['loaded'])} loaded, {len(skipped)} skipped; the layers may"
               f" take {report['request_budget_ms']:g} ms per request")
     return 1 if skipped else 0
+
+
+def cmd_layers_new(args: argparse.Namespace) -> int:
+    """Write a layer project: a package with its entry point, a layer on
+    LayerBase with one feature, a migration, the contract kit's tests and
+    a README. Nothing is installed and nothing is run — the next steps
+    are printed."""
+    from pathlib import Path
+
+    from .layers import LayerError, template
+
+    into = Path(args.dir or ".").resolve()
+    try:
+        template.check_name(args.name)
+    except LayerError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    if (into / args.name).exists():
+        print(f"error: {into / args.name} already exists", file=sys.stderr)
+        return 2
+    try:
+        folder = template.scaffold(args.name, into)
+    except OSError as e:
+        print(f"error: could not write the project: {e}", file=sys.stderr)
+        return 2
+    print(f"wrote {folder}/")
+    for relative in template.FILES:
+        print("  " + relative.replace("$layer", args.name))
+    print(f"\nnext:"
+          f"\n  cd {args.name}"
+          f'\n  pip install -e ".[dev]"'
+          f"\n  pytest"
+          f"\n  CINE_REC_LAYERS={args.name} cine-rec layers migrate"
+          f"\n  CINE_REC_LAYERS={args.name} cine-rec layers check")
+    return 0
 
 
 async def cmd_layers_migrate(args: argparse.Namespace) -> int:
@@ -394,6 +430,11 @@ def build_parser() -> argparse.ArgumentParser:
                             help="the startup validation, without a server")
     plc.add_argument("--json", action="store_true", help="the report as JSON")
     plc.set_defaults(fn=cmd_layers_check)
+    pne = pl_sub.add_parser("new", parents=[common],
+                            help="write a layer project: package, layer, migration, tests")
+    pne.add_argument("name", help="the layer — lower-case letters and underscores")
+    pne.add_argument("--dir", default=".", help="where to write it (default: here)")
+    pne.set_defaults(fn=cmd_layers_new)
     pm = pl_sub.add_parser("migrate", parents=[common],
                            help="apply the enabled layers' pending migrations")
     pm.add_argument("name", nargs="?", default=None,
