@@ -6,7 +6,7 @@ import asyncio
 import os
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Iterable, List, Optional, Tuple
+from typing import Any, FrozenSet, Iterable, List, Optional, Tuple
 
 import aiohttp
 import asyncpg
@@ -20,7 +20,7 @@ from cine_rec_engine import tables
 
 API_BASE = "https://api.themoviedb.org/3"
 
-# Only these crew jobs survive ingest (spec §4).
+# Only these crew jobs survive ingest (spec §4): the ones the scorer reads.
 CREW_JOBS = {
     "Director",
     "Creator",          # tv
@@ -29,7 +29,41 @@ CREW_JOBS = {
     "Director of Photography",
 }
 
-CAST_TOP_N = 5  # by TMDB `order`
+# How many cast members a title keeps, by TMDB `order` — as many as the
+# scorer reads, on every path, in Python and in Rust.
+CAST_TOP_N = 5
+
+ENV_CAST_TOP_N = "CINE_REC_CAST_TOP_N"
+# Comma-separated crew jobs to keep next to CREW_JOBS.
+ENV_CREW_JOBS_EXTRA = "CINE_REC_CREW_JOBS_EXTRA"
+
+
+def cast_top_n() -> int:
+    """How many cast members a title keeps: `CINE_REC_CAST_TOP_N`, read each
+    time a title is ingested. A layer that profiles people needs more than
+    the leads; the score is the same, since the scorer still reads the
+    first `CAST_TOP_N`. Unset or empty is the default; so is a value that
+    is not a positive whole number, with a warning — a wrong setting
+    never stops an ingest."""
+    raw = os.getenv(ENV_CAST_TOP_N)
+    if raw is None or not raw.strip():
+        return CAST_TOP_N
+    try:
+        value = int(raw.strip())
+    except ValueError:
+        value = 0
+    if value < 1:
+        logger.warning(f"{ENV_CAST_TOP_N}={raw!r} is not a positive whole number"
+                       f" — keeping {CAST_TOP_N}")
+        return CAST_TOP_N
+    return value
+
+
+def crew_jobs() -> FrozenSet[str]:
+    """The crew jobs a title keeps: `CREW_JOBS` and what
+    `CINE_REC_CREW_JOBS_EXTRA` adds, comma-separated, read each time."""
+    extra = os.getenv(ENV_CREW_JOBS_EXTRA, "")
+    return CREW_JOBS | frozenset(job.strip() for job in extra.split(",") if job.strip())
 
 
 @dataclass
@@ -49,23 +83,28 @@ class IngestStats:
         )
 
 
-def keep_cast(cast: Iterable[dict]) -> List[Tuple[int, str, int]]:
-    """Top-N billing by `order` → (person_id, character, cast_order)."""
+def keep_cast(cast: Iterable[dict],
+              top_n: Optional[int] = None) -> List[Tuple[int, str, int]]:
+    """Top-N billing by `order` → (person_id, character, cast_order). N is
+    `cast_top_n()` unless the caller says."""
     rows = [
         (int(c["id"]), str(c.get("character") or ""), int(c["order"]))
         for c in cast
         if c.get("id") is not None and c.get("order") is not None
     ]
     rows.sort(key=lambda r: r[2])
-    return rows[:CAST_TOP_N]
+    return rows[:cast_top_n() if top_n is None else top_n]
 
 
-def keep_crew(crew: Iterable[dict]) -> List[Tuple[int, str, Optional[str]]]:
-    """Whitelisted jobs only → (person_id, job, department)."""
+def keep_crew(crew: Iterable[dict],
+              jobs: Optional[Iterable[str]] = None) -> List[Tuple[int, str, Optional[str]]]:
+    """Whitelisted jobs only → (person_id, job, department): `crew_jobs()`
+    unless the caller says which."""
+    allowed = crew_jobs() if jobs is None else jobs
     return [
         (int(c["id"]), str(c["job"]), c.get("department"))
         for c in crew
-        if c.get("job") in CREW_JOBS and c.get("id") is not None
+        if c.get("job") in allowed and c.get("id") is not None
     ]
 
 

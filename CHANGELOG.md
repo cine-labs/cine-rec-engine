@@ -200,6 +200,14 @@ versions follow [SemVer](https://semver.org/).
   it, `--build-layers` runs their jobs first, and the report says which
   layer loaded, what each of its hooks cost and which was skipped and
   why (exit code 1).
+- The ingest keeps a configurable depth of credits:
+  `CINE_REC_CAST_TOP_N` (default 5) and `CINE_REC_CREW_JOBS_EXTRA`
+  (comma-separated crew jobs next to the five the scorer reads), for a
+  layer that needs more than the leads. Read as each title is ingested; a
+  value that is not a positive whole number is a warning and the default.
+  No score changes — every query that feeds `cast_sim` takes the first 5
+  by billing order, in Python and in Rust, and the other crew features
+  read only their own jobs.
 
 ### Fixed
 - The layers' request budget was charged for the engine's own time. The

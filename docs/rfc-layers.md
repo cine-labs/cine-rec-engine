@@ -1205,9 +1205,18 @@ Screenplay, Novel, Story, Editor, Producer, Casting, Production Design)
 in `ingest/loader.py`. The core scores do not change: every query that
 feeds `cast_sim` limits to 5 by `cast_order` (`get_movie_info_batch`,
 `enrich_candidates_batch`, `rust/db/src/info.rs`), and `writer_match`
-reads only `job = 'Writer'`. The cost is more rows in the cast and crew
-tables, with no extra API calls (the credits already arrive complete)
-and a one-time refresh of existing titles. Person details
+reads only `job = 'Writer'`. Both knobs are read as each title is
+ingested, and a depth that is not a positive whole number is a warning
+and the default. The cost is more rows in the cast and crew tables, with
+no extra API calls (the credits already arrive complete) and a one-time
+refresh of existing titles. One query reads a title's whole cast before
+cutting to 5 in code — the candidates' (`enrich_candidates_batch`, and
+the Rust service's) — so a deeper cast costs it: about 2.8 ms at depth 5
+and 5.5 ms at depth 20 for 150 candidates, on the synthetic catalog.
+Cutting in SQL was measured and left alone: a per-title `LATERAL` top-5
+is slower at any depth, and badly so over the view `{t_tmdb_cast}`
+resolves to (48 ms at depth 20); a window function gained no more than
+the run-to-run noise. Person details
 (`/person/{id}`) are an optional job of the layer, on the existing token
 bucket; the matrices do not need them.
 
