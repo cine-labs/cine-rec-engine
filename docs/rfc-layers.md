@@ -1,0 +1,955 @@
+# RFC — Layers: injected extension points and the find_similar pipeline
+
+Status: proposed (2026-12-20) · scope: next minor · the implementation
+guide ships with the code as `docs/layers.md`.
+
+## Summary
+
+`find_similar` becomes a pipeline of nine stages with defined extension
+points, and next to the 28 fixed core features there is a separate
+**extension vector** that layers fill. The core, the golden files and
+the Rust extension do not move, so all of this is buildable without
+breaking an existing test.
+
+Five kinds of components cover every layer you might want to add:
+
+- **FeatureProvider** — a new per-pair (seed, candidate) feature, for
+  example "similar directing style".
+- **RecallChannel** — a new source of candidates, for example "directors
+  with a similar profile".
+- **Enricher** — extra data for seeds or candidates before scoring, one
+  query for the whole list.
+- **Reranker** — an ordering or diversity pass after scoring, for
+  example a penalty on a lead actor that returns too often.
+- **EmbeddingSpace** — a new vector space; the generalization of
+  `REC_MODELS`.
+
+Decisions, adopted as the original spec recommended:
+
+1. **How an external feature enters the score.** Outside the core:
+   `score = core + Σ wᵢ·fᵢ`. Widening the 28 features themselves would
+   force a Rust port and a golden regeneration for every addition.
+2. **How much to trust a layer.** A layer runs in-process as plain
+   Python with no sandbox, but is loaded only when its name is on an
+   explicit list (`CINE_REC_LAYERS`). A layer that belongs to someone
+   else runs behind `RemoteLayer` (HTTP, no code on your side).
+3. **How much person data to store.** The profile matrices need more
+   than 5 cast members and 5 crew jobs per title, so the ingest gets two
+   knobs: `CINE_REC_CAST_TOP_N` (default 5) and
+   `CINE_REC_CREW_JOBS_EXTRA`. The core cuts to 5 on every path, in
+   Python and in Rust, so today's scores do not change.
+
+Standing principles every part inherits: **zero-cron**, **seed-primary
+personalization**, **user-agnostic shared cache**, **degrade, never
+fail**, and **published weights only** — a layer never becomes a reason
+to publish tuning data or methodology.
+
+## 1. Today
+
+The engine already has seams, each limited to changing parameters —
+none lets you add logic.
+
+| Seam | Where | You can | You cannot |
+|---|---|---|---|
+| Embedding spaces | `model_spaces.REC_MODELS` | register a `vector` column on `tmdb_media` and a cosine weight | a space that is not on the catalog tables, or a space of people |
+| Weights file | `CINE_REC_WEIGHTS` + `CINE_REC_SCORER=learned` | change the weight of any of the 28 features | add a feature: `_load_learned_weights` drops every name outside `FEATURE_NAMES` |
+| Outside candidates | `extra_candidates` / `extra_factory` | inject candidate rows into the pool, with `via` to bypass the genre gate | a channel the engine knows, measures and merges on its own; only the caller can pass them |
+| Private table | `tmdb_cinematic` | fill the 5 reserved features (narrative, pacing, arc) | anything beyond the fixed columns |
+| Table map | `tables.py`, `CINE_REC_SCHEMA_MAP` | map a logical name to a physical one | a new logical table: `LOGICAL_TABLES` is a fixed frozenset |
+
+What locks the engine:
+
+- `FEATURE_NAMES` and `HEURISTIC_WEIGHTS` are fixed in `service.py`;
+  `_py_score_pair_fast` is a dot product with hard indices `w[0]`…`w[27]`.
+- The optional Rust extension replaces the hot loop at runtime
+  (`_scoring_accel.install` rebinds `_entity_profile`, `_score_pair_fast`
+  and `feature_vector`; Python ≥ 3.12 only). A feature inside that loop
+  is a Rust port.
+- Two parity locks. `tests/golden_feature_vectors.json` pins
+  `feature_vector` exactly and the fast path to ≤ 1 ULP. `rust/service`
+  is a full port of the compute path, checked against Python in CI
+  (`tests/integration/test_service_rs_parity.py`); runtime Python never
+  calls it.
+- `find_similar` is one function of 753 lines, with nine numbered steps
+  and two recall channels as nested functions.
+- `eval/tune_weights.py` builds 22-dimensional rows from the bundled
+  `feature_names`; `explain.py` zips `FEATURE_NAMES` with the vector.
+- The ingest keeps 5 cast members (`CAST_TOP_N`) and 5 crew jobs
+  (`CREW_JOBS`); `tmdb_people` carries only `id` and `name`.
+
+## 2. Principles
+
+1. **The core does not move.** The 28 features, `HEURISTIC_WEIGHTS`, the
+   golden files and the Rust extension stay exactly as they are. A layer
+   never touches them.
+2. **Extension vector.** Every (seed, candidate) pair has a core vector
+   of 28 values and an extension vector of variable length that the
+   layers fill. The score is `core(w_core) + Σ w_ext·f_ext`.
+3. **Degrade, never fail — for layers too.** A layer that raises,
+   overruns its budget or misses a table switches only itself off, is
+   logged and counted, and the request continues.
+4. **Every key is `(id, media_type)`.** Every layer-facing type uses
+   `MediaKey`, so the TMDB id collision never repeats in new code.
+5. **No global state.** Everything a request needs travels in one
+   object (`SimilarState`), not in the locals of a giant function.
+6. **Whatever can be turned on can be turned off.** A layer loads only
+   when it is on the explicit list, and every layer enters the cache key
+   with its version.
+
+## 3. The pipeline
+
+Each stage is a small async function that takes a `SimilarState` and
+updates it. Where the table says *extension point*, the layers run too.
+
+| # | Stage | What it does | Extension point |
+|---|---|---|---|
+| 1 | **resolve** | normalize seeds, media types, the 20-seed cap, validation of filters / explore / sync mode, cache key | — |
+| 2 | **cache_lookup** | on a hit, jump straight to stage 9 | — |
+| 3 | **load_seeds** | seed info, cinematic tags, TMDB sync | Enricher, `scope="seed"` |
+| 4 | **recall** | the four core channels plus every layer channel, in parallel; then the merge and dedup in a fixed order | RecallChannel |
+| 5 | **prefilter** | session filters and `optimize_candidate_selection` | — |
+| 6 | **enrich** | `enrich_candidates_batch`, semantic similarity, outside candidates | Enricher, `scope="candidate"`; EmbeddingSpace |
+| 7 | **score** | the core score (Python or Rust) plus the extension vector | FeatureProvider |
+| 8 | **rerank** | same-story dedup, auteur decay, genre-mismatch decay, MMR; then rounding and the cache store | Reranker, `stage="pre_cache"` |
+| 9 | **personalize** | watched filter, tilt, exploration or media-type balance, noise | Reranker, `stage="post_cache"` |
+
+```
+cine_rec_engine/
+  find_similar.py          # shim: re-exports the old names, find_similar calls the pipeline
+  similar/
+    state.py               # SimilarRequest (frozen input), SimilarState (mutable state)
+    resolve.py             # stage 1 + build_cache_key
+    cache_io.py            # stages 2 and the store, incl. _reweight_from_raw
+    seeds.py               # stage 3
+    recall.py              # the four core RecallChannels + assemble_pool
+    enrich.py              # stages 5–6
+    score.py               # stage 7: the scoring loop, core + extension
+    rerank.py              # stage 8: dedup, auteur, genre, MMR as Reranker stages
+    personalize.py         # stage 9: one function for both paths
+    shaping.py             # pure list shaping: balance, noise, seed weights
+    seam.py                # call-time lookups of the names tests and benchmarks patch
+    pipeline.py            # find_similar itself
+  layers/
+    api.py                 # the protocols and dataclasses
+    registry.py            # loading: entry points, env, code, paths
+    config.py              # the JSON config file
+    features.py            # FeatureSpace: names, weights, labels
+    storage.py             # layer tables and migrations
+    runtime.py             # budgets, error isolation, breaker, metrics
+    remote.py              # RemoteLayer
+    testing.py             # the contract test kit
+```
+
+`find_similar.py` stays as a shim: `service.py`, `user_context.py`,
+`bench_e2e` and the tests import names from it, and the tests patch
+`_get_cache`, `_dispatch_seed_sync`, `_balance_by_media_type`,
+`_apply_noise`, `_mmr_order` and `_dedup_same_story` there. The pipeline
+resolves those names through the shim at call time.
+
+## 4. The layer API
+
+A layer is one `Layer` object that returns any combination of the five
+component kinds. The interfaces are `typing.Protocol`s, so a layer does
+not inherit from an engine class. `LayerBase` implements every method
+as empty; a layer with one feature writes only `features()`.
+
+```python
+MediaKey = tuple[int, str]        # (tmdb_id, media_type) — always both
+
+@dataclass(frozen=True)
+class LayerContext:
+    pool: asyncpg.Pool
+    request: SimilarRequest       # seeds, filters, model_key — read-only
+    config: Mapping[str, Any]     # this layer's section of the config file
+    cache: CacheClient | None
+    deadline: float               # time.monotonic() by which the hook must finish
+    table: Callable[[str], str]   # logical name -> physical name
+    fetch: Callable[..., Awaitable[list]]   # read-only, statement_timeout-bounded
+
+@dataclass(frozen=True)
+class Entity:                     # one side of a pair (seed or candidate)
+    key: MediaKey
+    info: Mapping[str, Any]       # the core's fields (genres, cast_ids, ...) — read-only
+    ext: Mapping[str, Mapping[str, Any]]   # ext[layer_name]: what the Enrichers wrote
+    via: str | None               # the channel that recalled the candidate
+
+class Layer(Protocol):
+    name: str                     # unique, ^[a-z][a-z_]*$
+    version: str                  # semver — enters the cache key
+    api_version: int              # the layer API the layer was written against (1)
+    reads_user_data: bool         # default False: user_id is None in the context
+
+    def features(self) -> Sequence[FeatureProvider]: ...
+    def channels(self) -> Sequence[RecallChannel]: ...
+    def enrichers(self) -> Sequence[Enricher]: ...
+    def rerankers(self) -> Sequence[Reranker]: ...
+    def spaces(self) -> Sequence[EmbeddingSpace]: ...
+    def migrations(self) -> Sequence[Migration]: ...
+    def jobs(self) -> Sequence[Job]: ...
+    async def setup(self, pool, config) -> None: ...   # once, at initialize
+    async def cache_token(self, pool) -> str: ...      # data version, e.g. max(updated_at)
+```
+
+**Names.** A layer name is lower-case letters and underscores, without
+digits: its tables become `{t_<layer>__<table>}` placeholders, and the
+placeholder grammar (`\{t_([a-z_]+)\}`, mirrored byte for byte by the
+Rust table map) admits nothing else. Component names (features,
+channels, rerankers) may contain digits.
+
+### FeatureProvider
+
+```python
+@dataclass(frozen=True)
+class FeatureSpec:
+    name: str                 # local, e.g. "director_style"; full name "person_dna.director_style"
+    label: str                # for the why: "similar directing style"
+    default_weight: float     # the weight when no weights file says otherwise
+    boring: bool = False      # hidden from the why, like the core's near-constant features
+    lo: float = -1.0          # declared range: out-of-range values are clipped, NaN becomes 0
+    hi: float = 1.0
+
+class FeatureProvider(Protocol):
+    specs: Sequence[FeatureSpec]
+    requires: frozenset[str]          # ext keys it reads, e.g. {"person_dna.director_vec"}
+    needs_core_vector: bool = False   # the engine also passes the 28 core values (expensive)
+    offload: bool = False             # run compute_batch in a worker thread
+    def compute_batch(self, seeds: Sequence[Entity], cands: Sequence[Entity],
+                      pair: PairInputs) -> Array: ...    # shape (S, C, len(specs))
+```
+
+- The interface is per matrix, not per pair, because this is the hot
+  part: 20 seeds × up to 300 candidates. `Array` is a nested list or an
+  ndarray — the engine's own math is pure Python, numpy stays a
+  dependency of the layer that wants it. `PairwiseFeature` is a
+  convenience wrapper for `compute(seed, cand) -> list[float]`.
+- `PairInputs` carries `overview_sim` for every pair (already computed
+  in stage 6) and the core vector when `needs_core_vector` is set.
+- The core's genre gate applies to the extension as well: a pair the
+  core gate rejects gets no extension features.
+
+### RecallChannel
+
+```python
+class RecallChannel(Protocol):
+    name: str                 # full name: "<layer>.<name>"
+    gate_exempt: bool         # True = the candidates bypass the genre gate
+    order: int                # position in the merge; the core channels are 0–3, layers start at 100
+    max_per_seed: int = 60
+    async def recall(self, ctx: LayerContext,
+                     seeds: Sequence[Entity]) -> Sequence[Sequence[Recalled]]: ...
+
+@dataclass(frozen=True)
+class Recalled:
+    key: MediaKey
+    score: float | None = None    # kept in ext[layer]["recall_score"] for FeatureProviders
+```
+
+- A channel returns one list per seed, in the order of `seeds`.
+- A channel returns keys only. The engine completes the rows (title,
+  genres, votes, …) with one query, `hydrate_candidates`, so a layer
+  never needs the shape of `tmdb_media`. Hydrated rows that do not exist
+  in the catalog are dropped.
+- `via` for a layer candidate is `"ext:<layer>.<name>"` when
+  `gate_exempt`, else `None`. The prefix avoids a collision with
+  `"tmdb"`, `"director"` and `"writer"`, which have a meaning to the core.
+- **Reserved intake.** The core's prefilter keeps at most 105
+  via-tagged rows, and layer rows arrive last in that list. `prefilter`
+  therefore runs the core selection on the core rows unchanged and then
+  appends, per layer channel, up to `recall_reserve` rows (default 30)
+  that pass the rating floor. With no layer channel the result is
+  identical to today.
+
+### Enricher
+
+```python
+class Enricher(Protocol):
+    name: str
+    scope: Literal["seed", "candidate", "both"]
+    provides: frozenset[str]      # the keys it writes to ext[layer]
+    async def enrich(self, ctx: LayerContext,
+                     keys: Sequence[MediaKey]) -> Mapping[MediaKey, Mapping[str, Any]]: ...
+```
+
+One call per request with all the keys together. A seed Enricher runs in
+stage 3. A candidate Enricher runs in stage 6 over the **final** pool —
+after the outside candidates are merged — so a candidate that arrived
+late still gets its data.
+
+### Reranker
+
+```python
+class Reranker(Protocol):
+    name: str
+    stage: Literal["pre_cache", "post_cache"]
+    order: int        # core: dedup=100, auteur_decay=200, genre_auteur=300, mmr=400
+    def rerank(self, ctx: LayerContext, rows: list[ResultRow]) -> list[ResultRow]: ...
+```
+
+- May change scores, reorder and drop rows. May not add a row that was
+  not in the list: it has no core score and no `raw_per_seed` entry.
+- `pre_cache` must be deterministic and user-blind — its result is
+  stored in the shared cache. `post_cache` runs per user.
+- To replace a core component (another MMR, for example) a layer declares
+  `replaces="core.mmr"`. The engine refuses to load two layers that
+  replace the same component.
+
+### EmbeddingSpace
+
+```python
+@dataclass(frozen=True)
+class EmbeddingSpace:
+    key: str                         # registered as "<layer>.<key>" in the layer space registry
+    column: str
+    table: str = "tmdb_media"        # logical name; the layer's own table is allowed
+    key_columns: tuple[str, str] = ("id", "media_type")
+    cosine_weight: float | None = 10.0
+    dim: int | None = None           # checked against the column at setup
+```
+
+The generalization of `REC_MODELS`, with one deliberate difference: a
+layer space is **not** registered in `REC_MODELS`. `REC_MODELS` keys are
+selectable through `/set_model` and `vector_space=`, and the user-vector
+path resolves those keys to columns on the catalog tables — a space that
+lives in a layer table would break it. Layer spaces have their own
+registry and their own SQL; `generate_knn_candidates` and
+`semantic_overview_similarity_batch` do not change. A space of people
+(a director embedding, for example) is not an EmbeddingSpace: it is
+internal layer data that the layer's FeatureProvider reads.
+
+### Storage, migrations, jobs
+
+```python
+@dataclass(frozen=True)
+class Migration:
+    id: str                       # "0001_init", lexicographic order
+    sql: str | Callable[[asyncpg.Connection], Awaitable[None]]
+
+@dataclass(frozen=True)
+class Job:
+    name: str                     # "build_profiles"
+    depends_on: tuple[str, ...] = ()
+    async def run(self, pool, since: datetime | None) -> JobReport: ...
+```
+
+## 5. Registration and configuration
+
+A layer is installed as an ordinary pip package and declared through an
+entry point, but it loads only if its name is in `CINE_REC_LAYERS`.
+Anyone can publish a layer without touching this repo, and installing
+one runs no code.
+
+Three ways to register:
+
+1. **A package** (the normal way):
+   ```toml
+   [project.entry-points."cine_rec_engine.layers"]
+   person_dna = "cine_rec_person_dna:LAYER"
+   ```
+2. **From code.** `RecommendationService(layers=[MyLayer()])`, or
+   `layers.register(MyLayer())` before `initialize`. For notebooks,
+   tests and embedders that use the engine as a library.
+3. **A local file.** `CINE_REC_LAYER_PATHS=/opt/layers/mood.py:LAYER`,
+   for development and for private layers.
+
+| Variable | Meaning |
+|---|---|
+| `CINE_REC_LAYERS` | comma-separated layer names to enable; the order breaks merge ties; `*` loads everything installed and is for development only |
+| `CINE_REC_LAYERS_CONFIG` | path to the JSON config file |
+| `CINE_REC_LAYER_PATHS` | comma-separated `path.py:NAME` entries |
+| `CINE_REC_LAYERS_STRICT` | `1` (default): an explicitly enabled layer that fails validation stops startup; `0`: warn and skip the layer |
+| `CINE_REC_LAYERS_AUTO_MIGRATE` | `1`: run pending layer migrations at startup |
+| `CINE_REC_LAYERS_BUDGET_MS` | total layer budget per request (default 40) |
+
+The config file is JSON, like `CINE_REC_SCHEMA_MAP` (Python 3.10, the
+package floor, has no `tomllib`). Each layer gets its own section:
+
+```json
+{
+  "person_dna": {
+    "timeout_ms": 40,
+    "weights": {"director_style": 2.5, "cast_persona": 1.0},
+    "config": {"min_credits": 3},
+    "db_role": "cine_rec_layer_person_dna"
+  }
+}
+```
+
+`weights` here are the deployment default. A learned weights file
+(`CINE_REC_WEIGHTS`) overrides them.
+
+**Validation at startup.** The registry is built in
+`RecommendationService.initialize`, never at import — the module-level
+weight globals are computed before anything can know which features
+exist. Startup checks:
+
+- layer, feature and channel names are unique and well-formed;
+- `api_version` is supported;
+- every key in `requires` has an Enricher that provides it;
+- no two layers replace the same core component;
+- the layer's migrations have run, and every EmbeddingSpace dimension
+  matches its column.
+
+A layer that was enabled explicitly and fails validation stops startup,
+exactly like a wrong table map in `init_db.check_schema`.
+`CINE_REC_LAYERS_STRICT=0` turns that into a warning and skips the
+layer. A runtime error never stops a request.
+
+**CLI and HTTP.**
+
+- `cine-rec layers list` — what is installed, what is enabled, version
+  and status.
+- `cine-rec layers check` — the startup validation, without a server.
+- `cine-rec layers migrate [name]` and `cine-rec layers drop <name>`
+  (`--yes` required).
+- `cine-rec layers build <name> [--full]` — runs the layer's jobs in
+  dependency order.
+- `cine-rec layers explain <seed> <cand>` — the core vector, the
+  extension vector and each feature's contribution for one pair.
+- `cine-rec layers new <name>` — a project template.
+- `/health` lists the layers and their status; `/metrics` adds runtime,
+  errors and timeouts per layer, next to the existing channel coverage.
+
+## 6. Features and weights
+
+The feature space becomes an object, `FeatureSpace`, built at startup
+from the 28 core names plus the extension names of the enabled layers.
+`FEATURE_NAMES` stays as it is and describes only the core.
+
+```python
+@dataclass(frozen=True)
+class FeatureSpace:
+    core_names: tuple[str, ...]        # FEATURE_NAMES, 28, never changes
+    ext_names: tuple[str, ...]         # "person_dna.director_style", ... in a fixed order
+    core_weights: list[float]          # exactly today's HEURISTIC_ACTIVE_LIST
+    ext_weights: list[float]
+    labels: Mapping[str, str]          # FEATURE_LABELS + the FeatureSpec labels
+    boring: frozenset[str]             # the core's near-constant features + boring specs
+    providers: tuple[BoundProvider, ...]   # provider + its index range in the extension
+```
+
+The order of `ext_names` follows the layer order in `CINE_REC_LAYERS`,
+then the spec order inside each layer. The order is part of the
+contract: a weights file and a layer's own golden file depend on it.
+Offline callers of the scoring functions get a module-level core-only
+`FeatureSpace`, so `_score_candidate_vs_seed` and the evaluation tools
+keep working without a service instance.
+
+### Scoring
+
+```
+score(s, c) = core(s, c) + Σ_j w_ext_j · f_ext_j(s, c)
+```
+
+- `core` is what `_score_pair_fast` returns today, in Python or in Rust,
+  unchanged.
+- The genre gate is evaluated once in Python before scoring
+  (`gate_passes`, the same logic as the core scorer). A pair that fails
+  the gate gets no extension. Without this, "failed the gate" and "core
+  score 0" are indistinguishable — both return `0.0`.
+- `score > 0` stays, on the full score. `raw_per_seed` keeps the full
+  score, so `_reweight_from_raw` keeps working on a cache hit.
+- With no layers the extension is empty and the addition never runs:
+  the float operation order is identical to today.
+
+### Weight precedence
+
+For every extension feature, highest first:
+
+1. the learned weights file (`CINE_REC_WEIGHTS` with
+   `CINE_REC_SCORER=learned`);
+2. the layer's `weights` in the config file;
+3. `FeatureSpec.default_weight`.
+
+Core weights continue exactly as today, including `REC_ENSEMBLE_CONFIG`
+and the per-request model's `cosine_weight`.
+
+### The weights file
+
+- `weights` and `feature_names` accept dotted names:
+   `"person_dna.director_style": 2.1`.
+- A new `"layers": {"person_dna": "1.2.0"}` field records the layer
+  versions the file was fitted against. A different version at runtime
+  logs a warning and still applies the weights.
+- `_load_learned_weights` filters by the known names and warns about the
+  ones it dropped (a layer that is not enabled, for example). An old file
+  without dotted names loads exactly as today — the `weights.json`
+  compatibility rule in `docs/stability.md`.
+- `eval/tune_weights.py` grows a `--layers` flag (default: whatever
+  `CINE_REC_LAYERS` says), runs the layer Enrichers over the judgment
+  file's titles, appends the extension features to every row, and writes
+  the full names plus the `layers` field. The tool stays generic: your
+  judgments and your fitted numbers stay out of this repo.
+
+### The why
+
+- `explain_features` and `explain_contributions` take a `FeatureSpace`
+  (optional; the default is the core-only space) and zip `all_names`
+  against `core_vec + ext_vec`. Labels and the "boring" list come from
+  the space.
+- `explain_results(pool, results, seed, layers=None)` runs the layer
+  Enrichers over the results and computes the extension vector for the
+  same pair. `RecommendationService.explain_results` passes its
+  registry; the module-level three-argument call keeps working.
+- The HTTP response's `why` gains the layer contributions, keyed by the
+  full name — an additive field, not a breaking change.
+
+## 7. Storage and schema
+
+Each layer owns its tables in its own Postgres schema, with its own
+migrations, and reads them on the request path only. The heavy
+computation happens outside the request, in build jobs.
+
+**A fourth, layer-derived data layer.** The three write-disjoint layers
+of `AGENTS.md` stay; a layer's tables are a fourth:
+
+- A layer reads the catalog and its own tables. A layer that needs user
+  data declares `reads_user_data=True`.
+- A layer writes only its own tables, and only from a build job.
+- On the request path `ctx.fetch` runs the layer's queries inside
+  `SET TRANSACTION READ ONLY` with a `statement_timeout` set from the
+  layer's budget — a layer cannot write during a request, not even by
+  mistake.
+
+**Table names.**
+
+- Default schema: `ext_<layer>`, e.g. `ext_person_dna.director_profile`.
+- `tables.register_layer_tables(layer, names)` registers the layer's
+  logical names next to the fixed core `LOGICAL_TABLES`.
+- The SQL placeholder is `{t_<layer>__<table>}` (double underscore).
+- The tables can be remapped in `CINE_REC_SCHEMA_MAP` like the core
+  tables, and `check_schema` verifies them the same way.
+
+**Migrations.**
+
+- One tracker table for all layers:
+  `cine_rec_layer_migrations(layer, migration_id, checksum, applied_at)`.
+- Each migration runs in one transaction. A changed checksum on a
+  migration that already ran stops startup with a clear error.
+- `cine-rec layers migrate` runs them; at startup the engine only
+  checks, unless `CINE_REC_LAYERS_AUTO_MIGRATE=1`.
+
+**Build jobs.**
+
+- `Layer.jobs()` returns the jobs; `cine-rec layers build` runs them in
+  dependency order.
+- Scheduling stays outside the engine (cron, a systemd timer, or right
+  after `ingest refresh`), exactly like the ingest works today.
+- Incremental updates follow `updated_at`, which the catalog fact tables
+  already carry. The engine records each job's last successful run in
+  `cine_rec_layer_jobs`.
+- At the end of a successful job the layer updates the value that
+  `cache_token()` returns, so stale results leave the cache on their own.
+
+## 8. Rust and parity
+
+Layers run in Python only; the Rust extension keeps computing the core.
+
+**`_scoring_rs`** (active at runtime) does not change. It still receives
+28 weights and returns a core score.
+
+- Never append extension weights to `HEURISTIC_ACTIVE_LIST`:
+  `_scoring_accel` caches the scorer by the identity of that list
+  object, and `PairScorer` requires exactly 28 entries.
+- Stage 7 first computes `ext_scores` — one (S, C) matrix per request —
+  and the existing loop then adds `ext_scores[si][ci]` to the core score.
+- With no layers the addition never runs.
+- A layer that needs compiled speed ships its own pyo3 extension inside
+  `compute_batch`. The engine does not need to know.
+
+**`rust/service`** (CI only) is a port of the compute path.
+
+- Its stage functions are `recall_pool`, `assemble_pool`,
+  `optimize_candidate_selection`, `enrich_pool`, `score_candidates`
+  (which covers the scoring, the dedup and the auteur decays),
+  `dedup_same_story`, `mmr_order` and `balance_by_media_type`. The
+  Python stages take those names where the boundary is one-to-one.
+- `test_service_rs_parity.py` always runs with `CINE_REC_LAYERS` empty,
+  and its fixture asserts that.
+- If `rust/service` ever becomes the runtime path, it must refuse to run
+  with a layer enabled and fall back to Python.
+
+**What is not done.** No feature is added to the 28 core features to
+support layers. A feature that proves itself as a layer can join the
+core deliberately in a minor release, with a regenerated golden file in
+the same commit, as `AGENTS.md` requires.
+
+## 9. Cache and performance
+
+Every enabled layer enters the cache key, and every layer gets a time
+budget beyond which it is skipped.
+
+**The cache key** keeps its `:v=3` and gains one part, only when layers
+are enabled: `:ly=<hash>`, 12 hex characters of a SHA-1 over each
+layer's name, version, `cache_token()`, extension weights and config
+hash. Without layers the key is identical to today, and the existing
+cache keeps working after the upgrade.
+
+- `cache_token()` is called at most once every 60 seconds per layer and
+  kept in memory, so a finished build job empties the cache of stale
+  results within a minute, with no query per request.
+- A result produced with a layer that failed or timed out in that
+  request is *degraded* and is stored with a 60-second TTL instead of an
+  hour, so the problem never sticks in the cache.
+- The stored payload keeps its shape. Whatever a layer adds to a result
+  row goes under `row["ext"][layer]`. **The cache is JSON**: everything a
+  layer writes there, and every `Recalled.score`, goes through a JSON
+  round trip at runtime; a value that does not survive it is a layer
+  error, not a silent string.
+
+**Budgets** (defaults; `docs/performance.md` has the baseline — 47 ms
+for a cold single-seed request, 74 ms for five seeds — calibrate
+against `benchmarks/`):
+
+| Layer stage | Default | On overrun |
+|---|---|---|
+| RecallChannel | 30 ms per channel | the channel is skipped for this request; the others continue |
+| Enricher | 20 ms per call | its keys are missing; features that depend on them score 0 |
+| FeatureProvider | 10 ms per `compute_batch` | its features score 0 for every pair |
+| Reranker | 5 ms | the list stays as it was before it |
+| All layers together | 40 ms per request | layers that have not run yet are skipped |
+
+**How a budget is enforced.**
+
+- Async hooks (channel recall, Enrichers, setup, jobs) run under
+  `asyncio.wait_for` with their budget.
+- `compute_batch` and `rerank` are synchronous and cannot be
+  interrupted. With `offload=True` the hook runs in a worker thread
+  under `wait_for`, and a late result is discarded. Without offload the
+  budget is measured after the fact: an overrun zeroes the output and
+  counts as a failure. The contract test kit checks the budget at test
+  time, where it can be enforced.
+- A layer that fails five times in a row, or more than 20% of at least
+  20 calls within five minutes, is switched off for five minutes (a
+  circuit breaker per layer and hook).
+
+Per-layer `timeout_ms` in the config file and
+`CINE_REC_LAYERS_BUDGET_MS` override the defaults — that is where "no
+hard ceiling" holds: a heavy layer gets a bigger budget.
+
+**Measuring.**
+
+- `pipeline.py` times every stage into a histogram in `/metrics`, with
+  or without layers, so the cost of the decomposition itself is visible.
+- `benchmarks/bench_e2e.py` takes `--layers` and reports the stage
+  timings.
+
+## 10. Tests, template, versioning, security
+
+**Engine-side tests.**
+
+1. **Zero layers.** The same request with an empty registry and with a
+   `NoopLayer` (a zero-weight feature, a channel that returns empty
+   lists, a Reranker that returns the list unchanged) must return an
+   identical result.
+2. **Faults.** Fake layers that raise, overrun, return NaN, return a
+   wrong shape or add a row in a Reranker: the result is identical to
+   the no-layer result, and the error metrics go up.
+3. **The snapshot of the decomposition** — section 11.
+
+**The contract kit.** `cine_rec_engine.layers.testing` gives a layer
+author a base class:
+
+```python
+from cine_rec_engine.layers.testing import LayerContract
+from cine_rec_person_dna import LAYER
+
+class TestPersonDna(LayerContract):
+    layer = LAYER
+    fixtures = "demo"          # or "synthetic" without a database
+```
+
+It checks that names are well-formed and unique, that every `requires`
+key is provided, that `compute_batch` returns the declared shape in
+range and deterministically, that a channel returns a list per seed with
+`(id, media_type)` keys, that an Enricher returns only keys it was asked
+for, that a Reranker adds no row and a `pre_cache` one does not depend on
+`user_id`, that migrations run twice without error (with a database),
+and that `compute_batch` stays inside its budget on 20 seeds × 150
+candidates. A layer can keep its own golden file of extension vectors,
+in the format of `tests/golden_feature_vectors.json`.
+
+**Template.** `cine-rec layers new <name>` writes a folder with a
+`pyproject.toml` (entry point included), `layer.py` on `LayerBase`,
+`migrations/0001_init.sql`, `tests/test_contract.py` and a README.
+`examples/layers/` holds two examples: a one-feature layer ("same
+original language") and the full `person_dna`.
+
+**Versioning.** `cine_rec_engine.layers.API_VERSION = 1`; a layer whose
+`api_version` is unsupported does not load. `layers.api` joins the
+public API list in `docs/stability.md` as **provisional**: a breaking
+change raises `API_VERSION`, and the engine supports 1 and 2 for two
+minor releases, per the existing deprecation policy. A layer's own
+version enters the cache key and the weights file.
+
+**Security.** A layer that runs in-process is fully trusted code: it
+sees the pool, the environment and the whole memory. Nothing can be
+hidden from it, so the security is in what you enable.
+
+- **Explicit list only.** Nothing installed loads on its own; `*` logs a
+  warning at every startup.
+- **Database rights.** A layer can declare `db_role` in the config file;
+  `ctx.fetch` runs `SET LOCAL ROLE` before each query, and the role gets
+  SELECT on the catalog and the layer's schema only. That protects
+  against mistakes, not against hostile code.
+- **User data.** With `reads_user_data=False` (the default) the layer's
+  context carries `user_id=None`, so a layer never sees users without
+  declaring that it will.
+- **Someone else's layer.** `RemoteLayer` turns an HTTP endpoint into a
+  layer: JSON in the request, a timeout, and no code running on your
+  side. It is the right shape for a layer that someone else runs.
+- **Installing.** In `deploy/`, install layers with
+  `pip install --require-hashes`, so a version cannot be swapped
+  silently.
+
+## 11. Decomposing find_similar
+
+The decomposition comes first, in steps that each leave the behavior
+unchanged; the layers are added after it. The first step is a safety
+net, because today no offline test locks the full output of
+`find_similar`.
+
+Line numbers refer to `find_similar.py` at `3a53902`.
+
+| Lines today | What it is | New function | File |
+|---|---|---|---|
+| 184–242 | per-user model, filters, explore, sync mode, seed normalization, the 20-seed cap | `resolve_request` | `resolve.py` |
+| 244–269 | the cache key | `build_cache_key` | `resolve.py` |
+| 270–284 | the per-user prefetch | `start_user_prefetch` | `personalize.py` |
+| 286–353 | cache hit, the re-weight and the per-user pass | `cache_lookup` + `personalize` | `cache_io.py` |
+| 357–386 | seed info | `load_seed_infos` | `seeds.py` |
+| 388–410 | seed cinematic tags | `attach_seed_cinematic` | `seeds.py` |
+| 416–423 | TMDB sync | `_dispatch_seed_sync` (stays, tests patch it) | shim |
+| 425–554 | the four recall channels and the merge | `recall_pool` + `assemble_pool` | `recall.py` |
+| 556–573 | session filters and the prefilter | `prefilter` | `enrich.py` |
+| 575–623 | enrich, semantic similarity, outside candidates | `enrich_pool` | `enrich.py` |
+| 625–690 | the scoring loop | `score_candidates` | `score.py` |
+| 692–755 | dedup, auteur decay, genre-mismatch decay, MMR | four Reranker stages | `rerank.py` |
+| 756–784 | rounding, log, cache store | `cache_store` | `cache_io.py` |
+| 786–823 | per-user pass, balance, noise | `personalize` | `personalize.py` |
+
+```python
+async def find_similar(svc, tmdb_id, **kw) -> list[dict]:
+    await svc._ensure_initialized()
+    req = resolve_request(svc, tmdb_id, **kw)        # ValueError on bad input, as today
+    layers = svc.layers                              # the registry built at initialize
+    key = await build_cache_key(svc, req, layers)
+    user = start_user_prefetch(svc, req)
+
+    hit = await cache_lookup(key, req)
+    if hit is not None:
+        return await personalize(svc, req, user, hit.results, hit.movie_ratio)
+
+    st = SimilarState(req=req)
+    if not await load_seed_infos(svc, st, layers):
+        return []
+    await recall_pool(svc, st, layers)               # core channels + layer channels
+    assemble_pool(st)                                # seed-major merge, dedup, knn_sim harvest
+    if not st.candidates or not await prefilter(svc, st):
+        return []
+    await enrich_pool(svc, st, layers)
+    score_candidates(st, layers)
+    rerank(st, layers, stage="pre_cache")
+    finalize_scores(st)                              # round to 3 decimals + log
+    await cache_store(key, st, degraded=st.degraded)
+    return await personalize(svc, req, user, st.results, st.movie_ratio)
+```
+
+**Order of work.**
+
+1. **Safety net.** `tests/test_find_similar_snapshot.py` runs the real
+   function against a fake query layer with frozen rows and stores the
+   output as JSON. The matrix: one seed, five seeds, cross-media,
+   `seed_weights`, filters, a solo model, `extra_candidates`, `limit`
+   with MMR, a user with `exclude`, `randomness > 0` with a fixed seed.
+   Every case runs twice, to cover the cache-hit path too. The same
+   matrix runs against the demo database under `pytest -m integration`.
+2. **State objects.** `SimilarRequest` and `SimilarState`; lines
+   184–269 move into `resolve_request` and `build_cache_key`.
+3. **One `personalize`.** The two copies of the per-user pass become
+   one. They differ in one thing — see below.
+4. **`cache_io`.** `cache_lookup`, `cache_store` and `_reweight_from_raw`.
+5. **Seeds.** Lines 357–423.
+6. **Recall.** The four channels become `CoreChannel` objects with
+   `order` 0–3, genre / KNN / TMDB-recs / director. The batch-to-per-seed
+   fallback stays inside the class. The merge stays seed-major ×
+   channel-minor: it decides who wins the dedup.
+7. **Prefilter and enrich.** Lines 556–623.
+8. **Score.** Lines 625–690. `gate_passes` lands here as a separate
+   function, still unused.
+9. **Rerank.** Steps 7–7d become the four Reranker stages; each
+   re-sorts by itself, as today.
+10. **The orchestrator.** `pipeline.py` takes `find_similar`;
+    `find_similar.py` stays the shim.
+
+After every step: the snapshot is identical, the offline suite is green,
+and `bench_e2e` shows no rise. Only after step 10 does the empty layer
+registry land, and then the extension points one at a time: Enricher,
+FeatureProvider, RecallChannel, Reranker, EmbeddingSpace.
+
+**The difference between the hit path and the compute path.** On a
+cache hit, `tilt_ctx` comes from `user_context` even when `exclude` is
+`None`; on the compute path it is `{}` then. So a call with a `user_id`
+and a `user_context` that carries affinities but no `exclude` gets
+exploration only when the answer comes from the cache. Every in-repo
+caller passes `exclude=set()` with a `user_id`, so nothing here feels
+it; an external caller can. The decomposition adopts the compute-path
+behavior, in its own commit with a CHANGELOG line and a snapshot update.
+
+**Cinematic tags.** Both cinematic lookups (seeds and candidates) match
+on `media_id` alone, against invariant 4 in `AGENTS.md`. The private
+`tmdb_cinematic` table has no `media_type` in its contract, so the fix
+is conditional: when the column exists, both lookups filter on
+`(media_id, media_type)`; when it does not, today's behavior stays.
+
+## 12. Worked example: `person_dna`
+
+`person_dna` builds five vectors for every director, actor and crew
+member that describe their profile, and adds 6 features, one recall
+channel and one Reranker to the engine. It is a separate package; the
+engine knows it only through `CINE_REC_LAYERS=person_dna`.
+
+**The five matrices.**
+
+| Matrix | From | How | Dim |
+|---|---|---|---|
+| Genres | the genres of all credits | weighted counts (cast: `1/(1+cast_order)`), TF-IDF, L2 | number of canonical genres |
+| Topics | keywords | TF-IDF over person × keyword, then NMF | 32 |
+| Style axes | fields that already exist | normalized means (below) | 9 |
+| Overviews | the active embedding column on the catalog | the mean of the credits' overview vectors, normalized | the column's dim |
+| Collaborations | cast + crew of the same title | person × title, then truncated SVD | 64 |
+
+The nine style axes, each averaged over the credits and z-scored against
+everyone in the same role: darkness (share of dark genres), audience
+(share of youth genres), rating (a Bayesian mean of `vote_average`),
+popularity (mean of `log(vote_count)`), franchises (share of titles in
+a collection), television (share of tv credits), internationality
+(share of titles not in the person's most common language), pacing
+(mean z-score of runtime against the title's genre; movies only), and
+style consistency (1 minus the spread of the title topic vectors).
+People with fewer than three credits get a profile only when
+`config.min_credits` allows it; otherwise their features score 0 — a
+profile built on two titles is noise.
+
+**Tables** (schema `ext_person_dna`): `person_profile(person_id, role,
+n_credits, genre_vec, topic_vec, style_vec, overview_vec, collab_vec)`,
+`title_dna(media_id, media_type, director_vec, cast_vec, crew_vec,
+collab_vec, dir_overview, lead_ids)` — the pre-aggregated row per title
+and the only table read on the request path — and `topic_terms` for the
+why.
+
+**Jobs:** `export_credits` (one query into sparse matrices), `fit_topics`
+(NMF over person × keyword), `build_profiles` (the five matrices per
+(person, role), written with COPY), `build_title_dna` (the aggregation
+per title, then the cache token update). numpy, scipy and scikit-learn
+are dependencies of the layer's package, not of the engine; the request
+path needs numpy at most.
+
+**Components.**
+
+- **Enricher `title_dna`** (`scope="both"`): one query with
+  `unnest($1::bigint[], $2::text[])`, written to `ext["person_dna"]`.
+- **FeatureProvider** with 6 features, all matrix products of (S × d)
+  by (d × C): `director_dna` (cosine of the directors' vectors),
+  `director_style` (1 minus the normalized distance over the 9 axes),
+  `cast_persona` (cosine of the cast vectors), `crew_signature` (cosine
+  of the crew vectors), `collab_circle` (cosine of the collaboration
+  vectors), `auteur_overview` (cosine of the directors' overview
+  vectors).
+- **RecallChannel `kindred_directors`** (`gate_exempt=True`, `order=100`,
+  up to 40 per seed): for every director of a seed, the 10 nearest
+  directors by `topic_vec` (an HNSW index), and their notable titles —
+  candidates no core channel finds.
+- **Reranker `lead_actor_decay`** (`pre_cache`, `order=250`): the third
+  and later title with the same lead actor decays.
+- **Optional `describe(seed, cand, feature)`**: a why-text such as
+  "same directing themes: revenge, heist, betrayal", from `topic_terms`.
+
+**Weights.** Every feature starts at `default_weight = 0`: the layer
+runs, shows up in `layers explain`, and changes no order. Fit the
+weights with the public tuner on your own judgments, and keep a layer
+whose features do not improve them at zero. Feedback outcomes
+(`POST /v1/feedback`) are a source of judgments that needs no manual
+labeling. None of the fitted numbers, judgments or comparisons belong in
+this repo.
+
+**Ingest knobs.** `CINE_REC_CAST_TOP_N` (default 5) and
+`CINE_REC_CREW_JOBS_EXTRA` (a comma-separated list; for the layer:
+Screenplay, Novel, Story, Editor, Producer, Casting, Production Design)
+in `ingest/loader.py`. The core scores do not change: every query that
+feeds `cast_sim` limits to 5 by `cast_order` (`get_movie_info_batch`,
+`enrich_candidates_batch`, `rust/db/src/info.rs`), and `writer_match`
+reads only `job = 'Writer'`. The cost is more rows in the cast and crew
+tables, with no extra API calls (the credits already arrive complete)
+and a one-time refresh of existing titles. Person details
+(`/person/{id}`) are an optional job of the layer, on the existing token
+bucket; the matrices do not need them.
+
+## 13. Amendments to the original spec
+
+The spec this RFC implements was written from a code reading; a second
+review against the code found these gaps and slips. Each is corrected
+above.
+
+1. **Layer recall channels were dropped before scoring.** The core
+   prefilter keeps 105 via-tagged rows and layer rows arrive last, so
+   with two or more seeds a layer channel contributed nothing. Hence the
+   reserved intake (section 4, RecallChannel).
+2. **Time budgets for synchronous hooks were not enforceable.**
+   `asyncio.wait_for` cannot interrupt `compute_batch` or `rerank`.
+   Hence the offload rule and the after-the-fact measurement (section 9).
+3. **Stage 6 order.** Outside candidates merge after the core enrichment
+   and the semantic similarity, so layer candidate Enrichers must run
+   over the final pool or every late candidate scores zero (section 4,
+   Enricher). The core's own order for those candidates is unchanged —
+   see section 14.
+4. **`EmbeddingSpace` in `REC_MODELS` broke the user-vector path.**
+   Hence the separate registry (section 4, EmbeddingSpace).
+5. **The cache is JSON.** Layer outputs are normalized through a
+   round trip at runtime (section 9).
+6. **Layer names with digits never resolved.** The placeholder grammar
+   has no digits and is mirrored in Rust, so layer names have no digits
+   (section 4).
+7. **`explain_results` had no access to the registry**, and the offline
+   scoring callers had no `FeatureSpace`: hence the optional parameters
+   and the module-level core-only space (section 6).
+8. **The snapshot needs a tolerance.** `sum()` over floats changed in
+   Python 3.12 and CI runs 3.10–3.13, once with the Rust extension
+   active, so the snapshot compares the order exactly and the scores
+   within `1e-9`.
+9. **The config file is JSON, not TOML**: Python 3.10 has no `tomllib`
+   and the existing config files are JSON.
+10. **Facts corrected.** The dark/light/youth genre sets live in
+    `scoring.py`, not `config.py`. Rust's `score_candidates` covers
+    steps 6–8 including the dedup and the auteur decays, so the
+    one-to-one naming holds only where the boundary is the same.
+    `optimize_candidate_selection` returns up to 300 candidates, not
+    150. `AUTEUR_DECAY_FACTORS` is `(1.0, 1.0, 1.0)` — the auteur decay
+    is off by default, so a layer decay modelled on it is a bigger
+    intervention than it looks. `tmdb_cinematic` has no `media_type` in
+    its contract, and the candidate-side lookup has the same id-only
+    match as the seed-side one.
+
+## 14. Fixed alongside, and one open decision
+
+**Fixed before the snapshot was recorded**, because the snapshot would
+have frozen them:
+
+- `_reweight_from_raw` returned an empty list on a cache hit: both cache
+  backends are JSON, so the int keys of `raw_per_seed` came back as
+  strings. Keys are normalized on read.
+- Redis mode never stored anything: `get_cache()` returned the raw
+  client, which has no `set_nx`, takes no `ttl` and rejects dict values,
+  and every write failed inside the callers' `try/except`. A JSON
+  adapter with the engine's cache surface now sits in front of the
+  client.
+
+**Open — needs the owner's decision.** Outside candidates are merged
+after the core enrichment and the semantic similarity, and their
+`knn_similarity` is never harvested. So the user-vector ANN candidates
+of `recommend_for_user` and the anchor candidates of `/by-text` score on
+bigram cosine alone, with no enrichment — although the docstrings
+promise the distance feeds the cosine feature. Merging them earlier is a
+ranking change for both paths and needs a matching change in
+`rust/service`, regenerated parity fixtures and a snapshot update. Until
+it is decided, the core order stays as it is and only the layer Enrichers
+cover the final pool.

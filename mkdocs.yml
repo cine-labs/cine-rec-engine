@@ -28,4 +28,5 @@ nav:
   - Performance: performance.md
   - Stability policy: stability.md
   - Next evolution: rfc-next-evolution.md
+  - Layers (RFC): rfc-layers.md
   - Live demo: /demo/
