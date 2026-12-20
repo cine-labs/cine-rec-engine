@@ -69,6 +69,18 @@ versions follow [SemVer](https://semver.org/).
   that pass the rating floor (`RECALL_RESERVE`). A channel that fails or
   answers in a wrong shape adds nothing and is counted under
   `channel:<name>`.
+- Rerankers run: `stage="pre_cache"` in stage 8, among the engine's own
+  four steps by `order` (the steps are `CORE_RERANK_PARTS`), and
+  `stage="post_cache"` in stage 9 — after the per-user pass and before
+  the limit, on a cache hit as on a fresh compute, since what they do
+  is never stored. A reranker is handed copies of the rows and the list
+  it returns replaces them; one that returns a row it was not handed, a
+  row twice over or a score that is not a finite number is a failure of
+  shape, and the list stays as it was. `replaces` makes a `pre_cache`
+  reranker stand in for an engine step (`"core.mmr"`), in that step's
+  place. A layer does not load when its reranker names no engine step,
+  replaces from `post_cache`, or replaces what another enabled layer
+  already does.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

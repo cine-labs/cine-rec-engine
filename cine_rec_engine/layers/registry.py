@@ -54,7 +54,7 @@ from typing import (
 
 from loguru import logger
 
-from .api import API_VERSION, COMPONENT_NAME, LAYER_NAME, LayerError
+from .api import API_VERSION, COMPONENT_NAME, CORE_RERANK_PARTS, LAYER_NAME, LayerError
 from .config import LayerSettings, from_env
 from .features import FeatureSpace
 from .runtime import DEFAULT_REQUEST_BUDGET_MS, LayerRuntime, env_request_budget_ms
@@ -153,11 +153,24 @@ class LayerRegistry:
     spaces: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     migrations: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     jobs: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
+    # The Rerankers by stage, each in the order it runs them: `order`,
+    # then the registry's.
+    rerankers_pre: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
+    rerankers_post: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
 
     def __post_init__(self) -> None:
         self.runtime = LayerRuntime(self.request_budget_ms)
         for kind in _KINDS:
             setattr(self, kind, tuple((b, c) for b in self.layers for c in getattr(b, kind)))
+        pre: List[Any] = []
+        post: List[Any] = []
+        for i, (bound, reranker) in enumerate(self.rerankers):
+            slot = (getattr(reranker, "order", 0), i, bound, reranker)
+            (pre if getattr(reranker, "stage", None) == "pre_cache" else post).append(slot)
+        pre.sort(key=lambda slot: slot[:2])
+        post.sort(key=lambda slot: slot[:2])
+        self.rerankers_pre = tuple((b, r) for _, _, b, r in pre)
+        self.rerankers_post = tuple((b, r) for _, _, b, r in post)
         if self.features:
             # Built here, so a weights file's problems surface at startup.
             self._feature_space = FeatureSpace.build(self)
@@ -299,10 +312,17 @@ def _check_rerankers(r: Any, label: str) -> List[str]:
     if not _is_int(getattr(r, "order", 0)):
         out.append(f"{label}: order must be an integer")
     target = getattr(r, "replaces", None)
-    if target is not None and not (isinstance(target, str) and target.startswith("core.")):
-        out.append(
-            f"{label}: replaces {target!r} must be None or a core part such as 'core.mmr'"
-        )
+    if target is not None:
+        if target not in CORE_RERANK_PARTS:
+            out.append(
+                f"{label}: replaces {target!r} must be None or one of"
+                f" {', '.join(CORE_RERANK_PARTS)}"
+            )
+        elif stage != "pre_cache":
+            out.append(
+                f"{label}: replaces {target!r}, but only a pre_cache reranker can —"
+                " the engine's steps run before the cache"
+            )
     if not callable(getattr(r, "rerank", None)):
         out.append(f"{label}: rerank is not callable")
     return out

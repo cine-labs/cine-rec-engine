@@ -7,8 +7,9 @@ detail: each has a single line that calls into here.
 
 The order is the RFC's: the recall channels in stage 4, next to the
 core's four; seed Enrichers in stage 3, candidate Enrichers over the
-final pool in stage 6; the FeatureProviders in stage 7. The Rerankers
-(stages 8 and 9) join in the steps that follow.
+final pool in stage 6; the FeatureProviders in stage 7; the `pre_cache`
+Rerankers among the engine's own steps in stage 8 and the `post_cache`
+ones in stage 9, before the limit.
 
 Every hook runs through the runtime (`layers.runtime.LayerRun`): under a
 budget, behind a breaker, and a failure costs only the layer.
@@ -19,14 +20,15 @@ from __future__ import annotations
 import asyncio
 import math
 from operator import mul
-from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Set, Tuple
 
 from loguru import logger
 
 from .. import queries as _queries
+from ..similar import rerank as _similar_rerank
 from ..similar.recall import assemble_pool, recall_pool
 from .api import Entity, MediaKey, PairInputs
-from .registry import DEFAULT_MAX_PER_SEED, MIN_CHANNEL_ORDER
+from .registry import DEFAULT_MAX_PER_SEED, MIN_CHANNEL_ORDER, layers_of
 from .runtime import LayerValueError, json_safe
 
 __all__ = [
@@ -39,6 +41,8 @@ __all__ = [
     "feature_matrix",
     "layer_run",
     "recall",
+    "rerank",
+    "rerank_after_cache",
     "reserve_intake",
 ]
 
@@ -464,6 +468,102 @@ def reserve_intake(st: Any, pool: List[dict]) -> None:
             st.candidates.append(survivors[cid])
             kept.add(cid)
             seats -= 1
+
+
+# --- stage 8 and stage 9: the rerankers ---------------------------------------
+
+def as_reranked(value: Any, handed: List[dict]) -> List[dict]:
+    """A Reranker's answer as the list that replaces the rows it was
+    handed.
+
+    None means the rows as it left them (edited in place). A row may
+    move, be re-scored or be dropped; nothing else — a row that was not
+    handed, a row twice over, or a score that is not a finite number is
+    a `LayerValueError`, and the list stays as it was."""
+    rows = handed if value is None else value
+    if not isinstance(rows, (list, tuple)):
+        raise LayerValueError(
+            "a reranker must return a list of the rows it was handed, got"
+            f" {type(rows).__name__}")
+    ids = {row["tmdb_id"] for row in handed}
+    seen: Set[Any] = set()
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise LayerValueError(f"a reranker returned {row!r}: not a row")
+        cid = row.get("tmdb_id")
+        if cid not in ids:
+            raise LayerValueError(
+                f"a reranker returned tmdb_id {cid!r}, which is not a row it was handed")
+        if cid in seen:
+            raise LayerValueError(f"a reranker returned tmdb_id {cid!r} twice")
+        seen.add(cid)
+        score = row.get("score")
+        if isinstance(score, bool) or not isinstance(score, (int, float)) \
+                or not math.isfinite(score):
+            raise LayerValueError(
+                f"a reranker left tmdb_id {cid} with the score {score!r},"
+                " which is not a finite number")
+    return list(rows)
+
+
+async def _rerank_one(run: Any, rows: List[dict], bound: Any, reranker: Any) -> List[dict]:
+    """One Reranker over `rows`. It works on copies and the list it
+    returns replaces them; when there is nothing to rank, it fails, is
+    skipped or answers in a wrong shape, `rows` is what comes back."""
+    if not rows:
+        return rows
+    handed = [dict(row) for row in rows]
+    back = await run.call_sync(
+        bound, f"reranker:{reranker.name}", "reranker", reranker.rerank, handed,
+        default=None, check=lambda value: as_reranked(value, handed),
+        offload=bool(getattr(reranker, "offload", False)), with_context=True)
+    return rows if back is None else back
+
+
+async def rerank(svc: Any, st: Any) -> None:
+    """Stage 8: the engine's four steps — with the layers' `pre_cache`
+    rerankers among them by `order`, when there are any. One that
+    `replaces` an engine step runs in its place. With no layer reranker
+    this is the core's rerank and nothing more."""
+    pre = st.layers.rerankers_pre
+    if not pre:
+        _similar_rerank.rerank(st)
+        return
+    core = _similar_rerank.core_steps(st)
+    orders = {name: order for order, name, _ in core}
+    replaced = {getattr(r, "replaces", None) for _, r in pre}
+    # (order, rank, engine step, layer reranker): equal orders keep the
+    # engine's step first, then the layers' in the registry's order.
+    plan: List[Tuple[int, int, Any, Any]] = []
+    for order, name, step in core:
+        if name not in replaced:
+            plan.append((order, len(plan), step, None))
+    for bound, reranker in pre:
+        target = getattr(reranker, "replaces", None)
+        order = orders[target] if target else getattr(reranker, "order", 0)
+        plan.append((order, len(plan), None, (bound, reranker)))
+    plan.sort(key=lambda item: item[:2])
+    run = layer_run(svc, st)
+    for _, _, step, layer in plan:
+        if layer is None:
+            step()
+        else:
+            st.results = await _rerank_one(run, st.results, *layer)
+
+
+async def rerank_after_cache(svc: Any, req: Any, rows: List[dict],
+                             run: Any = None) -> List[dict]:
+    """Stage 9, before the limit is applied: the layers' `post_cache`
+    rerankers by `order` — on a cache hit exactly as on a fresh compute,
+    since what they do is never stored."""
+    registry = layers_of(svc)
+    if not registry.rerankers_post or not rows:
+        return rows
+    if run is None:  # a cache hit: no request state was ever built
+        run = registry.runtime.run(svc.pool, req, None)
+    for bound, reranker in registry.rerankers_post:
+        rows = await _rerank_one(run, rows, bound, reranker)
+    return rows
 
 
 _UNSET = object()

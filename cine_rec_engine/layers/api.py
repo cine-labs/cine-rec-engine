@@ -46,6 +46,7 @@ __all__ = [
     "API_VERSION",
     "Array",
     "COMPONENT_NAME",
+    "CORE_RERANK_PARTS",
     "EmbeddingSpace",
     "Enricher",
     "Entity",
@@ -83,6 +84,15 @@ Array = Any
 #: nothing else. Component names may contain digits.
 LAYER_NAME = re.compile(r"[a-z][a-z_]*")
 COMPONENT_NAME = re.compile(r"[a-z][a-z0-9_]*")
+
+#: The engine's own rerank steps, stage 8, in the order they run — what a
+#: Reranker's `replaces` names and where its `order` places it among them.
+CORE_RERANK_PARTS: Tuple[str, ...] = (
+    "core.dedup",            # 100: one row per story
+    "core.auteur_decay",     # 200: a seed director's later titles decay
+    "core.genre_auteur",     # 300: ... more so with no genre in common
+    "core.mmr",              # 400: the diverse cut to the limit
+)
 
 
 class LayerError(Exception):
@@ -289,16 +299,24 @@ class Reranker(Protocol):
     """A pass over the result rows.
 
     May change scores, reorder and drop rows. May not add a row that was
-    not in the list: it has no core score. A `pre_cache` reranker must be
-    deterministic and must not depend on the user — its result is stored
-    in the shared cache; a `post_cache` one runs per user.
+    not in the list: it has no core score. It is handed copies of the
+    rows and the list it returns replaces them; editing the rows in
+    place and returning them, or returning None, counts the same. A row
+    that was not handed, a row twice over, or a score that is not a
+    finite number is a failure of shape: the list stays as it was.
 
     name: local; the full name is "<layer>.<name>".
-    order: when it runs. The core's steps are dedup=100,
-        auteur_decay=200, genre_auteur=300, mmr=400.
-    replaces: a core component this reranker stands in for, e.g.
-        "core.mmr". The engine refuses two layers that replace the same
-        one.
+    stage: "pre_cache" runs in stage 8, among the engine's own steps,
+        and its result is stored in the shared cache — so it must be
+        deterministic and must not depend on the user. "post_cache"
+        runs in stage 9, before the limit is applied, on every request
+        a cache hit answers too; its result is never stored.
+    order: when a "pre_cache" reranker runs. The engine's steps are
+        `CORE_RERANK_PARTS`, at 100, 200, 300 and 400.
+    replaces: an engine step this reranker stands in for, one of
+        `CORE_RERANK_PARTS`. It then runs in that step's place, whatever
+        its own `order`. "pre_cache" only; the engine refuses two
+        layers that replace the same step.
     """
 
     name: str

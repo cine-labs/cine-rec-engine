@@ -2,9 +2,15 @@
 the MMR selection, in that order.
 
 Each stage re-sorts by itself, because each one moves scores or order.
-`finalize_scores` rounds and logs; the cache store follows it."""
+`finalize_scores` rounds and logs; the cache store follows it.
+
+The four steps are also the slots a layer's Reranker sorts itself among
+(`layers.hooks.rerank` interleaves them by `order`, and a `replaces`
+takes one's place): `core_steps` is that form of the same four."""
 
 from __future__ import annotations
+
+from typing import Callable, List, Tuple
 
 from loguru import logger
 
@@ -14,17 +20,30 @@ from ..config import (
     MMR_ENABLED,
     MMR_LAMBDA,
 )
+from ..layers.api import CORE_RERANK_PARTS
 from ..scoring import canonical_genres
 from . import seam
 from .state import SimilarState
 
+#: (order, name, step) — the names are `CORE_RERANK_PARTS`, in that order.
+CoreStep = Tuple[int, str, Callable[[], None]]
+
+
+def core_steps(st: SimilarState) -> List[CoreStep]:
+    """The engine's four steps as (order, name, run)."""
+    seed_director_ids = _seed_director_ids(st)
+    dedup, auteur, genre, mmr = CORE_RERANK_PARTS
+    return [
+        (100, dedup, lambda: dedup_same_story(st)),
+        (200, auteur, lambda: auteur_decay(st, seed_director_ids)),
+        (300, genre, lambda: genre_mismatch_auteur(st, seed_director_ids)),
+        (400, mmr, lambda: mmr_select(st)),
+    ]
+
 
 def rerank(st: SimilarState) -> None:
-    dedup_same_story(st)
-    seed_director_ids = _seed_director_ids(st)
-    auteur_decay(st, seed_director_ids)
-    genre_mismatch_auteur(st, seed_director_ids)
-    mmr_select(st)
+    for _, _, step in core_steps(st):
+        step()
 
 
 def dedup_same_story(st: SimilarState) -> None:

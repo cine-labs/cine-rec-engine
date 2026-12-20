@@ -22,7 +22,7 @@ from ..layers.registry import layers_of
 from .cache_io import cache_lookup, cache_store
 from .enrich import enrich_pool, prefilter
 from .personalize import personalize, start_user_prefetch
-from .rerank import finalize_scores, rerank
+from .rerank import finalize_scores
 from .resolve import build_cache_key, resolve_request
 from .score import score_candidates
 from .seam import dispatch_seed_sync, get_cache
@@ -231,7 +231,9 @@ async def find_similar(
         score_candidates(st)
 
     with _Timed("rerank"):
-        rerank(st)
+        # The engine's four steps — and the layers' rerankers among them,
+        # when there are any.
+        await _hooks.rerank(svc, st)
         finalize_scores(st)
 
     if cache:
@@ -239,4 +241,5 @@ async def find_similar(
             await cache_store(svc, cache, cache_key, st)
 
     with _Timed("personalize"):
-        return await personalize(svc, req, prefetch, st.results, st.movie_ratio)
+        return await personalize(svc, req, prefetch, st.results, st.movie_ratio,
+                                 layer_run=st.layer_run)

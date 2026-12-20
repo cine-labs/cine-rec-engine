@@ -5,8 +5,9 @@ path."""
 from __future__ import annotations
 
 import asyncio
-from typing import List
+from typing import Any, List, Optional
 
+from ..layers import hooks as _hooks
 from . import seam
 from .state import SimilarRequest
 
@@ -35,6 +36,7 @@ async def personalize(
     prefetch: dict,
     results: List[dict],
     movie_ratio: float,
+    layer_run: Optional[Any] = None,
 ) -> List[dict]:
     """Filter, tilt, cut to the limit, add noise — in that order.
 
@@ -67,6 +69,10 @@ async def personalize(
                 result, req.user_id, req.model_key, context=tilt_ctx)
     else:
         tilt_ctx = {}
+    # The layers' `post_cache` rerankers: after the user's own pass, so
+    # they see what this user can be shown, and before the cut, so the
+    # limit keeps its meaning. Nothing at all without one.
+    result = await _hooks.rerank_after_cache(svc, req, result, run=layer_run)
     if req.limit is not None:
         if req.user_id is not None and req.explore_share > 0 \
                 and tilt_ctx.get("affinities"):

@@ -427,11 +427,14 @@ class LayerRun:
     async def call_sync(self, bound: "BoundLayer", hook: str, kind: str,
                         fn: Callable[..., Any], *args: Any, default: Any = None,
                         check: Optional[Callable[[Any], Any]] = None,
-                        offload: bool = False) -> Any:
+                        offload: bool = False, with_context: bool = False) -> Any:
         """Run a synchronous hook (`compute_batch`, `rerank`). It cannot be
         interrupted: with `offload` it runs in a worker thread under its
         budget and a late result is discarded; without it, the budget is
-        measured after the fact and an overrun zeroes the output."""
+        measured after the fact and an overrun zeroes the output. With
+        `with_context` the hook's first argument is a `LayerContext`
+        whose deadline and statement timeout are what is left of the
+        budget."""
         deadline = self._enter(bound, hook, kind)
         if deadline is None:
             return default
@@ -442,6 +445,8 @@ class LayerRun:
             return (time.perf_counter() - started) * 1000
 
         try:
+            if with_context:
+                args = (self.context(bound, max(deadline - self._rt.clock(), 0.0)),) + args
             if offload:
                 timeout = max(deadline - self._rt.clock(), 0.0)
                 value = await asyncio.wait_for(asyncio.to_thread(fn, *args), timeout=timeout)

@@ -303,17 +303,37 @@ late still gets its data.
 class Reranker(Protocol):
     name: str
     stage: Literal["pre_cache", "post_cache"]
-    order: int        # core: dedup=100, auteur_decay=200, genre_auteur=300, mmr=400
+    order: int                      # where it runs among the engine's steps
+    replaces: str | None = None     # an engine step it stands in for
     def rerank(self, ctx: LayerContext, rows: list[ResultRow]) -> list[ResultRow]: ...
 ```
 
 - May change scores, reorder and drop rows. May not add a row that was
   not in the list: it has no core score and no `raw_per_seed` entry.
-- `pre_cache` must be deterministic and user-blind — its result is
-  stored in the shared cache. `post_cache` runs per user.
-- To replace a core component (another MMR, for example) a layer declares
-  `replaces="core.mmr"`. The engine refuses to load two layers that
-  replace the same component.
+- It is handed copies of the rows, and the list it returns replaces
+  them; editing the rows in place and returning them, or returning
+  `None`, counts the same. A row that was not handed, a row twice over,
+  or a score that is not a finite number is a failure of shape: the
+  list stays as it was, edits included.
+- `pre_cache` runs in stage 8, among the engine's own steps, by
+  `order` — `CORE_RERANK_PARTS`: dedup 100, auteur decay 200, genre
+  mismatch 300, MMR 400. Equal orders keep the engine's step first,
+  then the registry's order. Its result is stored in the shared cache,
+  so it must be deterministic and must not depend on the user.
+- `post_cache` runs in stage 9: after the user's own pass (the watched
+  filter and the tilt) and before the limit is applied, so the limit
+  keeps its meaning — on every request a cache hit answers too, since
+  what it does is never stored. It sees the user only when the layer
+  declares `reads_user_data`.
+- To stand in for an engine step (another MMR, for example) a
+  `pre_cache` reranker declares `replaces="core.mmr"`: that step does
+  not run and the reranker takes its place, whatever its own `order`.
+  Only `pre_cache` can replace. The engine refuses a `replaces` that
+  names no engine step, and two layers that replace the same step.
+- One limit, older than the layers: a cache hit that is re-weighted
+  (`seed_weights` given) recomputes every score from the raw per-seed
+  ones, and what stage 8 multiplied in is not in them — the engine's
+  decays and a reranker's alike.
 
 ### EmbeddingSpace
 
@@ -1095,3 +1115,9 @@ favor — the layer does not change, the engine does:
   cannot be, because no layer is known at import. It is read when the
   registry is built, and a mismatch with the recorded layer versions is a
   warning, not a refusal.
+- **A Reranker may edit in place.** The layer's `lead_actor_decay`
+  multiplies `row["score"]` on the rows it was handed, sorts them and
+  returns the same list. The engine therefore hands every reranker
+  copies and adopts the list that comes back — `None` included, as "the
+  rows as I left them" — so the contract holds for both styles, and a
+  reranker that fails after editing has touched nothing.
