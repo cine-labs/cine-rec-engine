@@ -25,6 +25,7 @@ from .api import (
     Reranker,
 )
 from .features import BoundProvider, FeatureSpace
+from .remote import RemoteError, RemoteLayer
 from .registry import (
     BoundLayer,
     LayerProblem,
@@ -59,6 +60,8 @@ __all__ = [
     "PairwiseFeature",
     "RecallChannel",
     "Recalled",
+    "RemoteError",
+    "RemoteLayer",
     "Reranker",
     "build_registry",
     "json_safe",

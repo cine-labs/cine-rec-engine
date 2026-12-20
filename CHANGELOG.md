@@ -160,6 +160,15 @@ versions follow [SemVer](https://semver.org/).
   with why. A layer never changes the probe's status code. `/metrics`
   adds `cine_rec_layer_loaded` per loaded layer and
   `cine_rec_layer_circuit_open` per hook switched off.
+- `RemoteLayer` (`cine_rec_engine/layers/remote.py`): an HTTP endpoint
+  as a layer, with none of its code in the engine's process. A manifest
+  says what the endpoint serves — Enrichers, recall channels,
+  FeatureProviders and Rerankers — and every hook call is one JSON
+  request to it, under the same budget and breaker a local layer's runs
+  under; a call the engine gives up on is taken off the wire too. At
+  startup the endpoint's manifest is compared with the engine's copy: a
+  different layer fails it, an unreachable one does not. No SQL, no
+  request context and no user crosses the wire.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

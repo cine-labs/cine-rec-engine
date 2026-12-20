@@ -417,6 +417,45 @@ The engine calls `run(pool, since, config)`: the real pool — a job is
 the only place a layer writes — the time of the previous successful run
 (`None` on a full build) and the layer's `config` object.
 
+### A layer over HTTP
+
+`RemoteLayer(url, manifest)` is an endpoint as a layer: no code of it
+runs in the engine's process. `manifest` is what the endpoint serves —
+its Enrichers, recall channels, FeatureProviders and Rerankers, each
+with the attributes the registry checks — as an object or as the path of
+a JSON file; `RemoteLayer.discover(url)` asks the endpoint for it.
+
+| Request | Body | Answer |
+|---|---|---|
+| `GET {base}/manifest` | — | the manifest |
+| `GET {base}/token` | — | `{"token": "…"}`; 404 when it has none |
+| `POST {base}/enrich` | `{"enricher": name, "keys": [[tmdb_id, media_type], …]}` | one payload or `null` per key |
+| `POST {base}/recall` | `{"channel": name, "seeds": [[tmdb_id, media_type], …]}` | per seed, a list of `[tmdb_id, media_type, score?]` |
+| `POST {base}/features` | `{"provider": index, "seeds": [entity], "cands": [entity], "overview_sim": [[…]], "core_vectors": [[…]] or null}` | `[seed][candidate][spec]` |
+| `POST {base}/rerank` | `{"reranker": name, "rows": [row, …]}` | the rows, reranked |
+
+An `entity` is `{"key", "ext", "via", "info"}`; `info` holds only the
+fields of the core's row that the provider declares in the manifest's
+`info` — a provider reads what it says it reads.
+
+Every call runs under the same budget and breaker as a local layer's,
+and one the engine gives up on is taken off the wire too. What the
+endpoint answers is checked as a local layer's answer would be: a wrong
+shape is a failure of shape, a status that is not success a failure. The
+token enters the cache key like any layer's.
+
+At `setup` the endpoint is asked for its manifest and compared with the
+engine's copy: one that serves another layer — another version, another
+feature in another order — fails the layer, since its answers would be
+read wrong. An endpoint that cannot be reached at all does not: the
+layer loads, and its hooks fail and recover behind the breaker.
+
+Nothing else crosses the wire: no SQL, no request context, no user — a
+remote layer is never shown one. Tables, migrations, jobs and embedding
+spaces are the endpoint's own business, and `describe` is not offered. A
+token is sent as a bearer token; neither it nor custom headers are
+logged.
+
 ## 5. Registration and configuration
 
 A layer is installed as an ordinary pip package and declared through an
@@ -904,7 +943,8 @@ hidden from it, so the security is in what you enable.
   declaring that it will.
 - **Someone else's layer.** `RemoteLayer` turns an HTTP endpoint into a
   layer: JSON in the request, a timeout, and no code running on your
-  side. It is the right shape for a layer that someone else runs.
+  side (section 4, "A layer over HTTP"). It is the right shape for a
+  layer that someone else runs.
 - **Installing.** In `deploy/`, install layers with
   `pip install --require-hashes`, so a version cannot be swapped
   silently.
