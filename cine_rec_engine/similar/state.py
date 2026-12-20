@@ -57,6 +57,9 @@ class SimilarState:
     channel_rows: List[list] = field(default_factory=list)
     channel_names: Tuple[str, ...] = ()
     candidates: List[dict] = field(default_factory=list)
+    # every id recall brought in, before any filter drops it: the
+    # outside candidates must not bring one of them back
+    seen_ids: set = field(default_factory=set)
     enriched: Dict[int, dict] = field(default_factory=dict)
     seed_sim_by_seed: Dict[int, Dict[int, float]] = field(default_factory=dict)
     results: List[dict] = field(default_factory=list)

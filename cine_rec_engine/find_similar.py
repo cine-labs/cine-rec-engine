@@ -9,20 +9,16 @@ time (see the seam note at the top of the function).
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
-import os
 import random
-from typing import Sequence, Union, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Union, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from loguru import logger
 
-from . import metrics as _metrics
 from .config import (
     AUTEUR_DECAY_FACTORS,
     GENRE_MISMATCH_AUTEUR_FACTOR,
-    KNN_CANDIDATES_PER_SEED,
     MMR_ENABLED,
     MMR_LAMBDA,
 )
@@ -30,12 +26,6 @@ from .queries import (
     apply_recall_filters,
     enrich_candidates_batch,
     filters_fingerprint,
-    generate_candidates,
-    generate_director_candidates,
-    generate_director_candidates_batch,
-    generate_knn_candidates,
-    generate_tmdb_rec_candidates,
-    generate_tmdb_rec_candidates_batch,
 )
 from .scoring import (
     canonical_genres,
@@ -46,6 +36,7 @@ from .tmdb_recs import ensure_seeds_synced, start_background_sync
 from .similar.personalize import personalize, start_user_prefetch
 from .similar.cache_io import cache_lookup, cache_store
 from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
+from .similar.recall import assemble_pool, recall_pool
 from .similar.seeds import attach_seed_cinematic, load_seed_infos
 from .similar.state import SimilarState
 from .similar.resolve import build_cache_key, resolve_request
@@ -242,136 +233,15 @@ async def find_similar(
         svc.pool, [(s["id"], s["media_type"]) for s in seed_infos],
         resolved_sync_mode)
 
-    # 2. Generate candidates per seed in parallel, then union.
-    #    Four recall paths per seed: classic genre+popularity, pgvector
-    #    KNN over overview embeddings, locally synced TMDB behavioral
-    #    recommendations ("people also liked"), and the seed director's
-    #    other works (auteur DNA). Non-classic failures degrade silently.
-    #    Channels with a batched form run ONE query for all seeds; the
-    #    merge below walks a seed-major x channel-minor matrix in the
-    #    fixed channel order, so dedup winners, via tags, and the KNN
-    #    similarity harvest stay identical to the per-seed fan-out no
-    #    matter which channels batch.
-    n_seeds = len(seed_infos)
-    # Both KNN channels share the same embedding column in every
-    # configuration, so when the fine-tuned channel is enabled ONE
-    # query per seed (at its looser vote floor) covers both result
-    # sets — the strict-floor list is a near-subset of the loose one.
-    # Gated by ENABLE_KNN_FINETUNED (default true) for instant revert
-    # to the two-channel form.
-    knn_ft_enabled = os.getenv("ENABLE_KNN_FINETUNED", "true").lower() != "false"
-
-    async def _tmdb_recs_channel() -> Sequence[Union[List[dict], BaseException]]:
-        """One query for every seed's TMDB recs, or the per-seed
-        channel when the batch fails (each seed then degrades
-        alone, exactly like the pre-batch fan-out)."""
-        try:
-            return await generate_tmdb_rec_candidates_batch(
-                svc.pool,
-                [(s["id"], s["media_type"]) for s in seed_infos],
-            )
-        except Exception as e:
-            logger.debug(
-                f"Recommendation: TMDB-recs batch failed, retrying per seed: {e}")
-            return await asyncio.gather(
-                *[generate_tmdb_rec_candidates(svc.pool, s["id"], s["media_type"])
-                  for s in seed_infos],
-                return_exceptions=True)
-
-    async def _director_channel() -> Sequence[Union[List[dict], BaseException]]:
-        """Same contract for the auteur channel: one query for all
-        seeds, per-seed fallback when the batch fails."""
-        try:
-            return await generate_director_candidates_batch(
-                svc.pool,
-                [(s["id"], s["media_type"]) for s in seed_infos],
-            )
-        except Exception as e:
-            logger.debug(
-                f"Recommendation: director batch failed, retrying per seed: {e}")
-            return await asyncio.gather(
-                *[generate_director_candidates(svc.pool, s["id"], s["media_type"])
-                  for s in seed_infos],
-                return_exceptions=True)
-
-    genre_task = asyncio.ensure_future(asyncio.gather(
-        *[generate_candidates(
-            svc.pool, s["id"], s["genres"], s["media_type"],
-            limit=60, allow_cross_media=allow_cross_media,
-        ) for s in seed_infos],
-        return_exceptions=True))
-    knn_task = asyncio.ensure_future(asyncio.gather(
-        *[generate_knn_candidates(
-            svc.pool, s["id"], s["media_type"],
-            limit=KNN_CANDIDATES_PER_SEED,
-            allow_cross_media=allow_cross_media,
-            emb_column=emb_column,
-            vote_floor=100 if knn_ft_enabled else None,
-        ) for s in seed_infos],
-        return_exceptions=True))
-    tmdb_task = asyncio.ensure_future(_tmdb_recs_channel())
-    director_task = asyncio.ensure_future(_director_channel())
-    (
-        genre_results,
-        knn_results,
-        tmdb_batch,
-        director_batch,
-    ) = await asyncio.gather(
-        genre_task, knn_task, tmdb_task, director_task,
-        return_exceptions=True)
-
-    def _per_seed(res, n: int) -> list:
-        """A channel's per-seed result list; a stray Exception for
-        the whole channel (cancellation) degrades every seed at
-        once — the inner gathers otherwise never raise."""
-        if isinstance(res, list):
-            return res
-        return [res] * n
-
-    # channel_rows[channel_index][seed_index] — batched channels
-    # arrive as ONE per-seed-indexed list (or an Exception expanded
-    # so every seed degrades individually)
-    channel_rows: list = [
-        _per_seed(genre_results, n_seeds),
-        _per_seed(knn_results, n_seeds),
-        _per_seed(tmdb_batch, n_seeds),
-        _per_seed(director_batch, n_seeds),
-    ]
-    channel_names = ("genre", "KNN", "TMDB-recs", "director")
-
-    seed_id_set = set(tmdb_ids)
-    seen_ids: set[int] = set()
-    candidates = []
-    # Seed-indexed semantic similarities harvested from the KNN results —
-    # the ranking query already computed the cosine, no need to redo it.
-    knn_sim_by_seed: dict[int, dict[int, float]] = {}
-    for si, seed in enumerate(seed_infos):
-        for channel, rows_per_seed in zip(channel_names, channel_rows):
-            res = rows_per_seed[si]
-            if isinstance(res, BaseException):
-                logger.debug(
-                    f"Recommendation: {channel} recall failed for seed {seed['id']}: {res}"
-                )
-                _metrics.observe_channel(channel, 0)
-                continue
-            _metrics.observe_channel(channel, len(res))
-            if channel == "KNN" and res:
-                sims = {c["id"]: c["knn_similarity"] for c in res if c.get("knn_similarity")}
-                if sims:
-                    knn_sim_by_seed[seed["id"]] = sims
-            for c in res:
-                # TODO (tech-debt): the pool dedups by bare id — a
-                # movie/tv pair sharing a TMDB id collapses to whichever
-                # the channel returned first. The key should be
-                # (id, media_type), but changing it breaks parity with
-                # the Rust implementation; documented on both sides.
-                if c["id"] not in seen_ids and c["id"] not in seed_id_set:
-                    seen_ids.add(c["id"])
-                    candidates.append(c)
-
-    if not candidates:
+    await recall_pool(svc, st)
+    assemble_pool(st)
+    if not st.candidates:
         logger.debug(f"Recommendation: no candidates for {tmdb_ids}")
         return []
+    candidates = st.candidates
+    knn_sim_by_seed = st.seed_sim_by_seed
+    seen_ids = st.seen_ids
+    seed_id_set = set(tmdb_ids)
 
     # 2b. Session filters at the recall boundary — before scoring and
     # the limit cut, so limit semantics stay honest (RFC §3).
