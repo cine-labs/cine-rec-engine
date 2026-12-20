@@ -18,7 +18,6 @@ from typing import Sequence, Union, Awaitable, Callable, Dict, List, Optional, T
 
 from loguru import logger
 
-from . import db
 from . import metrics as _metrics
 from .config import (
     AUTEUR_DECAY_FACTORS,
@@ -37,7 +36,6 @@ from .queries import (
     generate_knn_candidates,
     generate_tmdb_rec_candidates,
     generate_tmdb_rec_candidates_batch,
-    get_movie_info_batch,
 )
 from .scoring import (
     canonical_genres,
@@ -48,6 +46,7 @@ from .tmdb_recs import ensure_seeds_synced, start_background_sync
 from .similar.personalize import personalize, start_user_prefetch
 from .similar.cache_io import cache_lookup, cache_store
 from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
+from .similar.seeds import attach_seed_cinematic, load_seed_infos
 from .similar.state import SimilarState
 from .similar.resolve import build_cache_key, resolve_request
 
@@ -199,7 +198,6 @@ async def find_similar(
     cache_key = build_cache_key(svc, req)
     # stages read `req`; what is still inline below keeps the local names
     tmdb_ids = req.tmdb_ids
-    seed_media_types = req.seed_media_types
     emb_column = req.emb_column
     sem_cols = [emb_column] if emb_column else None
     sem_wts = [1.0] if emb_column else None
@@ -222,60 +220,14 @@ async def find_similar(
 
     # --- Compute recommendations ---
 
-    # 1. Get all seed infos — batch query (1 round-trip instead of N×7).
-    # seed_info_override: a VIRTUAL seed (already-shaped info dict for the
-    # first tmdb_id) supplied by callers whose seed isn't in tmdb_media —
-    # the engine-not-found fallback builds it from the cloud tables and
-    # never writes tmdb_media at all.
-    if seed_info_override and tmdb_ids:
-        seed_infos = [dict(seed_info_override, id=tmdb_ids[0])]
-    else:
-        if seed_media_types:
-            # Group IDs by media_type so each group is a single query
-            groups: dict[str, list[int]] = {}
-            for sid in tmdb_ids:
-                mt = seed_media_types.get(sid, media_type or "")
-                groups.setdefault(mt, []).append(sid)
-            batch_tasks = [
-                get_movie_info_batch(svc.pool, ids, media_type=mt if mt else None)
-                for mt, ids in groups.items()
-            ]
-            batch_results = await asyncio.gather(*batch_tasks)
-        else:
-            batch_results = [
-                await get_movie_info_batch(svc.pool, tmdb_ids, media_type=media_type)]
-
-        seed_map: dict[int, dict] = {}
-        for br in batch_results:
-            seed_map.update(br)
-        seed_infos = [seed_map[sid] for sid in tmdb_ids if sid in seed_map]
-    if not seed_infos:
-        logger.warning(f"Recommendation: none of {tmdb_ids} found")
+    st = SimilarState(req=req)
+    if not await load_seed_infos(svc, st):
         return []
+    seed_infos = st.seed_infos
 
     # 1b. Seed cinematic structure tags (narrative/pacing/emotional_arc)
     # — powers narrative_match + the mood features. Missing → None.
-    try:
-        pool = svc.pool
-        assert pool is not None  # initialize() ran — caller contract
-        async with pool.acquire() as conn:
-            narr_rows = await db.fetch(conn,
-                """
-                SELECT media_id, narrative_complexity, pacing, emotional_arc
-                FROM {t_tmdb_cinematic}
-                WHERE media_id = ANY($1::bigint[])
-                """,
-                [s["id"] for s in seed_infos],
-            )
-        narr_map = {r["media_id"]: r["narrative_complexity"] for r in narr_rows}
-        pacing_m = {r["media_id"]: r["pacing"] for r in narr_rows}
-        arc_m = {r["media_id"]: list(r["emotional_arc"] or []) for r in narr_rows}
-        for s in seed_infos:
-            s["narrative"] = narr_map.get(s["id"])
-            s["pacing"] = pacing_m.get(s["id"])
-            s["emotional_arc"] = arc_m.get(s["id"], [])
-    except Exception as e:
-        logger.debug(f"seed cinematic fetch skipped: {e}")
+    await attach_seed_cinematic(svc, seed_infos)
 
     # Calculate movie_ratio from seeds
     movie_count = sum(1 for s in seed_infos if s["media_type"] == "movie")
@@ -634,8 +586,7 @@ async def find_similar(
     )
 
     # --- Store in cache ---
-    st = SimilarState(req=req, seed_infos=seed_infos, movie_ratio=movie_ratio,
-                      results=results, raw_per_seed=raw_per_seed)
+    st.movie_ratio, st.results, st.raw_per_seed = movie_ratio, results, raw_per_seed
     await cache_store(svc, cache, cache_key, st)
 
     # 9. Per-user pass, then the limit with the media-type balance, then
