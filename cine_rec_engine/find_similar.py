@@ -1014,15 +1014,29 @@ def _build_seed_weights(
     return weights
 
 
+def _as_int_key(value) -> Optional[int]:
+    """int form of a cache-payload key, or None when it is not one.
+
+    Both cache backends are JSON, so the int keys written at store time
+    come back as strings ("155") on a hit.
+    """
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _reweight_from_raw(
     seed_ids: list[int],
-    raw_per_seed: dict[int, dict[int, float]],
+    raw_per_seed: dict,
     cached_results: list[dict],
     seed_weights: Dict[int, float],
 ) -> list[dict]:
     """Re-compute weighted average from cached raw per-seed scores.
 
     Used when a cached result is hit but the caller provides different seed_weights.
+    The payload arrives JSON-restored, so both key levels of raw_per_seed
+    may be strings — they are normalized back to ints here.
     """
     weights = [1.0 / float(seed_weights.get(sid, 1.0)) for sid in seed_ids]
     total_weight = sum(weights)
@@ -1034,13 +1048,16 @@ def _reweight_from_raw(
     for cid, seed_map in raw_per_seed.items():
         if not seed_map:
             continue
+        cid_key = _as_int_key(cid)
+        scores = {sid_key: score for sid, score in seed_map.items()
+                  if (sid_key := _as_int_key(sid)) is not None}
         weighted = sum(
-            seed_map.get(sid, 0) * w for sid, w in zip(seed_ids, weights) if sid in seed_map
+            scores[sid] * w for sid, w in zip(seed_ids, weights) if sid in scores
         )
         if weighted <= 0:
             continue
         avg = weighted / total_weight
-        orig = result_map.get(cid)
+        orig = result_map.get(cid_key)
         if orig:
             result.append({**orig, "score": avg})
     result.sort(key=lambda x: x["score"], reverse=True)
