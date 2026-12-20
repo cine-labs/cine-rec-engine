@@ -16,12 +16,6 @@ from typing import Union, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from loguru import logger
 
-from .config import (
-    AUTEUR_DECAY_FACTORS,
-    GENRE_MISMATCH_AUTEUR_FACTOR,
-    MMR_ENABLED,
-    MMR_LAMBDA,
-)
 from .scoring import (
     canonical_genres,
 )
@@ -30,6 +24,7 @@ from .similar.personalize import personalize, start_user_prefetch
 from .similar.cache_io import cache_lookup, cache_store
 from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
 from .similar.enrich import enrich_pool, prefilter
+from .similar.rerank import finalize_scores, rerank
 from .similar.score import score_candidates
 from .similar.shaping import build_seed_weights as _build_seed_weights  # noqa: F401
 from .similar.recall import assemble_pool, recall_pool
@@ -213,6 +208,7 @@ async def find_similar(
     # Calculate movie_ratio from seeds
     movie_count = sum(1 for s in seed_infos if s["media_type"] == "movie")
     movie_ratio = movie_count / len(seed_infos)
+    st.movie_ratio = movie_ratio
 
     # 1.5 On-demand TMDB sync: seeds without locally cached behavioral
     #     recommendations get them fetched now (bounded, rate-limited).
@@ -233,90 +229,13 @@ async def find_similar(
         return []
 
     await enrich_pool(svc, st)
-    enriched = st.enriched
 
     score_candidates(st)
+    rerank(st)
     results = st.results
-    raw_per_seed = st.raw_per_seed
-
-    # 7. Sort by score descending (deterministic base order), then keep
-    # one representative per story (remake/re-series of the same title
-    # or same collection) so duplicates stop wasting list slots — done
-    # BEFORE caching so cached lists are deduped too.
-    results.sort(key=lambda x: x["score"], reverse=True)
-    before_dedup = len(results)
-    results = _dedup_same_story(results)
-    if len(results) != before_dedup:
-        logger.debug(f"same-story dedup: {before_dedup} -> {len(results)}")
-
-    # 7b. Auteur diversification — geometric decay per over-represented
-    # director. The seed director's FIRST title keeps its full score,
-    # the second decays, the third and beyond decay harder. A
-    # Villeneuve seed still surfaces Dune and Enemy, but Prisoners and
-    # Sicario can no longer squat in every slot while cerebral matches
-    # starve — a recall channel bug must surface loudly.
-    seed_director_ids: set[int] = set()
-    for s in seed_infos:
-        seed_director_ids.update(s.get("director_ids") or [])
-    if seed_director_ids and len(AUTEUR_DECAY_FACTORS) > 1:
-        per_director_seen: dict[int, int] = {}
-        for r in results:
-            cand_dir_ids = enriched.get(r["tmdb_id"], {}).get("director_ids") or []
-            shared = seed_director_ids & set(cand_dir_ids)
-            if not shared:
-                continue
-            occurrence = max(per_director_seen.get(p, 0) + 1 for p in shared)
-            for p in shared:
-                per_director_seen[p] = per_director_seen.get(p, 0) + 1
-            idx = min(occurrence, len(AUTEUR_DECAY_FACTORS)) - 1
-            r["score"] *= AUTEUR_DECAY_FACTORS[idx]
-        # Re-sort: the decay moved scores, the list order must follow —
-        # otherwise the limit slice keeps the pre-decay ranking.
-        results.sort(key=lambda x: x["score"], reverse=True)
-
-    # 7c. Genre-conditional auteur decay: a SECOND-plus title from the
-    # seed director whose genres do NOT overlap the seed's is exactly
-    # the Sicario-for-Arrival failure — auteur brand with zero thematic
-    # bridge. Same-director titles that DO share the seed's genre world
-    # (Dune for Arrival) keep their full score.
-    if seed_director_ids:
-        seed_genre_set = set()
-        for s in seed_infos:
-            seed_genre_set.update(canonical_genres(s.get("genres", [])))
-        for r in results:
-            cand_dir_ids = enriched.get(r["tmdb_id"], {}).get("director_ids") or []
-            shared = seed_director_ids & set(cand_dir_ids)
-            if not shared:
-                continue
-            cand_genre_set = canonical_genres(r.get("genres") or [])
-            if not (seed_genre_set & cand_genre_set):
-                r["score"] *= GENRE_MISMATCH_AUTEUR_FACTOR
-        results.sort(key=lambda x: x["score"], reverse=True)
-
-    # 7d. MMR selection — THE diversifier. Greedy Maximal Marginal
-    # Relevance over the fully re-ranked list, immediately before the
-    # final limit: each pick maximizes λ·relevance_norm −
-    # (1−λ)·max_sim(c, already_selected). Relevance is min-max
-    # normalized per list (both terms in [0,1], λ = true 70/30).
-    # Similarity graded: collection 1.0 > director 0.85 > genre
-    # Jaccard capped 0.5. λ=1.0 control skips the loop entirely.
-    if MMR_ENABLED and limit and MMR_LAMBDA < 1.0 and len(results) > (limit or 0):
-        results = _mmr_order(results, MMR_LAMBDA, limit)
-
-    # 8. Round scores (noise moves AFTER media balancing — applying it
-    # before let noise-shuffled movies win slots that the tv-balance then
-    # dropped, leaving random survivors like Family Guy; 2026-08-23)
-    for r in results:
-        r["score"] = round(r["score"], 3)
-
-    logger.info(
-        f"Recommendation: {len(tmdb_ids)} seeds -> {len(results)} results "
-        f"(movie_ratio={movie_ratio:.0%}, limit={limit}, "
-        f"randomness={randomness})"
-    )
+    finalize_scores(st)
 
     # --- Store in cache ---
-    st.movie_ratio, st.results, st.raw_per_seed = movie_ratio, results, raw_per_seed
     await cache_store(svc, cache, cache_key, st)
 
     # 9. Per-user pass, then the limit with the media-type balance, then
