@@ -97,6 +97,19 @@ versions follow [SemVer](https://semver.org/).
   or column, a column that is not a `vector`, or a dimension other than
   the declared one switches the space off with a warning — the layer
   still loads.
+- Layer storage (`cine_rec_engine/layers/storage.py`, RFC §7): a layer
+  declares `migrations()` — `Migration(id, sql)`, run in the order of
+  their ids — and, for the tables the engine should know, `tables()`.
+  Each is registered as `<layer>__<table>`: `{t_<layer>__<table>}` in
+  SQL, `ext_<layer>.<table>` unless the schema map remaps it, and
+  verified by `cine-rec check` like a core table. A layer's statements on
+  the request path resolve that placeholder too. `cine-rec layers
+  migrate` applies the pending migrations, each in one transaction, and
+  records them in `cine_rec_layer_migrations`; a migration that ran and
+  changed since is refused. At startup the engine checks instead — a
+  layer with unapplied or changed migrations does not load — unless
+  `CINE_REC_LAYERS_AUTO_MIGRATE=1`. `cine-rec layers drop --layer NAME`
+  removes a layer's declared tables and its record.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

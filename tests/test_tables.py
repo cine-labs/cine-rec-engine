@@ -143,3 +143,90 @@ class TestProgrammaticMap:
     def test_every_logical_name_resolves_by_default(self):
         for logical in tables.LOGICAL_TABLES:
             assert tables.name(logical) == logical
+
+
+class TestLayerTables:
+    """A layer's own tables (docs/rfc-layers.md §7): "<layer>__<table>",
+    in "ext_<layer>" unless the same map remaps them."""
+
+    def test_registered_tables_live_in_the_layers_schema(self):
+        got = tables.register_layer_tables("mood", ["vectors", "profiles_2"])
+        assert got == {"mood__profiles_2": "ext_mood.profiles_2",
+                       "mood__vectors": "ext_mood.vectors"}
+        assert tables.name("mood__vectors") == "ext_mood.vectors"
+        assert tables.resolve("SELECT * FROM {t_mood__vectors} WHERE id = $1") == (
+            "SELECT * FROM ext_mood.vectors WHERE id = $1")
+        assert tables.layer_tables() == got
+        assert tables.active_map() == {}  # a default name is no remapping
+
+    def test_the_core_list_stays_the_cores(self):
+        tables.register_layer_tables("mood", ["tmdb_media"])
+        assert "mood__tmdb_media" not in tables.LOGICAL_TABLES
+        assert tables.name("tmdb_media") == "tmdb_media"     # the core's, untouched
+        assert tables.name("mood__tmdb_media") == "ext_mood.tmdb_media"
+
+    def test_registering_again_changes_nothing(self):
+        tables.register_layer_tables("mood", ["vectors"])
+        tables.register_layer_tables("mood", ["vectors"])
+        assert tables.layer_tables() == {"mood__vectors": "ext_mood.vectors"}
+        tables.register_layer_tables("calm", ["vectors"])     # another layer's
+        assert tables.layer_tables() == {"calm__vectors": "ext_calm.vectors",
+                                         "mood__vectors": "ext_mood.vectors"}
+
+    def test_the_map_remaps_a_layer_table_like_a_core_one(self):
+        tables.register_layer_tables("mood", ["vectors"])
+        tables.set_table_map({"mood__vectors": "app.mood_vectors"})
+        assert tables.name("mood__vectors") == "app.mood_vectors"
+        assert tables.active_map() == {"mood__vectors": "app.mood_vectors"}
+        assert tables.layer_tables() == {"mood__vectors": "app.mood_vectors"}
+
+    def test_the_map_may_name_a_layer_table_before_any_layer_is_registered(
+            self, tmp_path, monkeypatch):
+        path = tmp_path / "map.json"
+        path.write_text(json.dumps({"mood__vectors": "app.mood_vectors"}))
+        monkeypatch.setenv("CINE_REC_SCHEMA_MAP", str(path))
+        tables.reset()
+        assert tables.name("tmdb_media") == "tmdb_media"  # the map loads
+        assert tables.layer_table_name("mood", "vectors") == "app.mood_vectors"
+        tables.register_layer_tables("mood", ["vectors"])
+        assert tables.name("mood__vectors") == "app.mood_vectors"
+
+    def test_the_environment_remaps_one_too(self, monkeypatch):
+        monkeypatch.setenv("CINE_REC_TABLE_MOOD__VECTORS", "elsewhere.vectors")
+        assert tables.layer_table_name("mood", "vectors") == "elsewhere.vectors"
+
+    def test_where_a_layer_table_would_be_with_nothing_registered(self):
+        assert tables.layer_table_name("mood", "vectors") == "ext_mood.vectors"
+
+    @pytest.mark.parametrize("key", [
+        "Mood__vectors", "mood__", "__vectors", "mood___x y", "mood vectors__t", "mood__t;drop",
+    ])
+    def test_a_malformed_layer_key_is_rejected_like_any_unknown_key(self, key):
+        with pytest.raises(tables.TableMapError, match="unknown table key"):
+            tables.set_table_map({key: "x"})
+
+    def test_an_unregistered_layer_table_is_an_unknown_name(self):
+        with pytest.raises(tables.TableMapError, match="<layer>__<table>"):
+            tables.name("mood__vectors")
+
+    @pytest.mark.parametrize("layer, names, message", [
+        ("mood2", ["vectors"], "invalid layer name 'mood2'"),
+        ("mood", ["my table"], "invalid table name 'my table' for layer 'mood'"),
+        ("mood", ["v; DROP TABLE tmdb_media"], "invalid table name"),
+        ("mood", [5], "invalid table name 5"),
+    ])
+    def test_a_name_that_cannot_enter_a_statement_is_refused(self, layer, names, message):
+        with pytest.raises(tables.TableMapError, match=message):
+            tables.register_layer_tables(layer, names)
+
+    def test_one_refused_name_registers_none(self):
+        with pytest.raises(tables.TableMapError):
+            tables.register_layer_tables("mood", ["fine", "not fine"])
+        assert tables.layer_tables() == {}
+
+    def test_reset_forgets_what_the_layers_registered(self):
+        tables.register_layer_tables("mood", ["vectors"])
+        tables.reset()
+        assert tables.layer_tables() == {}
+        with pytest.raises(tables.TableMapError):
+            tables.name("mood__vectors")

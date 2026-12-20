@@ -387,6 +387,12 @@ class Layer(Protocol):
     reads_user_data: default False — the layer's context then carries no
         user_id, and a layer never sees users without declaring that it
         will.
+
+    One hook is optional and deliberately not part of this protocol, so
+    that a layer written without it stays a `Layer`: `tables()` returns
+    the local names of the layer's own tables. Each is registered as
+    "<layer>__<table>", lives in "ext_<layer>" unless the schema map
+    remaps it, and is reachable in SQL as `{t_<layer>__<table>}`.
     """
 
     name: str
@@ -442,6 +448,9 @@ class LayerBase:
         return ()
 
     def migrations(self) -> Tuple[()]:
+        return ()
+
+    def tables(self) -> Tuple[()]:
         return ()
 
     def jobs(self) -> Tuple[()]:

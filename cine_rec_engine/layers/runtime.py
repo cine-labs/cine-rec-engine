@@ -203,6 +203,9 @@ class ReadOnlyPool:
 
     async def _query(self, method: str, query: str, args: tuple, timeout: Optional[float]) -> Any:
         kwargs = {} if timeout is None else {"timeout": timeout}
+        # A layer's own table reaches its SQL as {t_<layer>__<table>},
+        # resolved here like every engine statement's.
+        statement = _tables.resolve(query)
         async with self._pool.acquire() as conn:
             async with conn.transaction(readonly=True):
                 # LOCAL: both settings end with the transaction.
@@ -210,7 +213,7 @@ class ReadOnlyPool:
                 if self._role:
                     settings += f"; SET LOCAL ROLE {self._role}"
                 await conn.execute(settings)
-                return await getattr(conn, method)(query, *args, **kwargs)
+                return await getattr(conn, method)(statement, *args, **kwargs)
 
     async def fetch(self, query: str, *args: Any, timeout: Optional[float] = None) -> list:
         rows = await self._query("fetch", query, args, timeout)

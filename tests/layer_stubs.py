@@ -113,6 +113,7 @@ class StubLayer:
         self.version = version
         self.api_version = api_version
         self.reads_user_data = reads_user_data
+        self._tables = tuple(parts.pop("tables", ()))  # `tables()`: not a component kind
         self._parts = {kind: tuple(parts.pop(kind, ())) for kind in KINDS}
         self._setup = setup
         self.setup_calls = []  # (pool, config) per call
@@ -138,6 +139,9 @@ class StubLayer:
 
     def migrations(self):
         return list(self._parts["migrations"])
+
+    def tables(self):
+        return list(self._tables)
 
     def jobs(self):
         return list(self._parts["jobs"])

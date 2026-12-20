@@ -621,21 +621,44 @@ of `AGENTS.md` stay; a layer's tables are a fourth:
 
 **Table names.**
 
+- A layer names its tables with `tables()`: the local names it uses for
+  them. The engine registers each before the layer's `setup` runs
+  (`tables.register_layer_tables`); a layer without `tables()` has none
+  the engine knows about, and its SQL addresses them as it always did.
 - Default schema: `ext_<layer>`, e.g. `ext_person_dna.director_profile`.
-- `tables.register_layer_tables(layer, names)` registers the layer's
-  logical names next to the fixed core `LOGICAL_TABLES`.
-- The SQL placeholder is `{t_<layer>__<table>}` (double underscore).
-- The tables can be remapped in `CINE_REC_SCHEMA_MAP` like the core
-  tables, and `check_schema` verifies them the same way.
+- Each becomes the logical name `<layer>__<table>`, next to the fixed
+  core `LOGICAL_TABLES` — which stays the engine's own.
+- The SQL placeholder is `{t_<layer>__<table>}` (double underscore), in a
+  migration, in `setup`, and on the request path: `ctx.fetch` and
+  `ctx.pool` resolve it as every engine statement's.
+- The tables can be remapped in `CINE_REC_SCHEMA_MAP` — or
+  `CINE_REC_TABLE_<LAYER>__<TABLE>` — like the core tables. The map may
+  name a layer's table before any layer is registered, so one map serves
+  every layer a deployment might enable, and `check_schema` verifies a
+  mapped one the same way as a core table's.
 
 **Migrations.**
 
 - One tracker table for all layers:
   `cine_rec_layer_migrations(layer, migration_id, checksum, applied_at)`.
-- Each migration runs in one transaction. A changed checksum on a
-  migration that already ran stops startup with a clear error.
-- `cine-rec layers migrate` runs them; at startup the engine only
-  checks, unless `CINE_REC_LAYERS_AUTO_MIGRATE=1`.
+- Each migration runs in one transaction and is recorded as it commits.
+  A string runs as a statement batch with no arguments; a callable gets
+  the connection. They run in the lexicographic order of their ids, under
+  one advisory lock, so two processes bringing up one deployment cannot
+  apply the same step.
+- The checksum is the SHA-256 of the SQL — of a callable's source. A
+  migration that ran with another checksum is refused and nothing is
+  applied for that layer: put back the SQL that ran and add a new
+  migration for the change.
+- `cine-rec layers migrate` runs them, for the enabled layers. At
+  startup the engine only checks: a layer with a migration that has not
+  run, or one that changed since, is a layer that failed to load — which
+  stops startup when the layer was enabled explicitly. With
+  `CINE_REC_LAYERS_AUTO_MIGRATE=1` startup applies them instead.
+- `cine-rec layers drop --layer NAME` removes a layer's declared tables
+  and its record, where the map put them. The layer's default schema
+  goes only when nothing is left in it: what a layer kept without
+  declaring it is not the engine's to remove.
 
 **Build jobs.**
 
@@ -1151,6 +1174,11 @@ favor — the layer does not change, the engine does:
   cannot be, because no layer is known at import. It is read when the
   registry is built, and a mismatch with the recorded layer versions is a
   warning, not a refusal.
+- **Its migrations are the engine's to run.** The layer's own CLI
+  creates its schema; under the layer API that is
+  `cine-rec layers migrate`, which also records what ran. Until it has,
+  an explicitly enabled layer does not start — by the rule above, since
+  the alternative is serving from tables that are not there.
 - **An optional column is a switched-off space, not a failed layer.**
   The layer declares its `crew` space unconditionally, but
   `embedding_crew` exists only when its build ran with

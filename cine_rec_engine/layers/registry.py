@@ -58,6 +58,7 @@ from .api import API_VERSION, COMPONENT_NAME, CORE_RERANK_PARTS, LAYER_NAME, Lay
 from .config import LayerSettings, from_env
 from .features import FeatureSpace
 from .spaces import BoundSpace, check_all
+from .storage import register_tables_of, startup as migrations_startup
 from .runtime import DEFAULT_REQUEST_BUDGET_MS, LayerRuntime, env_request_budget_ms
 
 __all__ = [
@@ -71,6 +72,7 @@ __all__ = [
     "build_registry",
     "layer_problems",
     "layers_of",
+    "table_names_of",
     "register",
     "registry_problems",
     "reset_registered",
@@ -628,6 +630,33 @@ def _bind(layer: Any, source: str, settings: LayerSettings) -> BoundLayer:
     return BoundLayer(layer=layer, settings=settings, source=source, **parts)
 
 
+def table_names_of(name: str) -> Tuple[str, ...]:
+    """The local table names of a layer, enabled or not — what
+    `cine-rec layers drop` needs from a layer that may be switched off by
+    now. A layer given to `register` is asked directly; an installed one
+    is loaded for the purpose. `()` for a layer that is neither, cannot
+    be imported, or declares none."""
+    for layer in _REGISTERED:
+        if getattr(layer, "name", None) == name:
+            return _declared_tables(layer)
+    try:
+        found, _ = _discover()
+    except Exception:  # noqa: BLE001 — metadata that cannot be listed names nothing
+        return ()
+    entry = found.get(name)
+    if entry is None:
+        return ()
+    try:
+        return _declared_tables(_instantiate(entry[1]()))
+    except Exception:  # noqa: BLE001 — a layer that cannot import declares nothing
+        return ()
+
+
+def _declared_tables(layer: Any) -> Tuple[str, ...]:
+    hook = getattr(layer, "tables", None)
+    return () if hook is None else tuple(str(n) for n in (hook() or ()))
+
+
 async def _setup(layer: Any, pool: Any, config: Mapping[str, Any]) -> None:
     hook = getattr(layer, "setup", None)
     if hook is None:
@@ -650,13 +679,18 @@ def _unique(layers: Sequence[Any]) -> Tuple[Any, ...]:
     return tuple(out)
 
 
-async def build_registry(pool: Any, code_layers: Sequence[Any] = ()) -> LayerRegistry:
-    """The registry for one service: discover, validate, then run each
-    layer's `setup(pool, config)` once.
+async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
+                         check_migrations: bool = True) -> LayerRegistry:
+    """The registry for one service: discover, validate, run each layer's
+    `setup(pool, config)` once, and — with a pool — ask its migrations
+    whether it may serve.
 
     Raises `LayerError` when the config file is wrong, or — in strict mode,
     the default — when a layer that was enabled explicitly could not load.
-    The caller binds its pool only after this returns."""
+    The caller binds its pool only after this returns.
+
+    `check_migrations=False` is for `cine-rec layers migrate`, which is
+    about to apply what the check would refuse."""
     strict = _strict()
     names = _split(_env(ENV_LAYERS))
     wildcard = "*" in names
@@ -735,6 +769,13 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = ()) -> LayerReg
 
     for item in list(loaded):
         layer_settings = settings.get(item.layer.name, LayerSettings())
+        try:  # before `setup`: a setup may address its tables by placeholder
+            register_tables_of(item.layer)
+        except Exception as e:  # noqa: BLE001 — a name the map cannot hold
+            issues.append((item.explicit, LayerProblem(
+                str(item.layer.name), item.source, f"tables: {e}")))
+            loaded.remove(item)
+            continue
         try:
             await _setup(item.layer, pool, layer_settings.config)
         except Exception as e:  # noqa: BLE001 — a failed setup is a failed layer
@@ -742,6 +783,22 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = ()) -> LayerReg
                 str(getattr(item.layer, "name", "") or "?"), item.source, f"setup failed: {e!r}")))
             loaded.remove(item)
     prune()
+
+    if pool is not None and check_migrations:
+        # RFC §7: at startup the engine only checks the migrations, unless
+        # CINE_REC_LAYERS_AUTO_MIGRATE=1. A layer that cannot serve from
+        # its tables is a layer that failed to load.
+        for item in list(loaded):
+            try:
+                verdict = await migrations_startup(pool, item.layer)
+            except Exception as e:  # noqa: BLE001 — reported, never raised
+                verdict = f"could not be checked: {e!r}"
+            if verdict is None:
+                continue
+            issues.append((item.explicit, LayerProblem(
+                str(item.layer.name), item.source, f"migrations: {verdict}")))
+            loaded.remove(item)
+        prune()
 
     if not loaded and not issues:
         return LayerRegistry.EMPTY
