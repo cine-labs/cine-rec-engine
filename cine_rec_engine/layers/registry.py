@@ -44,6 +44,7 @@ from typing import (
     List,
     Mapping,
     NamedTuple,
+    Optional,
     Sequence,
     Set,
     Tuple,
@@ -54,6 +55,7 @@ from loguru import logger
 
 from .api import API_VERSION, COMPONENT_NAME, LAYER_NAME, LayerError
 from .config import LayerSettings, from_env
+from .features import FeatureSpace
 from .runtime import DEFAULT_REQUEST_BUDGET_MS, LayerRuntime, env_request_budget_ms
 
 __all__ = [
@@ -66,6 +68,7 @@ __all__ = [
     "LayerRegistry",
     "build_registry",
     "layer_problems",
+    "layers_of",
     "register",
     "registry_problems",
     "reset_registered",
@@ -139,6 +142,7 @@ class LayerRegistry:
     EMPTY: ClassVar["LayerRegistry"]
 
     runtime: LayerRuntime = field(init=False)
+    _feature_space: Optional[FeatureSpace] = field(init=False, default=None)
 
     features: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     channels: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
@@ -152,6 +156,18 @@ class LayerRegistry:
         self.runtime = LayerRuntime(self.request_budget_ms)
         for kind in _KINDS:
             setattr(self, kind, tuple((b, c) for b in self.layers for c in getattr(b, kind)))
+        if self.features:
+            # Built here, so a weights file's problems surface at startup.
+            self._feature_space = FeatureSpace.build(self)
+
+    @property
+    def feature_space(self) -> FeatureSpace:
+        """The core features plus the layers' — names, weights, providers.
+        The shared empty registry builds the core-only space on first use:
+        at import the core's own names do not exist yet."""
+        if self._feature_space is None:
+            self._feature_space = FeatureSpace.build(self)
+        return self._feature_space
 
     @property
     def empty(self) -> bool:
@@ -450,6 +466,12 @@ def registry_problems(layers: Sequence[Any]) -> List[List[str]]:
 # ---------------------------------------------------------------------------
 # Loading
 # ---------------------------------------------------------------------------
+
+
+def layers_of(svc: Any) -> LayerRegistry:
+    """The registry a service carries. The empty one for a service that
+    has none — a test double, or one never taken through `initialize`."""
+    return getattr(svc, "layers", None) or LayerRegistry.EMPTY
 
 
 def register(layer: Any) -> None:

@@ -17,6 +17,7 @@ from typing import Awaitable, Callable, Dict, List, Optional, Tuple, Union
 from loguru import logger
 
 from .. import metrics as _metrics
+from ..layers.registry import layers_of
 from .cache_io import cache_lookup, cache_store
 from .enrich import enrich_pool, prefilter
 from .personalize import personalize, start_user_prefetch
@@ -185,7 +186,7 @@ async def find_similar(
         except Exception as e:
             logger.debug(f"Recommendation cache error: {e}")
 
-    st = SimilarState(req=req, cache=cache)
+    st = SimilarState(req=req, cache=cache, layers=layers_of(svc))
 
     with _Timed("load_seeds"):
         if not await load_seed_infos(svc, st):

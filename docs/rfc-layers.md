@@ -469,6 +469,10 @@ score(s, c) = core(s, c) + Σ_j w_ext_j · f_ext_j(s, c)
   score 0" are indistinguishable — both return `0.0`.
 - `score > 0` stays, on the full score. `raw_per_seed` keeps the full
   score, so `_reweight_from_raw` keeps working on a cache hit.
+- The stage takes the extension as one matrix that is already in range —
+  `SimilarState.ext_matrix`, shape (seeds, candidates, extension
+  features). Without a matrix the stage does not change at all, not even
+  the order of its float operations.
 - With no layers the extension is empty and the addition never runs:
   the float operation order is identical to today.
 
@@ -491,10 +495,13 @@ and the per-request model's `cosine_weight`.
 - A new `"layers": {"person_dna": "1.2.0"}` field records the layer
   versions the file was fitted against. A different version at runtime
   logs a warning and still applies the weights.
-- `_load_learned_weights` filters by the known names and warns about the
-  ones it dropped (a layer that is not enabled, for example). An old file
-  without dotted names loads exactly as today — the `weights.json`
-  compatibility rule in `docs/stability.md`.
+- The core's part of the file is read where it always was, at import of
+  `service`, and loads exactly as today for a file without dotted names —
+  the `weights.json` compatibility rule in `docs/stability.md`. The
+  layers' part is read when the registry is built, which is the first
+  moment the extension names are known: a dotted name no enabled layer
+  provides is dropped with a warning, and so is a weight that is not a
+  finite number.
 - `eval/tune_weights.py` grows a `--layers` flag (default: whatever
   `CINE_REC_LAYERS` says), runs the layer Enrichers over the judgment
   file's titles, appends the extension features to every row, and writes
@@ -1046,3 +1053,8 @@ favor — the layer does not change, the engine does:
   RFC's interface has none either — and validation asks for none.
 - **A file is not a switch of its own.** `CINE_REC_LAYER_PATHS` makes a
   layer available; `CINE_REC_LAYERS` alone decides what is on.
+- **The layers' weights are read twice, deliberately.** The core's part
+  of a weights file is read at import, as it always was; the layers' part
+  cannot be, because no layer is known at import. It is read when the
+  registry is built, and a mismatch with the recorded layer versions is a
+  warning, not a refusal.

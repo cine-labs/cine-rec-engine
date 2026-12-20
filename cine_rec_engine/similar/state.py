@@ -10,6 +10,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Awaitable, Callable, Dict, List, Optional, Tuple
 
+from ..layers.registry import LayerRegistry
+
 MAX_SEEDS = 20
 
 
@@ -64,3 +66,9 @@ class SimilarState:
     seed_sim_by_seed: Dict[int, Dict[int, float]] = field(default_factory=dict)
     results: List[dict] = field(default_factory=list)
     raw_per_seed: Dict[int, Dict[int, float]] = field(default_factory=dict)
+    # Layers (docs/rfc-layers.md). The registry in force — empty unless a
+    # layer is enabled — and what they computed for this pool:
+    # ext_matrix[seed][candidate][feature], finite and in range, or None
+    # when no layer feature was computed.
+    layers: LayerRegistry = field(default_factory=lambda: LayerRegistry.EMPTY)
+    ext_matrix: Optional[list] = None

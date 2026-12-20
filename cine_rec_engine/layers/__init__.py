@@ -22,6 +22,7 @@ from .api import (
     Recalled,
     Reranker,
 )
+from .features import BoundProvider, FeatureSpace
 from .registry import (
     BoundLayer,
     LayerProblem,
@@ -36,9 +37,11 @@ __all__ = [
     "API_VERSION",
     "BoundLayer",
     "EmbeddingSpace",
+    "BoundProvider",
     "Enricher",
     "Entity",
     "FeatureProvider",
+    "FeatureSpace",
     "FeatureSpec",
     "Job",
     "Layer",

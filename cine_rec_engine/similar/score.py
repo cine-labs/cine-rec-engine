@@ -31,6 +31,12 @@ def score_candidates(st: SimilarState) -> None:
     weights = build_seed_weights(seed_infos, req.seed_weights)
     total_weight = sum(weights)
 
+    # The extension vector (RFC §6): core + Σ w_ext·f_ext. It exists only
+    # when a layer computed one, so without layers nothing here changes —
+    # not the order of the float operations.
+    ext_weights = st.layers.feature_space.ext_weights if st.ext_matrix is not None else ()
+    ext = st.ext_matrix if ext_weights else None
+
     enriched = st.enriched
     seed_sim_by_seed = st.seed_sim_by_seed
     raw_per_seed: dict[int, dict[int, float]] = {}
@@ -40,7 +46,7 @@ def score_candidates(st: SimilarState) -> None:
     seed_profiles = [_svc._entity_profile(seed, None) for seed in seed_infos]
     w_list = list(req.score_weights.values()) if req.score_weights \
         else _svc.HEURISTIC_ACTIVE_LIST
-    for cand in st.candidates:
+    for ci, cand in enumerate(st.candidates):
         cid = cand["id"]
         cand_data = enriched.get(cid, {})
         cand_genres = cand.get("genres", [])
@@ -49,7 +55,7 @@ def score_candidates(st: SimilarState) -> None:
 
         seed_score_map: dict[int, float] = {}
         weighted_scores: list[float] = []
-        for (seed, w), sp in zip(zip(seed_infos, weights), seed_profiles):
+        for si, ((seed, w), sp) in enumerate(zip(zip(seed_infos, weights), seed_profiles)):
             overview_sim = seed_sim_by_seed.get(seed["id"], {}).get(cid, 0.0)
             # `score`, not `s`: a seed is a dict — one name, one type
             # keeps checkers honest.
@@ -57,6 +63,10 @@ def score_candidates(st: SimilarState) -> None:
                 sp, cp, cand, cand_data, cand_genres_set,
                 overview_sim, w_list,
             )
+            if ext is not None and gate_passes(seed, cand, cand_genres_set):
+                # The genre gate is evaluated here, once, in Python: a
+                # pair it rejects gets no extension.
+                score += sum(w_ext * f_ext for w_ext, f_ext in zip(ext_weights, ext[si][ci]))
             if score > 0:
                 seed_score_map[seed["id"]] = score
                 weighted_scores.append(score * w)

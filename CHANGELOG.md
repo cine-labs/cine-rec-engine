@@ -28,6 +28,15 @@ versions follow [SemVer](https://semver.org/).
   layers may take together per request (default 40). On the request path
   a layer's database access is read-only: `ctx.pool` and `ctx.fetch` run
   each statement in a READ ONLY transaction with a statement timeout.
+- `FeatureSpace` (`cine_rec_engine/layers/features.py`): the 28 core
+  features plus those of the enabled layers, in a fixed order — the layer
+  order in `CINE_REC_LAYERS`, then the spec order inside each layer. The
+  score of a pair is the core score plus Σ w·f over the extension. An
+  extension weight comes, highest first, from the learned weights file,
+  the layer's `weights` in the config file, or `FeatureSpec.default_weight`.
+  The weights file accepts dotted names and a `"layers": {"name":
+  "version"}` field. The core's weights, names and golden files do not
+  move, and with no layer enabled no addition runs.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache
