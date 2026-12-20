@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import pytest
 
-from cine_rec_engine import db
 from cine_rec_engine import queries
 from cine_rec_engine.similar import seeds as stage
 from cine_rec_engine.similar.state import SimilarState
@@ -122,22 +121,23 @@ async def test_an_override_is_the_whole_seed_list_and_never_queries(asked):
 # --- cinematic tags ---------------------------------------------------------
 
 
-async def _tags(monkeypatch, rows):
-    seen: list = []
+def _tags(monkeypatch, rows) -> list:
+    """What the stage asks the shared lookup: (ids, media_types)."""
+    asked: list = []
 
-    async def fake_fetch(conn, sql, *args):
-        seen.append((sql, args))
+    async def fake_fetch(conn, media_ids, media_types=None):
+        asked.append((list(media_ids), media_types))
         return rows
 
-    monkeypatch.setattr(db, "fetch", fake_fetch)
-    return seen
+    monkeypatch.setattr(stage, "fetch_cinematic_tags", fake_fetch)
+    return asked
 
 
 SEEDS = [{"id": 155, "media_type": "movie"}, {"id": 1396, "media_type": "tv"}]
 
 
 async def test_every_seed_gets_its_tags_and_the_rest_get_none(monkeypatch):
-    await _tags(monkeypatch, [
+    asked = _tags(monkeypatch, [
         {"media_id": 155, "narrative_complexity": "nonlinear",
          "pacing": "propulsive", "emotional_arc": ["tense", "dark"]},
         {"media_id": 1396, "narrative_complexity": "anthology",
@@ -146,6 +146,8 @@ async def test_every_seed_gets_its_tags_and_the_rest_get_none(monkeypatch):
 
     await stage.attach_seed_cinematic(_Svc(), SEEDS)
 
+    # each seed's medium travels with its id: TMDB ids collide across media
+    assert asked == [([155, 1396], ["movie", "tv"])]
     assert SEEDS[0]["narrative"] == "nonlinear" and SEEDS[0]["pacing"] == "propulsive"
     assert SEEDS[0]["emotional_arc"] == ["tense", "dark"]
     assert (SEEDS[1]["narrative"], SEEDS[1]["pacing"], SEEDS[1]["emotional_arc"]) == (
@@ -153,8 +155,8 @@ async def test_every_seed_gets_its_tags_and_the_rest_get_none(monkeypatch):
 
 
 async def test_a_seed_without_a_row_keeps_the_features_off(monkeypatch):
-    await _tags(monkeypatch, [{"media_id": 155, "narrative_complexity": "nonlinear",
-                               "pacing": "propulsive", "emotional_arc": ["tense"]}])
+    _tags(monkeypatch, [{"media_id": 155, "narrative_complexity": "nonlinear",
+                         "pacing": "propulsive", "emotional_arc": ["tense"]}])
 
     await stage.attach_seed_cinematic(_Svc(), SEEDS)
 
@@ -168,7 +170,7 @@ async def test_a_failing_lookup_leaves_the_seeds_as_they_are(monkeypatch, error)
     async def boom(*_args):
         raise error
 
-    monkeypatch.setattr(db, "fetch", boom)
+    monkeypatch.setattr(stage, "fetch_cinematic_tags", boom)
     seeds = [{"id": 155, "media_type": "movie"}]
 
     await stage.attach_seed_cinematic(_Svc(), seeds)
@@ -176,13 +178,6 @@ async def test_a_failing_lookup_leaves_the_seeds_as_they_are(monkeypatch, error)
     assert seeds == [{"id": 155, "media_type": "movie"}]
 
 
-def test_the_lookup_reads_the_optional_table_by_id():
-    import inspect
-
-    source = inspect.getsource(stage.attach_seed_cinematic)
-    assert "{t_tmdb_cinematic}" in source
-    assert '"narrative", "pacing", "emotional_arc"' not in source
-
-
 def test_the_stage_uses_the_shared_query_functions():
     assert stage.get_movie_info_batch is queries.get_movie_info_batch
+    assert stage.fetch_cinematic_tags is queries.fetch_cinematic_tags

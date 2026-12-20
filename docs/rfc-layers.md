@@ -797,11 +797,17 @@ adopts the compute-path behavior — no pass, no exploration, without an
 exclusion set — in its own commit, with a CHANGELOG line and a snapshot
 case that first recorded the difference and then recorded its removal.
 
-**Cinematic tags.** Both cinematic lookups (seeds and candidates) match
-on `media_id` alone, against invariant 4 in `AGENTS.md`. The private
-`tmdb_cinematic` table has no `media_type` in its contract, so the fix
-is conditional: when the column exists, both lookups filter on
-`(media_id, media_type)`; when it does not, today's behavior stays.
+**Cinematic tags.** Both cinematic lookups (seeds and candidates)
+matched on `media_id` alone, against invariant 4 in `AGENTS.md`. The
+private `tmdb_cinematic` table has no `media_type` in its contract, so
+the fix is conditional. Both lookups go through one function,
+`queries.fetch_cinematic_tags`: when the table carries `media_type` and
+the caller knows each title's medium, the match is on
+`(media_id, media_type)`; otherwise the old behavior stays. Whether the
+column exists is probed once per process and table (`pg_attribute`; a
+missing table counts as "no"). `rust/db` keeps the id-only lookup, so a
+table with the column is outside parity coverage until the port follows
+— no shipped schema has it.
 
 ## 12. Worked example: `person_dna`
 

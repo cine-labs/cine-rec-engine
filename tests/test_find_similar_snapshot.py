@@ -192,6 +192,10 @@ CASES: dict[str, dict] = {
     "channel_failures": dict(args=(27205,), kwargs=dict(limit=20),
                              fail={"knn", "tmdb_batch"}),
     "seed_missing": dict(args=(424242,), kwargs=dict(limit=20)),
+    # the private cinematic table carries media_type: a series seed no
+    # longer inherits the tags of the movie that shares its id
+    "cinematic_by_media_type": dict(
+        args=([(155, "tv")],), kwargs=dict(limit=20), cinematic_media_type=True),
 }
 
 
@@ -200,6 +204,7 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
     catalog.filters = spec.get("filters", {})
     catalog.fail = set(spec.get("fail", ()))
     catalog.no_embedding = {tuple(k) for k in spec.get("no_embedding", ())}
+    catalog.cinematic_media_type = spec.get("cinematic_media_type", False)
     pool = h.FakePool(catalog)
     semantic_calls: list = []
     sync_calls: list = []
@@ -248,6 +253,7 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
 
     random.seed(20261220)
     queries._KNN_DISABLED.clear()
+    queries._CINEMATIC_KEYED.clear()
     svc = _Svc(pool)
     result = await fs.find_similar(svc, *spec["args"], **kwargs)
     return {

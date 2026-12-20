@@ -9,8 +9,7 @@ from typing import List
 
 from loguru import logger
 
-from .. import db
-from ..queries import get_movie_info_batch
+from ..queries import fetch_cinematic_tags, get_movie_info_batch
 from .state import SimilarState
 
 
@@ -64,13 +63,10 @@ async def attach_seed_cinematic(svc, seed_infos: List[dict]) -> None:
         pool = svc.pool
         assert pool is not None  # initialize() ran — caller contract
         async with pool.acquire() as conn:
-            narr_rows = await db.fetch(conn,
-                """
-                SELECT media_id, narrative_complexity, pacing, emotional_arc
-                FROM {t_tmdb_cinematic}
-                WHERE media_id = ANY($1::bigint[])
-                """,
+            narr_rows = await fetch_cinematic_tags(
+                conn,
                 [s["id"] for s in seed_infos],
+                [s["media_type"] for s in seed_infos],
             )
         narr_map = {r["media_id"]: r["narrative_complexity"] for r in narr_rows}
         pacing_m = {r["media_id"]: r["pacing"] for r in narr_rows}

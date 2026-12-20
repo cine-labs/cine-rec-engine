@@ -24,6 +24,10 @@ versions follow [SemVer](https://semver.org/).
   runs no exploration, on either path. A cache hit used to explore where
   a fresh compute did not. Every in-repo caller passes `exclude=set()`
   and is unaffected.
+- `tmdb_cinematic` lookups match on `(media_id, media_type)` when the
+  table carries `media_type`, so a series no longer inherits the tags of
+  a movie that shares its id. The shipped contract — no such column —
+  behaves as before. The Rust service keeps the id-only lookup.
 
 ## [1.3.1] — 2026-11-10
 

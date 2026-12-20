@@ -327,6 +327,7 @@ class FakeCatalog:
         self.filters: dict = {}       # the case's session filters
         self.fail: set[str] = set()   # query kinds that raise on purpose
         self.no_embedding: set[tuple[int, str]] = set()  # titles stored without a vector
+        self.cinematic_media_type = False  # the private table carries media_type
         self.log: list[tuple[str, tuple]] = []
 
     def run(self, sql: str, args: tuple) -> list[dict]:
@@ -508,13 +509,23 @@ class FakeCatalog:
         return [{"id": key[0], "collection_id": TITLES[key]["collection"],
                  "original_language": TITLES[key]["lang"]} for key in self._keys(ids)]
 
-    def _q_cinematic(self, sql: str, ids: list):
+    def _q_cinematic(self, sql: str, *args):
+        # two arguments: the (media_id, media_type) form, for tables that
+        # carry the medium; one: the shipped media_id-only contract
+        if len(args) == 2:
+            ids, media_types = args
+            keys = [k for k in zip(ids, media_types) if k in TITLES]
+        else:
+            keys = self._keys(args[0])
         out = []
-        for key in self._keys(ids):
+        for key in keys:
             tags = TITLES[key]["cinematic"]
             if tags:
                 out.append({"media_id": key[0], **tags})
         return out
+
+    def _q_cinematic_probe(self, sql: str, table: str) -> list[dict]:
+        return [{"?column?": 1}] if self.cinematic_media_type else []
 
     def _q_knn(self, sql: str, seed_id: int, limit: int):
         arms = sql.split("WITH seed AS")[1:]
@@ -634,6 +645,8 @@ def _query_kind(sql: str) -> str:
         return "enrich_networks"
     if "SELECT id, collection_id, original_language" in sql:
         return "enrich_collection"
+    if "attrelid = $1::regclass" in sql:
+        return "cinematic_probe"
     if "FROM tmdb_cinematic" in sql:
         return "cinematic"
     if "AS knn_similarity" in sql:
@@ -659,6 +672,10 @@ class _FakeConn:
     async def fetchrow(self, sql: str, *args):
         rows = await self.fetch(sql, *args)
         return rows[0] if rows else None
+
+    async def fetchval(self, sql: str, *args):
+        rows = await self.fetch(sql, args)
+        return next(iter(rows[0].values())) if rows else None
 
     async def execute(self, sql: str, *args) -> str:
         self._catalog.run(sql, args)
