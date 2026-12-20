@@ -505,6 +505,16 @@ package floor, has no `tomllib`). Each layer gets its own section:
 `weights` here are the deployment default. A learned weights file
 (`CINE_REC_WEIGHTS`) overrides them.
 
+**Without a request.** The offline tools — the public tuner, the
+benchmark — build the registry a server builds, with its validation, and
+pass two things of their own:
+`build_registry(..., default_settings=…, request_budget_ms=…)` stands
+in for a layer the config file says nothing about, and for what the
+layers may take together, so that a fit or a measurement is never cut
+short for being slow. The tuner keeps a server's strictness; the
+benchmark runs as under `CINE_REC_LAYERS_STRICT=0`, since one layer must
+not stop the measurement of the rest.
+
 **Validation at startup.** The registry is built in
 `RecommendationService.initialize`, never at import — the module-level
 weight globals are computed before anything can know which features
@@ -651,7 +661,28 @@ and the per-request model's `cosine_weight`.
   `CINE_REC_LAYERS` says), runs the layer Enrichers over the judgment
   file's titles, appends the extension features to every row, and writes
   the full names plus the `layers` field. The tool stays generic: your
-  judgments and your fitted numbers stay out of this repo.
+  judgments and your fitted numbers stay out of this repo. As settled
+  when it was built:
+  - `--no-layers` fits the core alone, whatever the environment
+    enables. `--tune-blend` and layers take separate runs: one fits the
+    core's blend, the other the layers' features.
+  - The layers load as a server loads them — the same validation, the
+    same strictness — but without a budget: a fit is not a request, and
+    nothing is cut short for being slow.
+  - The extension is computed through the pipeline's own hooks, for
+    every seed × candidate pair the judgments name, with the genre gate
+    applied: a pair it refuses gets nothing from the layers, as in a
+    score.
+  - The layers' features start at weight 0, after the public 22, and
+    the report sets the fit beside the core fitted alone on the same
+    split — "the layers: +0.03" is what they are worth on those
+    judgments.
+  - A layer that brings no feature changes nothing, and the report says
+    so. One that cannot load ends the run as it would end a server's
+    start. A hook that fails while the features are computed is a
+    warning: its pairs carry zeros, and no weight is fitted from zeros.
+    So is a layer whose features are 0 on every pair — what a layer is
+    before its build ran, or without the key its Enricher provides.
 
 ### The why
 
@@ -873,8 +904,16 @@ hard ceiling" holds: a heavy layer gets a bigger budget.
 
 - `pipeline.py` times every stage into a histogram in `/metrics`, with
   or without layers, so the cost of the decomposition itself is visible.
-- `benchmarks/bench_e2e.py` takes `--layers` and reports the stage
-  timings.
+- `benchmarks/bench_e2e.py` takes `--layers NAMES` (or follows
+  `CINE_REC_LAYERS`) and reports the stage timings. Its database is
+  one-shot, so there the layers' migrations are applied with the schema
+  and their tables are dropped with it; `--build-layers` runs their jobs
+  once, in full, first. The report says which layer loaded (`LAYERS:`)
+  and what each hook cost, with the calls that timed out or were skipped
+  for the request's budget (`LAYER HOOKS:`). A layer that cannot load is
+  skipped with its reason — the bench runs as under
+  `CINE_REC_LAYERS_STRICT=0` — and the exit code is 1, so the numbers
+  are never silently without a layer.
 - `/metrics` reports, per layer and hook, `cine_rec_layer_calls_total`
   with `outcome="ok|error|timeout|overrun|shape|budget|open"` and
   `cine_rec_layer_ms_sum`; `cine_rec_layer_loaded` per loaded layer and

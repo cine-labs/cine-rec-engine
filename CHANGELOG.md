@@ -185,8 +185,31 @@ versions follow [SemVer](https://semver.org/).
   with its entry point, a layer on `LayerBase` with one feature, a
   migration with a table of its own, the contract kit's tests and a
   README with the steps. It installs nothing and runs nothing.
+- The public tuner fits the layers' features too
+  (`eval/tune_weights.py --layers NAMES`; the default is whatever
+  `CINE_REC_LAYERS` enables, `--no-layers` fits the core alone). It
+  runs the layers' Enrichers and FeatureProviders over the judgment
+  file's titles as the pipeline runs them, appends their features to
+  every row after the public 22, starts each at weight 0 and writes it
+  under its full name, with the layer versions — the artifact a server
+  reads as it is. The report sets the fit beside the core fitted alone
+  on the same split. `--tune-blend` and `--layers` take separate runs.
+- `benchmarks/bench_e2e.py --layers NAMES [--build-layers]`: the layers
+  load as a server loads them; in the one-shot database their
+  migrations are applied with the schema and their tables dropped with
+  it, `--build-layers` runs their jobs first, and the report says which
+  layer loaded, what each of its hooks cost and which was skipped and
+  why (exit code 1).
 
 ### Fixed
+- `eval/tune_weights.py` split its rows by seed against the wrong
+  triplets whenever a judgment named a title the catalog lacks: a
+  dropped row's triplet stayed in the list the rows were zipped with,
+  so the holdout could hold another seed's rows, or nothing. Each row
+  now keeps the triplet it came from.
+- `benchmarks/bench_e2e.py` ran on import, and a run that failed after
+  seeding left the schema behind. It runs under a `__main__` guard and
+  cleans up whatever happens.
 - `/by-text` answered every text query from the first one's cache
 - A layer whose every feature weight is 0 still ran its providers
   when another enabled layer had a weight: only the all-zero case was

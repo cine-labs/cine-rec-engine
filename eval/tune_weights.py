@@ -1,4 +1,5 @@
-"""Fit the 22-feature scorer to YOUR OWN preference judgments.
+"""Fit the scorer to YOUR OWN preference judgments: the public 22
+features, and with `--layers` the features the layers add.
 
 The judgments file uses the public eval format (eval/judgments.jsonl):
 
@@ -22,6 +23,12 @@ schema artifact.
 
     # serve the fitted weights:
     CINE_REC_SCORER=learned CINE_REC_WEIGHTS=/abs/my-weights.json cine-rec serve
+
+    # fit the layers' features too — the ones CINE_REC_LAYERS enables, or
+    # these; the artifact then carries their weights under their full
+    # names, and the layer versions it was fitted against:
+    CINE_REC_LAYERS=mood python eval/tune_weights.py --dsn ... \
+        --judgments mine.jsonl --out my-weights.json
 
 Honesty notes: holdout split is by WHOLE SEEDS (no leakage); metrics
 reported are yours, on your data, with the heuristic baseline shown for
@@ -234,8 +241,19 @@ async def discover_blend_columns(pool, override: str | None = None) -> list:
     return sorted(found)
 
 
-def build_rows(triplets: list, mat: dict) -> tuple:
-    """(good_vec, bad_vec) 22-dim rows; ids missing from the catalog drop."""
+def build_rows(triplets: list, mat: dict, ext: dict | None = None) -> tuple:
+    """(good_vec, bad_vec) 22-dim rows; ids missing from the catalog drop.
+
+    With `ext` — what `layer_extension` returned — the layers' features
+    follow the public 22 on every row, as the engine adds them to a score."""
+    rows, _kept, dropped = rows_with_keys(triplets, mat, ext)
+    return rows, dropped
+
+
+def rows_with_keys(triplets: list, mat: dict, ext: dict | None = None) -> tuple:
+    """What `build_rows` gives, and the triplets the rows belong to: a
+    triplet dropped for a missing id takes its row with it, so the two
+    stay aligned — a split by seed needs that."""
     cache: dict = {}
 
     def vec(seed_key, cand_key):
@@ -252,17 +270,108 @@ def build_rows(triplets: list, mat: dict) -> tuple:
                 merged, merged, merged.get("genres") or [], seed,
                 mat["sim"].get((seed_key, cand_key), 0.0))
             row = [full[i] for i in _PUBLIC_IDX]
+            if ext is not None:
+                row = row + ext["by_pair"][(seed_key, cand_key)]
         cache[(seed_key, cand_key)] = row
         return row
 
-    rows, dropped = [], 0
-    for s_key, g_key, b_key in triplets:
+    rows, kept, dropped = [], [], 0
+    for triplet in triplets:
+        s_key, g_key, b_key = triplet
         g, b = vec(s_key, g_key), vec(s_key, b_key)
         if g is None or b is None:
             dropped += 1
             continue
         rows.append((g, b))
-    return rows, dropped
+        kept.append(triplet)
+    return rows, kept, dropped
+
+
+# ---------------------------------------------------------------- layers
+
+#: A fit is not a request: nothing here is cut short for being slow.
+OFFLINE_BUDGET_MS = 60 * 60 * 1000.0
+
+
+async def load_layers(pool) -> object | None:
+    """The layers to fit the features of: the ones `CINE_REC_LAYERS`
+    enables — `--layers` sets it for this run — and the ones given in
+    code. None when there is none. Loaded without a budget, since a fit
+    is not a request. A layer that cannot load is said on stderr and
+    left out, as a server in CINE_REC_LAYERS_STRICT=0 would; with
+    CINE_REC_LAYERS_STRICT unset, one enabled explicitly stops the fit
+    with the engine's own `LayerError`, as it would stop a server."""
+    from cine_rec_engine.layers import registry
+    from cine_rec_engine.layers.config import LayerSettings
+
+    if not os.getenv(registry.ENV_LAYERS, "").strip() and not registry.registered():
+        return None
+    loaded = await registry.build_registry(
+        pool, default_settings=LayerSettings(timeout_ms=OFFLINE_BUDGET_MS),
+        request_budget_ms=OFFLINE_BUDGET_MS)
+    for problem in loaded.problems:
+        print(f"skipped {problem.name or problem.source}: {problem.message}", file=sys.stderr)
+    return None if loaded.empty else loaded
+
+
+async def layer_extension(pool, registry, judgments: list, mat: dict) -> dict | None:
+    """The layers' features for every (seed, candidate) pair of the
+    judgments, computed as the pipeline computes them: the Enrichers over
+    the seeds and the candidates, each provider once over the whole
+    matrix, and the genre gate — a pair it refuses gets nothing from the
+    layers. {"names": the features in the extension's order, "by_pair":
+    {(seed_key, cand_key): values}, "layers": {layer: version},
+    "failed": the hooks that failed or missed their budget, whose pairs
+    therefore carry zeros, and "all_zero": whether every value is 0};
+    None when the layers bring no feature."""
+    from types import SimpleNamespace
+
+    from cine_rec_engine.layers import hooks
+    from cine_rec_engine.similar.resolve import resolve_request
+    from cine_rec_engine.similar.score import gate_passes
+    from cine_rec_engine.similar.state import SimilarState
+
+    space = registry.feature_space
+    if space.empty:
+        return None
+    seed_keys = sorted({tuple(j["seed"]) for j in judgments} & set(mat["info"]))
+    cand_keys = sorted({(cid, cmt) for j in judgments for cid, cmt in j["good"] + j["bad"]}
+                       & set(mat["info"]))
+    if not seed_keys or not cand_keys:
+        return None
+    seeds = [dict(mat["info"][key], id=key[0], media_type=key[1]) for key in seed_keys]
+    cands = []
+    for key in cand_keys:
+        row = dict(mat["info"][key], id=key[0], media_type=key[1])
+        row.update({k: v for k, v in mat["enriched"].get(key, {}).items() if v is not None})
+        cands.append(row)
+    # The request is only the context's shell: the rows are set by hand.
+    st = SimilarState(req=resolve_request([seed_keys[0]], layers=registry), layers=registry)
+    st.seed_infos = seeds
+    st.candidates = cands
+    st.enriched = {cand["id"]: cand for cand in cands}
+    st.seed_sim_by_seed = {s: {c: mat["sim"].get((s, c), 0.0) for c in cand_keys}
+                           for s in seed_keys}
+    svc = SimpleNamespace(pool=pool, layers=registry)
+    await hooks.enrich_seeds(svc, st)
+    await hooks.enrich_candidates(svc, st)
+    matrix = await hooks.explain_vectors(svc, st, skip_zero=False)
+    if matrix is None:
+        return None
+    by_pair: dict = {}
+    for si, s_key in enumerate(seed_keys):
+        for ci, c_key in enumerate(cand_keys):
+            values = list(matrix[si][ci])
+            genres = cands[ci].get("genres")
+            if any(values) and not gate_passes(seeds[si], cands[ci],
+                                               set(genres) if genres else None):
+                values = [0.0] * len(values)
+            by_pair[(s_key, c_key)] = values
+    run = st.layer_run
+    return {"names": list(space.ext_names), "by_pair": by_pair,
+            "layers": {bound.name: bound.version for bound in registry.layers},
+            "failed": list(run.failures) if run is not None else [],
+            "all_zero": not any(any(values) for values in by_pair.values())}
 
 
 # ---------------------------------------------------------------- fit
@@ -428,6 +537,8 @@ def split_by_seed(triplets: list, rows: list, holdout: float, seed: int) -> tupl
 # ---------------------------------------------------------------- cli
 
 async def run(args) -> int:
+    if args.layers is not None:
+        os.environ["CINE_REC_LAYERS"] = args.layers  # before anything reads it
     judgments = load_judgments(args.judgments)
     triplets = expand_triplets(judgments)
     if len(triplets) < args.min_pairs:
@@ -455,14 +566,52 @@ async def run(args) -> int:
         mat = await materialize(pool, judgments,
                                 use_embeddings=not args.no_embeddings,
                                 blend_cols=blend_cols)
+        ext = None
+        if not args.no_layers:
+            from cine_rec_engine.layers import LayerError
+
+            try:
+                registry = await load_layers(pool)
+            except LayerError as e:
+                print(f"error: {e}", file=sys.stderr)
+                return 2
+            if registry is not None:
+                ext = await layer_extension(pool, registry, judgments, mat)
+                loaded = ", ".join(f"{bound.name} {bound.version}" for bound in registry.layers)
+                if ext is None:
+                    print(f"layers: {loaded} — no feature to fit")
+                else:
+                    print(f"layers: {loaded} — {len(ext['names'])} feature(s) after the"
+                          " core's")
+                    if ext["failed"]:
+                        # A zero is what a failed hook leaves, and no weight is
+                        # fitted from zeros: said, or the feature looks useless.
+                        print("warning: a layer hook failed or missed its budget while the"
+                              " features were computed (" + "; ".join(ext["failed"]) + ")"
+                              " — those pairs carry zeros, see the warnings above",
+                              file=sys.stderr)
+                    if ext["all_zero"]:
+                        # What a layer is before its build ran, or without the
+                        # key its Enricher provides: said, or it looks useless.
+                        print("warning: the layers' features are 0 on every pair — no"
+                              " weight comes from that. A layer fed by its own tables has"
+                              " nothing until `cine-rec layers build` ran; one that needs"
+                              " a key an Enricher provides has nothing until it is there.",
+                              file=sys.stderr)
     finally:
         await pool.close()
+
+    if ext and blend_cols:
+        print("--tune-blend fits the core's blend, and these layers bring features to"
+              " fit too: one run fits one of them (add --no-layers to fit the blend)",
+              file=sys.stderr)
+        return 2
 
     records, dropped, cos_cols = ([], 0, [])
     if blend_cols:
         records, dropped, cos_cols = build_blend_records(triplets, mat, blend_cols)
 
-    rows, dropped_plain = build_rows(triplets, mat)
+    rows, kept, dropped_plain = rows_with_keys(triplets, mat, ext)
     dropped = max(dropped, dropped_plain)
     if dropped:
         print(f"dropped {dropped} triplets whose ids are missing from the catalog")
@@ -476,23 +625,40 @@ async def run(args) -> int:
     if records and len(cos_cols) >= 2:
         return _run_blend(args, triplets, mat, records, cos_cols, init)
 
-    train, test, n_hold = split_by_seed(triplets, rows, args.holdout, args.seed)
-    fitted = fit(train, alpha=args.alpha, epochs=args.epochs, init=init)
+    # With layers, their features follow the public 22 and start at 0: a
+    # layer is fitted from "changes no order", never from a prior.
+    names = PUBLIC_FEATURES + (list(ext["names"]) if ext else [])
+    init = init + [0.0] * (len(names) - len(PUBLIC_FEATURES))
+
+    train, test, n_hold = split_by_seed(kept, rows, args.holdout, args.seed)
+    fitted = fit(train, alpha=args.alpha, epochs=args.epochs, init=init, dim=len(init))
 
     base_acc = pairwise_accuracy(init, test)
     fit_acc = pairwise_accuracy(fitted, test)
     print(f"triplets: {len(rows)} (train {len(train)} / holdout {len(test)}; "
           f"holdout = {n_hold} whole seeds)")
     print(f"heuristic baseline holdout accuracy: {base_acc:.3f}")
-    print(f"fitted holdout accuracy:          {fit_acc:.3f}"
-          f"   ({fit_acc - base_acc:+.3f})")
+    if ext:
+        core = fit([(g[:len(PUBLIC_FEATURES)], b[:len(PUBLIC_FEATURES)])
+                    for g, b in train],
+                   alpha=args.alpha, epochs=args.epochs, init=init[:len(PUBLIC_FEATURES)])
+        core_acc = pairwise_accuracy(core, test)
+        print(f"fitted holdout accuracy:          {fit_acc:.3f}"
+              f"   (core alone on the same split: {core_acc:.3f};"
+              f" the layers: {fit_acc - core_acc:+.3f})")
+    else:
+        print(f"fitted holdout accuracy:          {fit_acc:.3f}"
+              f"   ({fit_acc - base_acc:+.3f})")
     deltas = sorted(
         ((n, w - h) for n, w, h in zip(PUBLIC_FEATURES, fitted, init)),
         key=lambda kv: -abs(kv[1]))[:5]
     print("largest moves vs heuristic: "
           + ", ".join(f"{n} {d:+.2f}" for n, d in deltas))
+    if ext:
+        print("fitted layer weights: " + ", ".join(
+            f"{n} {w:+.3f}" for n, w in zip(ext["names"], fitted[len(PUBLIC_FEATURES):])))
 
-    final = fit(rows, alpha=args.alpha, epochs=args.epochs, init=init)
+    final = fit(rows, alpha=args.alpha, epochs=args.epochs, init=init, dim=len(init))
     artifact = {
         "model": "pairwise-logistic-sgd",
         "alpha": args.alpha,
@@ -503,9 +669,11 @@ async def run(args) -> int:
                      " judgments via eval/tune_weights.py (public tool); not"
                      " the published weights"),
         },
-        "feature_names": PUBLIC_FEATURES,
-        "weights": {n: round(w, 6) for n, w in zip(PUBLIC_FEATURES, final)},
+        "feature_names": names,
+        "weights": {n: round(w, 6) for n, w in zip(names, final)},
     }
+    if ext:
+        artifact["layers"] = ext["layers"]  # the versions this was fitted against
     _write_artifact(args, artifact, rows, fit_acc, base_acc)
     return 0
 
@@ -620,7 +788,7 @@ def _write_artifact(args, artifact, rows, fit_acc, base_acc) -> None:
               "do not deploy this artifact", file=sys.stderr)
 
 
-def main() -> None:
+def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="tune-weights",
         description="Fit the scorer weights to your own preference judgments.")
@@ -644,6 +812,18 @@ def main() -> None:
                    help="comma-separated embedding columns to blend-tune "
                         "(default: discovered vector-typed embedding_* "
                         "columns on the fact tables)")
+    p.add_argument("--layers", default=None, metavar="NAMES",
+                   help="also fit the features of these layers — comma-separated, "
+                        "or * for every installed one. Default: whatever "
+                        "CINE_REC_LAYERS enables. Their weights are written "
+                        "under their full names, with the layer versions")
+    p.add_argument("--no-layers", action="store_true",
+                   help="fit the core alone, whatever CINE_REC_LAYERS enables")
+    return p
+
+
+def main() -> None:
+    p = build_parser()
     args = p.parse_args()
     if not args.dsn:
         p.error("no database: pass --dsn or set DATABASE_URL")

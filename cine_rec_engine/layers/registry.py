@@ -76,6 +76,7 @@ __all__ = [
     "inventory",
     "layer_problems",
     "layers_of",
+    "registered",
     "table_names_of",
     "register",
     "registry_problems",
@@ -538,6 +539,11 @@ def register(layer: Any) -> None:
     _REGISTERED.append(layer)
 
 
+def registered() -> Tuple[Any, ...]:
+    """The layers given to `register` so far, in that order."""
+    return tuple(_REGISTERED)
+
+
 def reset_registered() -> None:
     """Forget the layers given to `register` (test teardown)."""
     _REGISTERED.clear()
@@ -688,7 +694,9 @@ def _unique(layers: Sequence[Any]) -> Tuple[Any, ...]:
 
 async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
                          check_migrations: bool = True,
-                         strict: Optional[bool] = None) -> LayerRegistry:
+                         strict: Optional[bool] = None,
+                         default_settings: Optional[LayerSettings] = None,
+                         request_budget_ms: Optional[float] = None) -> LayerRegistry:
     """The registry for one service: discover, validate, run each layer's
     `setup(pool, config)` once, and — with a pool — ask its migrations
     whether it may serve.
@@ -700,7 +708,12 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
     `check_migrations=False` is for `cine-rec layers migrate`, which is
     about to apply what the check would refuse. `strict=False` is for
     `cine-rec layers check`: it wants every skipped layer reported, where
-    a server would have stopped at the first load."""
+    a server would have stopped at the first load.
+
+    `default_settings` stands in for a layer the config file says nothing
+    about, and `request_budget_ms` for what the layers may take together —
+    for the offline tools, where a fit is not a request and nothing is
+    cut short."""
     strict = _strict() if strict is None else strict
     names = _split(_env(ENV_LAYERS))
     wildcard = "*" in names
@@ -709,7 +722,8 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
         logger.warning(f"{ENV_LAYERS}=* loads every installed layer — for development only")
     # A wrong config file or budget is always fatal, whatever the strictness.
     settings = from_env()
-    request_budget_ms = env_request_budget_ms()
+    budget_ms = env_request_budget_ms() if request_budget_ms is None else request_budget_ms
+    plain = default_settings if default_settings is not None else LayerSettings()
 
     code = _unique(tuple(code_layers) + tuple(_REGISTERED))
     code_names = [getattr(layer, "name", None) for layer in code]
@@ -814,11 +828,11 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
         return LayerRegistry.EMPTY
     registry = LayerRegistry(
         layers=tuple(
-            _bind(item.layer, item.source, settings.get(item.layer.name, LayerSettings()))
+            _bind(item.layer, item.source, settings.get(item.layer.name, plain))
             for item in loaded
         ),
         problems=tuple(problem for _, problem in issues),
-        request_budget_ms=request_budget_ms,
+        request_budget_ms=budget_ms,
     )
     blocking = [problem for explicit, problem in issues if explicit]
     if strict and blocking:
