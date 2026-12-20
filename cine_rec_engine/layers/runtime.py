@@ -316,18 +316,20 @@ class LayerRuntime:
 
 
 class LayerRun:
-    """One request's layer state: the clock its hooks share and whether the
-    answer is degraded. The clock starts at the first hook, so a cache hit
-    and a request without layer work pay nothing."""
+    """One request's layer state: what its hooks have taken of the request's
+    budget, and whether the answer is degraded. Only a hook's own time
+    counts: the core's work between two hooks is not the layers', and a
+    cache hit or a request without layer work pays nothing."""
 
-    __slots__ = ("_rt", "_pool", "_req", "_cache", "_t0", "_public", "degraded", "failures")
+    __slots__ = ("_rt", "_pool", "_req", "_cache", "spent", "_public", "degraded",
+                 "failures")
 
     def __init__(self, runtime: LayerRuntime, pool: Any, req: Any, cache: Any = None) -> None:
         self._rt = runtime
         self._pool = pool
         self._req = req
         self._cache = cache
-        self._t0: Optional[float] = None
+        self.spent = 0.0  # seconds the hooks have taken of the request's budget
         self._public: Any = _UNSET
         self.degraded = False
         self.failures: List[str] = []  # "<layer>/<hook>: <outcome>"
@@ -364,13 +366,10 @@ class LayerRun:
     def _deadline(self, settings: LayerSettings, kind: str) -> Optional[float]:
         """When the hook must finish: its own budget, capped by what is left
         of the request's. None when nothing is left."""
-        now = self._rt.clock()
-        if self._t0 is None:
-            self._t0 = now
-        left = self._rt.request_budget_ms / 1000.0 - (now - self._t0)
+        left = self._rt.request_budget_ms / 1000.0 - self.spent
         if left <= 0:
             return None
-        return now + min(self._rt.budget_ms(settings, kind) / 1000.0, left)
+        return self._rt.clock() + min(self._rt.budget_ms(settings, kind) / 1000.0, left)
 
     def _enter(self, bound: "BoundLayer", hook: str, kind: str) -> Optional[float]:
         """The deadline for one hook, or None when it must not run at all —
@@ -399,9 +398,14 @@ class LayerRun:
             return default
         key = (bound.name, hook)
         started = time.perf_counter()
+        clocked = self._rt.clock()
 
         def elapsed() -> float:
             return (time.perf_counter() - started) * 1000
+
+        def record(outcome: str) -> None:
+            self._rt._record(key, outcome, elapsed())
+            self.spent += max(self._rt.clock() - clocked, 0.0)
 
         outcome: str = "ok"
         error: Any = None  # what the hook raised, when it did
@@ -422,7 +426,7 @@ class LayerRun:
             error = None if outcome == "timeout" else e
         except Exception as e:  # noqa: BLE001 — a failing hook only switches itself off
             outcome, error = "error", e
-        self._rt._record(key, outcome, elapsed())
+        record(outcome)
         if outcome != "ok":
             self._note(bound.name, hook, outcome, error)
             return default
@@ -444,9 +448,14 @@ class LayerRun:
             return default
         key = (bound.name, hook)
         started = time.perf_counter()
+        clocked = self._rt.clock()
 
         def elapsed() -> float:
             return (time.perf_counter() - started) * 1000
+
+        def record(outcome: str) -> None:
+            self._rt._record(key, outcome, elapsed())
+            self.spent += max(self._rt.clock() - clocked, 0.0)
 
         try:
             if with_context:
@@ -460,7 +469,7 @@ class LayerRun:
         except asyncio.CancelledError:
             raise
         except LayerValueError as e:
-            self._rt._record(key, "shape", elapsed())
+            record("shape")
             self._note(bound.name, hook, "shape", e)
             return default
         except asyncio.TimeoutError as e:
@@ -468,18 +477,18 @@ class LayerRun:
             # the deadline the thread was given up on, before it the hook
             # raised one.
             outcome = "timeout" if offload or self._rt.clock() > deadline else "error"
-            self._rt._record(key, outcome, elapsed())
+            record(outcome)
             self._note(bound.name, hook, outcome, None if outcome == "timeout" else e)
             return default
         except Exception as e:  # noqa: BLE001 — a failing hook only switches itself off
-            self._rt._record(key, "error", elapsed())
+            record("error")
             self._note(bound.name, hook, "error", e)
             return default
         if self._rt.clock() > deadline:
-            self._rt._record(key, "overrun", elapsed())
+            record("overrun")
             self._note(bound.name, hook, "overrun")
             return default
-        self._rt._record(key, "ok", elapsed())
+        record("ok")
         return value
 
     def fail(self, bound: "BoundLayer", hook: str, outcome: str, detail: Any = None) -> None:

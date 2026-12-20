@@ -202,6 +202,14 @@ versions follow [SemVer](https://semver.org/).
   why (exit code 1).
 
 ### Fixed
+- The layers' request budget was charged for the engine's own time. The
+  clock ran from a request's first layer hook, and the core spends 50 ms
+  and more between the seeds' Enrichers and the candidates' — so after a
+  real recall every later hook (candidate Enrichers, FeatureProviders,
+  Rerankers) was skipped as `budget`, and a layer with a seed-side
+  Enricher or a recall channel never scored outside the tests. The
+  budget (`CINE_REC_LAYERS_BUDGET_MS`, 40 ms) now counts what the hooks
+  take, and nothing else.
 - `eval/tune_weights.py` split its rows by seed against the wrong
   triplets whenever a judgment named a title the catalog lacks: a
   dropped row's triplet stayed in the list the rows were zipped with,

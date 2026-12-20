@@ -873,7 +873,7 @@ against `benchmarks/`):
 | Enricher | 20 ms per call | its keys are missing; features that depend on them score 0 |
 | FeatureProvider | 10 ms per `compute_batch` | its features score 0 for every pair |
 | Reranker | 5 ms | the list stays as it was before it |
-| All layers together | 40 ms per request | layers that have not run yet are skipped |
+| All layers together | 40 ms of hook time per request | layers that have not run yet are skipped |
 
 **How a budget is enforced.**
 
@@ -890,8 +890,15 @@ against `benchmarks/`):
   circuit breaker per layer and hook). After the five minutes one call
   is a trial: a failed trial reopens the breaker, a successful one
   closes it. A skipped hook is neither a success nor a failure.
-- The request's clock starts at its first layer hook, so a cache hit and
-  a request that needs no layer work pay nothing.
+- The request's budget is what the layers' hooks take together — not
+  time on the wall. A hook that ran is charged what it took; the core's
+  own work between two hooks is not charged, and a cache hit or a
+  request that needs no layer work pays nothing. (A clock running from
+  the first hook was tried first: the core recalls for 50 ms and more
+  between the seeds' Enrichers and the candidates', and every hook after
+  it — candidate Enrichers, FeatureProviders, Rerankers — came out
+  `budget`, so on a real catalog a layer with a seed-side Enricher or a
+  recall channel never scored.)
 - A hook that was skipped — open breaker, nothing left of the budget —
   marks the answer degraded like a failure does: the result lacks a
   layer, so it is not kept for an hour.

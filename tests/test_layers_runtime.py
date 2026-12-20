@@ -272,7 +272,9 @@ async def test_the_registry_carries_the_budget(monkeypatch):
     assert registry.runtime.request_budget_ms == 90.0
 
 
-async def test_the_clock_starts_at_the_first_hook_and_the_budget_is_shared():
+async def test_the_budget_is_shared_by_the_hooks_of_one_request():
+    """Two hooks that take 30 and 10 seconds of a 40-second budget leave
+    nothing for a third — which is skipped before it runs."""
     clock = Clock()
     layer = await bound()
     run = run_of(runtime(clock))
@@ -298,6 +300,39 @@ async def test_the_clock_starts_at_the_first_hook_and_the_budget_is_shared():
     assert hook_stats("mood", "reranker:r")["budget"] == 1
     assert hook_stats("mood", "reranker:r")["error"] == 0  # a skip is not the hook's fault
     assert hook_stats("mood", "enricher:data")["ok"] == 1  # and the ones that ran were counted
+    assert run.spent == pytest.approx(40.0)
+
+
+async def test_the_cores_own_time_between_two_hooks_is_not_charged():
+    """Between the seeds' Enrichers (stage 3) and the candidates' (stage 6)
+    the core recalls and filters — 50 ms and more on a real catalog. While
+    that time counted against the layers' budget, every hook after it was
+    skipped as `budget`, and a layer with a seed-side Enricher or a
+    recall channel never scored."""
+    clock = Clock()
+    layer = await bound()
+    run = run_of(runtime(clock, budget_ms=40.0))
+
+    async def quick(*args):           # an async hook that takes 3 ms
+        clock.advance(0.003)
+        return "ok"
+
+    def sync(value):                  # a sync one that takes 3 ms
+        def hook(*args):
+            clock.advance(0.003)
+            return value
+        return hook
+
+    assert await run.call(layer, "enricher:seeds", "enricher", quick) == "ok"
+    clock.advance(0.060)              # the core recalls and filters
+    assert await run.call(layer, "enricher:data", "enricher", quick) == "ok"
+    clock.advance(0.080)              # ...and scores
+    assert await run.call_sync(layer, "features", "features", sync([[0.5]])) == [[0.5]]
+    clock.advance(0.030)              # ...and reranks
+    assert await run.call_sync(layer, "reranker:r", "reranker", sync([1]), [1]) == [1]
+
+    assert not run.degraded and run.failures == []
+    assert run.spent == pytest.approx(0.003 * 4)   # the hooks' time alone: 170 ms of core
 
 
 async def test_a_run_does_nothing_until_a_hook_is_called():
