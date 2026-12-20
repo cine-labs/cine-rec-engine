@@ -1,36 +1,42 @@
-"""find_similar — the seed-based recommendation flow.
+"""find_similar — the seam.
 
-Channel fan-out, candidate
-pool assembly, the scoring loop, MMR, media balancing, caching and the
-per-user post-passes. `find_similar` takes the service instance (`svc`);
-rebindable scoring names resolve through the service module at call
-time (see the seam note at the top of the function).
+The flow lives in `cine_rec_engine.similar`: `pipeline.find_similar` is
+the entry point, one stage per module. This module stays for three
+reasons.
+
+- `service.py`, `user_context.py`, the benchmarks and the tests import
+  from here: the function and the helpers keep their old names.
+- Tests and benchmarks replace `_get_cache`, `_dispatch_seed_sync`,
+  `_balance_by_media_type`, `_apply_noise`, `_mmr_order` and
+  `_dedup_same_story` ON THIS MODULE. The stages never bind those names;
+  they reach them through `similar.seam`, at call time.
+- `_dispatch_seed_sync` reads `ensure_seeds_synced` and
+  `start_background_sync` from here, where the tests replace them.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
-import random
-from typing import Union, Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import List, Tuple
 
 from loguru import logger
 
-from .scoring import (
-    canonical_genres,
+from .scoring import _modality as _modality
+from .similar.pipeline import find_similar as find_similar
+from .similar.cache_io import (  # noqa: F401 — the old name, importable from here
+    reweight_from_raw as _reweight_from_raw,
+)
+from .similar.shaping import (  # noqa: F401 — the old names, importable from here
+    apply_noise as _apply_noise,
+    balance_by_media_type as _balance_by_media_type,
+    build_seed_weights as _build_seed_weights,
+    dedup_same_story as _dedup_same_story,
+    mmr_order as _mmr_order,
+    mmr_pair_key as _mmr_pair_key,
+    pair_similarity as _pair_similarity,
+    pair_similarity_fast as _pair_similarity_fast,
+    story_key as _story_key,
 )
 from .tmdb_recs import ensure_seeds_synced, start_background_sync
-from .similar.personalize import personalize, start_user_prefetch
-from .similar.cache_io import cache_lookup, cache_store
-from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
-from .similar.enrich import enrich_pool, prefilter
-from .similar.rerank import finalize_scores, rerank
-from .similar.score import score_candidates
-from .similar.shaping import build_seed_weights as _build_seed_weights  # noqa: F401
-from .similar.recall import assemble_pool, recall_pool
-from .similar.seeds import attach_seed_cinematic, load_seed_infos
-from .similar.state import SimilarState
-from .similar.resolve import build_cache_key, resolve_request
 
 
 async def _dispatch_seed_sync(pool, seeds: List[Tuple[int, str]], mode: str) -> None:
@@ -52,389 +58,6 @@ async def _dispatch_seed_sync(pool, seeds: List[Tuple[int, str]], mode: str) -> 
         logger.debug(f"Recommendation: on-demand TMDB sync failed: {e}")
 
 
-async def find_similar(
-    svc,
-    tmdb_id: Union[int, List[int], List[Tuple[int, str]]],
-    limit: Optional[int] = None,
-    randomness: float = 0.0,
-    allow_cross_media: bool = False,
-    seed_weights: Optional[Dict[int, float]] = None,
-    media_type: Optional[str] = None,
-    rec_model: Optional[str] = None,
-    exclude: Optional[set] = None,
-    seed_vectors: Optional[Dict[int, Dict[str, list]]] = None,
-    seed_info_override: Optional[dict] = None,
-    user_id: Optional[int] = None,
-    extra_candidates: Optional[List[dict]] = None,
-    extra_factory: Optional[Callable[[], Awaitable[List[dict]]]] = None,
-    extra_limit: int = 60,
-    filters: Optional[dict] = None,
-    explore: Optional[float] = None,
-    user_context: Optional[dict] = None,
-    sync_mode: Optional[str] = None,
-) -> List[dict]:
-    """Find similar movies/series, ranked by score.
-
-    Supports single seed (tmdb_id: int) or multi-seed (tmdb_id: List[int]).
-    Multi-seed scores each candidate against ALL seeds and averages the scores.
-    Results are balanced by media_type proportion of the seeds.
-
-    Results are cached in Redis (TTL: 1h).
-    Subsequent calls for the same tmdb_id(s) return instantly.
-
-    Args:
-        tmdb_id: TMDB ID (int), list of TMDB IDs, or list of (tmdb_id, media_type)
-            tuples. If int, treated as [int]. Up to 20 seeds (MAX_SEEDS).
-        limit: Max results to return (None = no limit, return all).
-        randomness: Noise factor for controlled shuffling (0.0 = deterministic).
-            0.0 = exact score order (best match first)
-            0.1-0.3 = slight shuffle, close scores may swap
-            0.5+ = significant randomness, still biased toward top scores
-        allow_cross_media: If True, candidates from both movies and series
-            are included regardless of the seed's media_type. Default False
-            preserves the same-type-only behavior.
-        seed_weights: tmdb_id -> INFLUENCE (higher = MORE influence;
-            internally inverted to 1/w). Passing personalization w_i
-            values directly is correct; passing inverse weights is the
-            classic mistake.
-            Controls the relative influence of each seed on scoring via
-            Final_Score(c) = Σ(Score(c, sᵢ) · 1/wᵢ) / Σ(1/wᵢ).
-            Weight 1 = full influence (default), weight 2 = half influence,
-            weight N = 1/N influence. Only relative ratios matter
-            (e.g., 1:2 is the same as 50:100). Works with any positive value.
-        rec_model: Per-user model key from user_models.REC_MODELS
-            (/set_model). None or 'ensemble' keeps the process-global
-            config; a solo key swaps the KNN retrieval column, collapses
-            the cosine blend to that column, and applies its tuned
-            cosine feature weight.
-        exclude: Optional set of (tmdb_id, media_type) pairs the user
-            already watched — filtered from the results AFTER the cache
-            (the cached payload stays user-agnostic) and BEFORE the
-            media-type balancing, in both the cache-hit and fresh paths.
-        extra_candidates: Pre-recalled rows (e.g. user-vector ANN)
-            merged into the candidate pool; carry `via` to bypass the
-            genre gate, `knn_similarity` to feed the cosine feature.
-        extra_factory: Lazy form of extra_candidates — awaited only on
-            the compute path (a cache hit never calls it, so the ANN
-            query behind it is skipped when the answer is already
-            cached). The cache key records extra_limit instead of the
-            fetched row count, so the key stays stable across requests.
-        extra_limit: The limit extra_factory recalls with — part of
-            the cache key when extra_factory is given.
-        filters: Session/context filters (RFC §3): year_min, year_max,
-            genre_ids, exclude_genre_ids, max_runtime (minutes,
-            movies only — tv has no runtime). Validated by
-            queries.normalize_filters (ValueError on bad input),
-            hashed into the cache key, and applied at the recall
-            boundary BEFORE scoring and the limit cut.
-        explore: Exploration budget share override (RFC §2), 0.0–0.5.
-            None = config EXPLORE_SHARE (default 0.12); 0 disables.
-            Post-cache and per-user, deterministic: eligible picks
-            are genre-disjoint from the user's top clusters AND
-            affinity ≥ the main list's median.
-        user_context: Precomputed per-request context {"exclusions":
-            set, "uvec": list} — a page computes it once and threads
-            it through every row instead of re-querying per row.
-            Pure optimization; results are identical without it.
-        user_id: Per-user context — merges the user's watched ∪ rated
-            ∪ disliked pairs into `exclude`, advances sagas, then
-            applies a GENTLE taste tilt: near-tied candidates break
-            toward the user's profile (boost-only, capped by
-            USER_TILT_ALPHA, applied after the hard filters, per
-            request — the shared cache stays user-agnostic). The
-            seed's relevance stays primary; this reorders near-ties,
-            never the candidate pool. Explicit `exclude` kept.
-        sync_mode: On-demand TMDB sync for cold seeds — "blocking"
-            (default, the CINE_REC_SYNC_MODE env value) awaits the
-            fetch inline so the behavioral channel is part of THIS
-            answer; "background" answers immediately from the other
-            channels and warms the seed fire-and-forget for the next
-            press. Only affects a seed's very first query (cache hits
-            and warm seeds never wait).
-
-    Returns:
-        List of dicts sorted by score (descending), each containing:
-        - tmdb_id: int
-        - score: float
-        - title: str
-        - media_type: str
-        - rating: float
-        - genres: list[str]
-        - poster_path: str | None
-    """
-    # rebindable service attributes (the Rust scoring ext swaps
-    # them post-install) — resolve through the module at CALL time
-
-    await svc._ensure_initialized()
-
-    req = resolve_request(
-        tmdb_id, limit=limit, randomness=randomness,
-        allow_cross_media=allow_cross_media, seed_weights=seed_weights,
-        media_type=media_type, rec_model=rec_model, exclude=exclude,
-        seed_vectors=seed_vectors, seed_info_override=seed_info_override,
-        user_id=user_id, extra_candidates=extra_candidates,
-        extra_factory=extra_factory, extra_limit=extra_limit,
-        filters=filters, explore=explore, user_context=user_context,
-        sync_mode=sync_mode)
-    cache_key = build_cache_key(svc, req)
-    # stages read `req`; what is still inline below keeps the local names
-    tmdb_ids = req.tmdb_ids
-    resolved_sync_mode = req.sync_mode
-    prefetch = start_user_prefetch(svc, req)
-
-    cache = await _get_cache()
-    if cache:
-        try:
-            hit = await cache_lookup(cache, cache_key, req)
-            if hit is not None:
-                # The stored payload stays user-agnostic: the per-user
-                # pass runs on the copy this call got.
-                return await personalize(
-                    svc, req, prefetch, hit.results, hit.movie_ratio)
-        except Exception as e:
-            logger.debug(f"Recommendation cache error: {e}")
-
-    # --- Compute recommendations ---
-
-    st = SimilarState(req=req)
-    if not await load_seed_infos(svc, st):
-        return []
-    seed_infos = st.seed_infos
-
-    # 1b. Seed cinematic structure tags (narrative/pacing/emotional_arc)
-    # — powers narrative_match + the mood features. Missing → None.
-    await attach_seed_cinematic(svc, seed_infos)
-
-    # Calculate movie_ratio from seeds
-    movie_count = sum(1 for s in seed_infos if s["media_type"] == "movie")
-    movie_ratio = movie_count / len(seed_infos)
-    st.movie_ratio = movie_ratio
-
-    # 1.5 On-demand TMDB sync: seeds without locally cached behavioral
-    #     recommendations get them fetched now (bounded, rate-limited).
-    #     After the first query of a seed this is a no-op DB check;
-    #     background mode moves a cold seed's first press off the
-    #     request path (see _dispatch_seed_sync).
-    await _dispatch_seed_sync(
-        svc.pool, [(s["id"], s["media_type"]) for s in seed_infos],
-        resolved_sync_mode)
-
-    await recall_pool(svc, st)
-    assemble_pool(st)
-    if not st.candidates:
-        logger.debug(f"Recommendation: no candidates for {tmdb_ids}")
-        return []
-
-    if not await prefilter(svc, st):
-        return []
-
-    await enrich_pool(svc, st)
-
-    score_candidates(st)
-    rerank(st)
-    results = st.results
-    finalize_scores(st)
-
-    # --- Store in cache ---
-    await cache_store(svc, cache, cache_key, st)
-
-    # 9. Per-user pass, then the limit with the media-type balance, then
-    # the noise — on the final list, never before the media cut.
-    return await personalize(svc, req, prefetch, results, movie_ratio)
-    return results
-
-
-def _modality(genres, original_language) -> str:
-    """'anime' | 'animation' | 'live' — the medium, not the genre.
-
-    Animation genre + Japanese origin is anime (Attack on Titan); Animation
-    without ja is western animation (Over the Garden Wall); everything
-    else is live action. The distinction that matters: dark war
-    anime and British crime dramas shared Drama/Action tags and ratings.
-    """
-
-    if "Animation" in canonical_genres(genres or []):
-        return "anime" if (original_language or "").lower().startswith("ja") else "animation"
-    return "live"
-
-
-# (FEATURE_NAMES / HEURISTIC_WEIGHTS definitions live in service.py —
-# the shared feature space, rebind-sensitive; restored there in 5a)
-
-
-def _story_key(item: dict) -> str:
-    coll = item.get("collection_id")
-    if coll:
-        return f"coll:{coll}"
-    t = (item.get("title_en") or item.get("title") or "").strip().lower()
-    return "t:" + "".join(ch for ch in t if ch.isalnum())
-
-
-def _dedup_same_story(items: List[dict]) -> List[dict]:
-    """One slot per story.
-
-    Sequel sagas (same collection_id) keep their EARLIEST member — the
-    series start — rather than the top-scored sequel, so a list that
-    surfaced "John Wick 3" collapses toward the first John Wick.
-    Same-title remakes keep the top-scored version (no meaningful
-    "first" there). Falls back to top-scored when years are unknown.
-    """
-    best: dict[str, dict] = {}
-    for it in sorted(items, key=lambda x: x["score"], reverse=True):
-        key = _story_key(it)
-        cur = best.get(key)
-        if cur is None:
-            best[key] = it
-            continue
-        if key.startswith("coll:"):
-            ya, yb = it.get("release_year"), cur.get("release_year")
-            if ya and yb and ya < yb:
-                best[key] = it
-    return sorted(best.values(), key=lambda x: x["score"], reverse=True)
-
-def _pair_similarity(a: dict, b: dict) -> float:
-    """Graded diversity similarity between two result rows (in-memory only).
-
-    1.0 same collection (sequel pile-up is the strongest redundancy),
-    0.85 shared director person_id (a genuine second masterpiece can
-    still surface when its relevance is exceptional), genre Jaccard
-    capped at 0.5 (genre overlap must not erase good picks).
-    """
-
-    ca, cb = a.get("collection_id"), b.get("collection_id")
-    if ca and cb and ca == cb:
-        return 1.0
-    da = set(a.get("director_ids") or [])
-    if da & set(b.get("director_ids") or []):
-        return 0.85
-    ga, gb = canonical_genres(a.get("genres") or []), canonical_genres(b.get("genres") or [])
-    if not ga or not gb:
-        return 0.0
-    return min(len(ga & gb) / len(ga | gb), 1.0) * 0.5
-
-
-def _mmr_pair_key(item: dict) -> tuple:
-    """Per-item precomputed inputs of _pair_similarity (identical logic)."""
-    return (
-        item.get("collection_id"),
-        frozenset(item.get("director_ids") or []),
-        frozenset(canonical_genres(item.get("genres") or [])),
-    )
-
-
-def _pair_similarity_fast(ka: tuple, kb: tuple) -> float:
-    """_pair_similarity over precomputed keys — same values."""
-    ca, da, ga = ka
-    cb, db, gb = kb
-    if ca and cb and ca == cb:
-        return 1.0
-    if da & db:
-        return 0.85
-    if not ga or not gb:
-        return 0.0
-    return min(len(ga & gb) / len(ga | gb), 1.0) * 0.5
-
-
-def _mmr_order(results: list, lam: float, k: int) -> list:
-    """Greedy MMR: build the final order by repeatedly picking
-    argmax λ·rel_norm − (1−λ)·max_sim(c, selected); the remainder keeps
-    relevance order after the selected prefix.
-
-    Incremental: each pool item keeps its running MAX similarity against
-    the selected set — adding a selection updates only the new pairs.
-    n·k similarity computations instead of k²·n/2, same pick order
-    (max is associative; the argmax comparison is untouched).
-    """
-    lo = min(r["score"] for r in results)
-    hi = max(r["score"] for r in results)
-    spread = (hi - lo) or 1.0
-    keys = {id(r): _mmr_pair_key(r) for r in results}
-    pool = list(results)
-    pen = {id(r): 0.0 for r in results}  # running max sim vs selected
-    selected: list = []
-    while pool and len(selected) < k:
-        best, best_val = None, -1e9
-        for c in pool:
-            val = lam * ((c["score"] - lo) / spread) - (1 - lam) * pen[id(c)]
-            if val > best_val:
-                best, best_val = c, val
-        selected.append(best)
-        pool.remove(best)
-        bk = keys[id(best)]
-        for c in pool:
-            sim = _pair_similarity_fast(bk, keys[id(c)])
-            if sim > pen[id(c)]:
-                pen[id(c)] = sim
-    return selected + pool
-
-
-def _balance_by_media_type(
-    results: List[dict],
-    movie_ratio: float,
-    limit: int,
-) -> List[dict]:
-    """Split results into movies/series by ratio, then interleave by score.
-
-    Args:
-        results: Already sorted by score (descending).
-        movie_ratio: 0.0 (all series) to 1.0 (all movies).
-        limit: Max total results to return.
-
-    Returns:
-        Balanced list, sorted by score, with exactly `limit` items.
-    """
-    if not results:
-        return []
-
-    # Pure single type — no balancing needed, just filter to that type
-    if movie_ratio in (0.0, 1.0):
-        target_type = "movie" if movie_ratio == 1.0 else "tv"
-        return [r for r in results if r["media_type"] == target_type][:limit]
-
-    MIN_FRACTION = 0.1  # At least 10% for the minority type
-
-    movie_slots = round(limit * movie_ratio)
-    tv_slots = limit - movie_slots
-
-    # Enforce minimum fraction for the minority type
-    if movie_slots > 0 and tv_slots < limit * MIN_FRACTION:
-        tv_slots = max(1, round(limit * MIN_FRACTION))
-        movie_slots = limit - tv_slots
-    elif tv_slots > 0 and movie_slots < limit * MIN_FRACTION:
-        movie_slots = max(1, round(limit * MIN_FRACTION))
-        tv_slots = limit - movie_slots
-
-    movies = [r for r in results if r["media_type"] == "movie"]
-    series = [r for r in results if r["media_type"] == "tv"]
-
-    # Take top X from each type (already sorted by score)
-    selected = movies[:movie_slots] + series[:tv_slots]
-
-    # Re-sort by score so movies and series are interleaved
-    selected.sort(key=lambda x: x["score"], reverse=True)
-
-    return selected
-
-
-def _caller_seed_fingerprint(
-    seed_info_override: Optional[dict],
-    seed_vectors: Optional[Dict[int, Dict[str, list]]],
-) -> str:
-    """Cache-key component for a seed the caller supplies instead of the
-    catalog.
-
-    /by-text passes the query as a virtual seed (id 0) and, with an
-    encoder, its embedding. The id is the same for every query, so keyed
-    on the ids alone each text query after the first was answered from
-    that one's entry for the rest of the TTL.
-    """
-    if not seed_info_override and not seed_vectors:
-        return "none"
-    payload = json.dumps([seed_info_override, seed_vectors], sort_keys=True,
-                         default=str, separators=(",", ":"))
-    return hashlib.blake2b(payload.encode("utf-8"), digest_size=8).hexdigest()
-
-
 async def _get_cache():
     """Get the global AsyncCacheClient (lazy init, same as PostgresTMDBService pattern).
 
@@ -446,37 +69,3 @@ async def _get_cache():
         return await get_cache()
     except Exception:
         return None
-
-
-def _apply_noise(items: List[dict], randomness: float) -> List[dict]:
-    """Apply controlled noise to sorted results (like LLM temperature).
-
-    Uses the score as confidence: high-score items resist shuffling,
-    low-score items are more likely to swap positions. The top-3 are
-    pinned — variety must never bury the engine's best answers (users
-    judge a list by its head; 2026-08-23 feedback).
-
-    Args:
-        items: Already sorted by score (descending)
-        randomness: 0.0 (no noise) to 1.0+ (heavy shuffle)
-
-    Returns:
-        Re-sorted list with noise applied.
-    """
-    if not items or randomness <= 0:
-        return items
-
-    head, tail = items[:3], items[3:]
-    if not tail:
-        return head
-
-    scores = [item["score"] for item in tail]
-    max_score = max(scores) if scores else 1.0
-    score_range = max_score - min(scores) if len(scores) > 1 else 1.0
-
-    for item in tail:
-        noise = random.uniform(-1, 1) * randomness * score_range
-        item["score"] += noise
-
-    tail.sort(key=lambda x: x["score"], reverse=True)
-    return head + tail

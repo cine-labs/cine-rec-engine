@@ -53,6 +53,29 @@ def test_prometheus_rendering_has_the_three_families():
     assert 'le="+Inf"' in text
 
 
+def test_stage_timings_are_one_histogram_per_stage():
+    for ms in (2, 30):
+        metrics.observe_stage("recall", ms)
+    metrics.observe_stage("score", 0.4)
+
+    s = metrics.snapshot()["stages"]
+    assert s["recall"]["count"] == 2 and s["recall"]["mean_ms"] == 16.0
+    assert s["recall"]["bucket_counts"][0] == 1      # 2 ms -> the 5 ms bucket
+    assert s["recall"]["bucket_counts"][3] == 1      # 30 ms -> the 50 ms bucket
+    assert s["score"]["count"] == 1
+
+    text = metrics.render_prometheus()
+    assert 'cine_rec_stage_runs_total{stage="recall"} 2' in text
+    assert 'cine_rec_stage_ms_sum{stage="recall"} 32.0' in text
+    # one bucket per observation, like the request latency
+    assert 'cine_rec_stage_ms_bucket{stage="score",le="5"} 1' in text
+    assert 'cine_rec_stage_ms_bucket{stage="score",le="10"} 0' in text
+
+
+def test_no_stage_recorded_renders_no_stage_lines():
+    assert "cine_rec_stage_" not in metrics.render_prometheus()
+
+
 def test_metrics_endpoint_serves_prometheus_text():
     from fastapi.testclient import TestClient
 

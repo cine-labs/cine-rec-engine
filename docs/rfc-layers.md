@@ -730,29 +730,34 @@ Line numbers refer to `find_similar.py` at `3a53902`.
 ```python
 async def find_similar(svc, tmdb_id, **kw) -> list[dict]:
     await svc._ensure_initialized()
-    req = resolve_request(svc, tmdb_id, **kw)        # ValueError on bad input, as today
-    layers = svc.layers                              # the registry built at initialize
-    key = await build_cache_key(svc, req, layers)
-    user = start_user_prefetch(svc, req)
+    req = resolve_request(tmdb_id, **kw)              # ValueError on bad input, as today
+    key = build_cache_key(svc, req)                   # gains the layers with the registry
+    prefetch = start_user_prefetch(svc, req)
 
-    hit = await cache_lookup(key, req)
-    if hit is not None:
-        return await personalize(svc, req, user, hit.results, hit.movie_ratio)
+    cache = await get_cache()                         # the seam: tests replace _get_cache
+    if cache:
+        hit = await cache_lookup(cache, key, req)
+        if hit is not None:
+            return await personalize(svc, req, prefetch, hit.results, hit.movie_ratio)
 
-    st = SimilarState(req=req)
-    if not await load_seed_infos(svc, st, layers):
+    st = SimilarState(req=req, cache=cache)
+    if not await load_seed_infos(svc, st):
         return []
-    await recall_pool(svc, st, layers)               # core channels + layer channels
-    assemble_pool(st)                                # seed-major merge, dedup, knn_sim harvest
+    await attach_seed_cinematic(svc, st.seed_infos)   # then the TMDB sync, via the seam
+    await recall_pool(svc, st)                        # core channels; layer channels join here
+    assemble_pool(st)                                 # seed-major merge, dedup, knn_sim harvest
     if not st.candidates or not await prefilter(svc, st):
         return []
-    await enrich_pool(svc, st, layers)
-    score_candidates(st, layers)
-    rerank(st, layers, stage="pre_cache")
-    finalize_scores(st)                              # round to 3 decimals + log
-    await cache_store(key, st, degraded=st.degraded)
-    return await personalize(svc, req, user, st.results, st.movie_ratio)
+    await enrich_pool(svc, st)
+    score_candidates(st)
+    rerank(st)                                        # layer Rerankers join by stage
+    finalize_scores(st)                               # round to 3 decimals + log
+    await cache_store(svc, cache, key, st)
+    return await personalize(svc, req, prefetch, st.results, st.movie_ratio)
 ```
+
+Every stage above runs under `_Timed`, its wall time into the
+`cine_rec_stage_*` histogram in `/metrics`.
 
 **Order of work.**
 

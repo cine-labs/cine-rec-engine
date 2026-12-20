@@ -197,6 +197,10 @@ async def main():
     print(f"RESULTS: cold_median={med:.0f}ms cold_all={[f'{t:.0f}' for t in times]} "
           f"warm={warm:.1f}ms multi_seed_5={multi:.0f}ms n={len(r2)}/{len(r3)}")
     print("PHASES:", {k: f"{v:.0f}ms" for k, v in sorted(PHASES.items(), key=lambda x: -x[1])})
+    # the pipeline's own stage timings, as /metrics reports them
+    from cine_rec_engine import metrics as _M
+    _st = _M.snapshot()["stages"]
+    print("STAGES:", {k: f"{v['mean_ms']:.1f}ms" for k, v in _st.items()})
     # the docstring's "leaves nothing behind" promise, implemented
     pool2 = await asyncpg.create_pool(DSN, min_size=1, max_size=1)
     async with pool2.acquire() as c:

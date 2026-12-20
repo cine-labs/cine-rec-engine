@@ -6,6 +6,11 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `/metrics` reports one latency histogram per `find_similar` stage
+  (`cine_rec_stage_runs_total`, `cine_rec_stage_ms_sum`,
+  `cine_rec_stage_ms_bucket`), so the cost of each stage is visible.
+
 ### Fixed
 - `/by-text` answered every text query from the first one's cache
   entry: the virtual seed has the same id for every query, and the key
@@ -28,6 +33,10 @@ versions follow [SemVer](https://semver.org/).
   table carries `media_type`, so a series no longer inherits the tags of
   a movie that shares its id. The shipped contract — no such column —
   behaves as before. The Rust service keeps the id-only lookup.
+- `find_similar` is split into stage modules under
+  `cine_rec_engine.similar` (`similar/pipeline.py` holds the flow).
+  `cine_rec_engine.find_similar` keeps every name it exported, and the
+  result lists are unchanged.
 
 ## [1.3.1] — 2026-11-10
 

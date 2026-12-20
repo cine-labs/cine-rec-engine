@@ -242,7 +242,7 @@ class RecommendationService:
         sync_mode=None,
     ):
         """Find similar movies/series, ranked by score: the
-        full signature and docstring live in find_similar.py; thin
+        full signature and docstring live in similar/pipeline.py; thin
         delegate."""
         return await _find_similar.find_similar(
             self, tmdb_id, limit=limit, randomness=randomness,
