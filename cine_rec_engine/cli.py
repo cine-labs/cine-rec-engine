@@ -7,6 +7,8 @@
     cine-rec layers build [name] [--full]           run the layers' jobs in dependency order
     cine-rec layers drop <name> --yes               drop a layer's tables and their record
     cine-rec layers explain <seed> <cand> [--json]   one pair, feature by feature
+    cine-rec layers list [--all] [--json]            what is installed, what is enabled, status
+    cine-rec layers check [--json]                   the startup validation, without a server
 
 Every subcommand takes --dsn, defaulting to DATABASE_URL then
 CINE_REC_DATABASE_URL — same resolution order as the serving layer.
@@ -87,6 +89,89 @@ async def _pool(args: argparse.Namespace):
     import asyncpg
 
     return await asyncpg.create_pool(_dsn(args), min_size=1, max_size=4)
+
+
+def _components_line(counts: dict) -> str:
+    """`features 6, channels 1, …` — what a layer brought, kind by kind."""
+    return ", ".join(f"{kind} {n}" for kind, n in counts.items())
+
+
+def cmd_layers_list(args: argparse.Namespace) -> int:
+    """Every layer this process can reach: where it comes from, whether
+    CINE_REC_LAYERS turns it on, and — for the ones it does, or with
+    --all — its version and what it brings. No database is opened, and a
+    layer that is not enabled is not imported unless --all asks for it.
+    The exit code says whether every enabled layer stands on its own."""
+    from .layers import LayerError, registry
+
+    try:
+        rows = registry.inventory(import_all=args.all)
+    except LayerError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    if args.json:
+        print(json.dumps(rows, indent=2, ensure_ascii=False))
+    elif not rows:
+        print("no layer is installed, given in code, or enabled")
+    else:
+        print(f"{'layer':<16} {'version':<9} {'api':<4} {'source':<12} {'enabled':<20} status")
+        for row in rows:
+            enabled = f"yes ({row['how']})" if row["enabled"] else "no"
+            version = row["version"] or "-"
+            api = "-" if row["api_version"] is None else str(row["api_version"])
+            if row["problem"]:
+                status = row["problem"]
+            elif not row["imported"]:
+                status = "not enabled, not imported"
+            else:
+                status = _components_line(row["counts"]) or "no components"
+            source = row["source"] + (" (also installed)" if row.get("also_installed") else "")
+            print(f"{row['name'] or '?':<16} {version:<9} {api:<4} {source:<12} {enabled:<20}"
+                  f" {status}")
+    return 1 if any(row["enabled"] and row["problem"] for row in rows) else 0
+
+
+async def cmd_layers_check(args: argparse.Namespace) -> int:
+    """The startup validation without a server: the layers are found and
+    enabled as a server would, each one's setup runs, and its migrations
+    are asked whether it may serve. Every layer that was skipped is
+    reported with why — where a server in strict mode stops at the
+    first — and the exit code says whether one was."""
+    from .layers import LayerError, registry
+
+    pool = await _pool(args)
+    try:
+        try:
+            loaded = await registry.build_registry(pool, strict=False)
+        except LayerError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+    finally:
+        await pool.close()
+    report = registry.check_report(loaded)
+    skipped = report["skipped"]
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    elif not report["loaded"] and not skipped:
+        print("no layer is enabled (CINE_REC_LAYERS is empty)")
+    else:
+        for layer in report["loaded"]:
+            print(f"{layer['name']} {layer['version']} ({layer['source']}): ok")
+            brought = _components_line(layer["counts"])
+            print(f"  {brought or 'nothing to run'}")
+            if layer["tables"]:
+                print(f"  tables: {', '.join(layer['tables'])}")
+            for off in layer["spaces_off"]:
+                print(f"  switched off: {off}")
+            if layer["timeout_ms"] is not None:
+                role = f", db_role {layer['db_role']}" if layer["db_role"] else ""
+                print(f"  timeout: {layer['timeout_ms']:g} ms{role}")
+        for one in skipped:
+            print(f"{one['name']} ({one['source']}): SKIPPED — {one['message']}",
+                  file=sys.stderr)
+        print(f"layers: {len(report['loaded'])} loaded, {len(skipped)} skipped; the layers may"
+              f" take {report['request_budget_ms']:g} ms per request")
+    return 1 if skipped else 0
 
 
 async def cmd_layers_migrate(args: argparse.Namespace) -> int:
@@ -299,6 +384,16 @@ def build_parser() -> argparse.ArgumentParser:
     pl = sub.add_parser("layers", parents=[common],
                         help="the layers and their tables")
     pl_sub = pl.add_subparsers(dest="layers_cmd", required=True)
+    pll = pl_sub.add_parser("list", parents=[common],
+                            help="what is installed, what is enabled, and whether it loads")
+    pll.add_argument("--all", action="store_true",
+                     help="import every installed layer, enabled or not, to describe it")
+    pll.add_argument("--json", action="store_true", help="the rows as JSON")
+    pll.set_defaults(fn=cmd_layers_list)
+    plc = pl_sub.add_parser("check", parents=[common],
+                            help="the startup validation, without a server")
+    plc.add_argument("--json", action="store_true", help="the report as JSON")
+    plc.set_defaults(fn=cmd_layers_check)
     pm = pl_sub.add_parser("migrate", parents=[common],
                            help="apply the enabled layers' pending migrations")
     pm.add_argument("name", nargs="?", default=None,

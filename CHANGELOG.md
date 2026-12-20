@@ -144,6 +144,22 @@ versions follow [SemVer](https://semver.org/).
   value, weight and what it adds, the genre gate's verdict and the two
   sums. A layer at weight 0, which a result list does not compute, is
   computed and shown here. A title is an id, or `id:tv`.
+- `cine-rec layers list [--all] [--json]`: every layer this process can
+  reach — given in code, installed as an entry point, or a file in
+  `CINE_REC_LAYER_PATHS` — with where it comes from, whether
+  `CINE_REC_LAYERS` turns it on, and its version and components for the
+  ones it does. No database is opened, and a layer that is not enabled
+  is not imported unless `--all` asks for it: installed is not enabled.
+- `cine-rec layers check [--json]`: the startup validation without a
+  server — discovery, each layer's `setup`, and whether its migrations
+  ran. Every layer that would be skipped is reported with why, where a
+  server in strict mode stops at the first; the exit code is 1 when one
+  was.
+- `/health` lists the layers: each loaded one `ok`, or `degraded` with
+  the hooks a breaker has switched off, and each one skipped at startup
+  with why. A layer never changes the probe's status code. `/metrics`
+  adds `cine_rec_layer_loaded` per loaded layer and
+  `cine_rec_layer_circuit_open` per hook switched off.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

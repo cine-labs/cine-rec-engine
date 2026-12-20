@@ -71,6 +71,9 @@ __all__ = [
     "LayerProblem",
     "LayerRegistry",
     "build_registry",
+    "check_report",
+    "health",
+    "inventory",
     "layer_problems",
     "layers_of",
     "table_names_of",
@@ -684,7 +687,8 @@ def _unique(layers: Sequence[Any]) -> Tuple[Any, ...]:
 
 
 async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
-                         check_migrations: bool = True) -> LayerRegistry:
+                         check_migrations: bool = True,
+                         strict: Optional[bool] = None) -> LayerRegistry:
     """The registry for one service: discover, validate, run each layer's
     `setup(pool, config)` once, and — with a pool — ask its migrations
     whether it may serve.
@@ -694,8 +698,10 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
     The caller binds its pool only after this returns.
 
     `check_migrations=False` is for `cine-rec layers migrate`, which is
-    about to apply what the check would refuse."""
-    strict = _strict()
+    about to apply what the check would refuse. `strict=False` is for
+    `cine-rec layers check`: it wants every skipped layer reported, where
+    a server would have stopped at the first load."""
+    strict = _strict() if strict is None else strict
     names = _split(_env(ENV_LAYERS))
     wildcard = "*" in names
     requested = [n for n in names if n != "*"]
@@ -831,3 +837,155 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = (),
         logger.info("layers: " + ", ".join(
             f"{b.name} {b.version} ({b.source})" for b in registry.layers))
     return registry
+
+
+# ---------------------------------------------------------------------------
+# What the operator sees: layers list, layers check, /health
+# ---------------------------------------------------------------------------
+
+
+def _what_it_brought(layer: Any) -> Dict[str, int]:
+    """How many components of each kind a layer declares — the kinds it
+    has none of left out."""
+    return {kind: len(parts) for kind in _KINDS if (parts := _components(layer, kind))}
+
+
+def _imported(layer: Any, source: str, enabled: bool, how: str) -> Dict[str, Any]:
+    """A layer that was imported: its identity, what it brought, and
+    whether it stands on its own."""
+    return {
+        "name": str(getattr(layer, "name", "") or "?"),
+        "source": source,
+        "enabled": enabled,
+        "how": how,
+        "imported": True,
+        "version": getattr(layer, "version", None),
+        "api_version": getattr(layer, "api_version", None),
+        "counts": _what_it_brought(layer),
+        "tables": list(_declared_tables(layer)),
+        "problem": "; ".join(layer_problems(layer)),
+    }
+
+
+def _not_imported(name: str, source: str, enabled: bool, how: str,
+                  problem: str = "") -> Dict[str, Any]:
+    return {"name": name, "source": source, "enabled": enabled, "how": how, "imported": False,
+            "version": None, "api_version": None, "counts": {}, "tables": [], "problem": problem}
+
+
+def inventory(import_all: bool = False) -> List[Dict[str, Any]]:
+    """Every layer this process can reach, as `cine-rec layers list` shows
+    it: the ones given in code, the installed entry points, the files in
+    `CINE_REC_LAYER_PATHS` — and a name `CINE_REC_LAYERS` enables that
+    nothing answers. Enabled ones first, then by name.
+
+    A layer is imported only when it is enabled. That is the one rule
+    that keeps an installed package from running unasked; `import_all`
+    is the operator asking to see the rest too. An imported layer is
+    checked on its own (`layer_problems`). Whether the enabled set is
+    consistent, and whether its tables are there, needs the database:
+    that is `cine-rec layers check`. No database is touched here."""
+    names = _split(_env(ENV_LAYERS))
+    wildcard = "*" in names
+    requested = [n for n in names if n != "*"]
+
+    def how(name: str) -> str:
+        if name in requested:
+            return ENV_LAYERS
+        return "*" if wildcard else ""
+
+    rows: Dict[str, Dict[str, Any]] = {}
+    for layer in _unique(tuple(_REGISTERED)):
+        rows[str(getattr(layer, "name", "") or "?")] = _imported(layer, "code", True, "code")
+    try:
+        found, problems = _discover()
+    except Exception as e:  # noqa: BLE001 — broken distribution metadata
+        raise LayerError(f"cannot list the installed layers: {e!r}") from e
+    for index, problem in enumerate(problems):  # a file entry that is not a layer
+        rows[f"file:{index}"] = _not_imported("", problem.source, False, "", problem.message)
+    for name in sorted(found):
+        source, loader = found[name]
+        if name in rows:  # given in code: the installed one is ignored
+            rows[name]["also_installed"] = source
+            continue
+        enabled = name in requested or wildcard
+        if not enabled and not import_all:
+            rows[name] = _not_imported(name, source, False, how(name))
+            continue
+        try:
+            layer = _instantiate(loader())
+            actual = getattr(layer, "name", None)
+            if source == "entry_point" and actual != name:
+                raise LayerError(
+                    f"entry point {name!r} loads a layer named {actual!r}; {ENV_LAYERS}"
+                    " names the layer's own name")
+        except LayerError as e:
+            rows[name] = _not_imported(name, source, enabled, how(name), str(e))
+        except Exception as e:  # noqa: BLE001 — an import that blew up
+            rows[name] = _not_imported(name, source, enabled, how(name), f"failed to import: {e!r}")
+        else:
+            rows[name] = _imported(layer, source, enabled, how(name))
+    for name in dict.fromkeys(requested):
+        if name not in found and name not in rows:
+            rows[name] = _not_imported(name, "", True, ENV_LAYERS, (
+                f"no layer by that name is installed (entry point group {ENTRY_POINT_GROUP},"
+                f" or {ENV_PATHS})"))
+    return sorted(rows.values(), key=lambda row: (not row["enabled"], str(row["name"])))
+
+
+def health(registry: "LayerRegistry") -> List[Dict[str, Any]]:
+    """The layers as `/health` lists them: each loaded one with its version
+    and whether a breaker has switched part of it off right now, then each
+    one that was asked for and skipped at startup, with why. A layer
+    never decides the health of the service — it degrades, the service
+    does not."""
+    switched_off: Dict[str, List[str]] = {}
+    for layer, hook in registry.runtime.open_circuits():
+        switched_off.setdefault(layer, []).append(hook)
+    out: List[Dict[str, Any]] = []
+    for bound in registry.layers:
+        entry: Dict[str, Any] = {"name": bound.name, "version": bound.version,
+                                 "source": bound.source}
+        hooks = switched_off.get(bound.name)
+        if hooks:
+            entry["status"] = "degraded"
+            entry["switched_off"] = hooks
+        else:
+            entry["status"] = "ok"
+        out.append(entry)
+    for problem in registry.problems:
+        out.append({"name": problem.name or problem.source, "status": "skipped",
+                    "problem": problem.message})
+    return out
+
+
+def check_report(registry: "LayerRegistry") -> Dict[str, Any]:
+    """`cine-rec layers check`'s report, from the registry the startup
+    validation leaves: what loaded and what it brought, which of its
+    spaces the database switched off, and what was skipped and why."""
+    from .. import tables as _tables
+
+    off: Dict[str, List[str]] = {}
+    for space in registry.spaces:
+        if not space.available:
+            off.setdefault(str(space.bound.name), []).append(f"{space.name}: {space.problem}")
+    loaded: List[Dict[str, Any]] = []
+    for bound in registry.layers:
+        declared = _declared_tables(bound.layer)
+        loaded.append({
+            "name": bound.name,
+            "version": bound.version,
+            "api_version": getattr(bound.layer, "api_version", None),
+            "source": bound.source,
+            "counts": {kind: len(parts) for kind in _KINDS if (parts := getattr(bound, kind))},
+            "tables": [_tables.name(f"{bound.name}__{name}") for name in declared],
+            "spaces_off": off.get(bound.name, []),
+            "timeout_ms": bound.settings.timeout_ms,
+            "db_role": bound.settings.db_role,
+        })
+    return {
+        "request_budget_ms": registry.request_budget_ms,
+        "loaded": loaded,
+        "skipped": [{"name": problem.name or problem.source, "source": problem.source,
+                     "message": problem.message} for problem in registry.problems],
+    }

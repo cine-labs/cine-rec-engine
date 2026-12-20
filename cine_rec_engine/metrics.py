@@ -1,7 +1,8 @@
 """In-process serving metrics (RFC M3 §5): recall-channel coverage,
 request latency histogram, cache hit rate, the per-stage timings of the
-find_similar pipeline, and how the layer hooks fare (errors, timeouts,
-skips).
+find_similar pipeline, how the layer hooks fare (errors, timeouts,
+skips), and — when asked with the registry — which layers are loaded and
+which of their hooks a breaker has switched off.
 
 Plain counters on the serving event loop — no locks, no allocation
 beyond the dicts, no I/O; a scrape reads a consistent-enough snapshot.
@@ -14,7 +15,7 @@ construction (no external calls).
 from __future__ import annotations
 
 import time
-from typing import Dict
+from typing import Any, Dict
 
 # latency bucket upper bounds in ms (last is +inf)
 _LATENCY_BUCKETS_MS = (5, 10, 25, 50, 100, 250, 500, 1000, float("inf"))
@@ -135,8 +136,12 @@ def snapshot() -> dict:
     }
 
 
-def render_prometheus() -> str:
-    """Minimal text/exposition format — scrape-ready without deps."""
+def render_prometheus(registry: Any = None) -> str:
+    """Minimal text/exposition format — scrape-ready without deps.
+
+    With a layer registry, also one `cine_rec_layer_loaded` per loaded
+    layer and one `cine_rec_layer_circuit_open` per hook a breaker has
+    switched off right now."""
     lines = []
     snap = snapshot()
     lines.append("# cine_rec uptime seconds")
@@ -176,6 +181,12 @@ def render_prometheus() -> str:
                              f'{s[outcome]}')
             lines.append(f'cine_rec_layer_ms_sum{{{labels}}} '
                          f'{round(s["mean_ms"] * s["calls"], 3)}')
+    if registry is not None:
+        for bound in registry.layers:
+            lines.append(f'cine_rec_layer_loaded{{layer="{bound.name}",'
+                         f'version="{bound.version}"}} 1')
+        for layer, hook in registry.runtime.open_circuits():
+            lines.append(f'cine_rec_layer_circuit_open{{layer="{layer}",hook="{hook}"}} 1')
     return "\n".join(lines) + "\n"
 
 

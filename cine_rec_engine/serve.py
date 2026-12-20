@@ -5,9 +5,11 @@
         uvicorn cine_rec_engine.serve:app --port 8000
 
     GET /health                     DB readiness — 503 when degraded, so an
-                                    orchestrator healthcheck can actually fail
+                                    orchestrator healthcheck can actually fail;
+                                    the body also lists the layers and their status
     GET /metrics                    latency histogram, cache hit rate,
-                                    recall-channel coverage (Prometheus text)
+                                    recall-channel coverage, and per layer the
+                                    hook calls by outcome (Prometheus text)
     GET /v1/similar?seed=155           item-to-item (optionally user-filtered)
     GET /v1/similar?seed=155:movie,1396:tv&user_id=42&model=minilm
     GET /v1/page?user_id=42&rows=...   composed rows (top_picks, because:<id>,
@@ -43,6 +45,7 @@ from .config import env_int
 from .impressions import consume as consume_impression
 from .impressions import verify as verify_impression
 from .layers import LayerError
+from .layers.registry import health as layers_health
 from .layers.registry import layers_of
 from .model_spaces import REC_MODELS, normalize_model
 from .page import compose_page
@@ -290,24 +293,34 @@ def create_app(
         return response
 
     @app.get("/metrics", dependencies=auth_deps)
-    async def metrics_endpoint():
+    async def metrics_endpoint(request: Request):
         """Serving metrics (RFC M3): per-path latency histogram, cache
-        hit rate, recall-channel coverage. Prometheus text format —
-        scrape-ready; no dependencies, no external pushes."""
+        hit rate, recall-channel coverage — and the layers: per layer
+        and hook the calls by outcome and their time, which layers are
+        loaded, and which hooks a breaker has switched off. Prometheus
+        text format — scrape-ready; no dependencies, no external
+        pushes."""
         from . import metrics
 
-        return Response(content=metrics.render_prometheus(),
-                        media_type="text/plain; version=0.0.4")
+        return Response(
+            content=metrics.render_prometheus(
+                layers_of(getattr(request.app.state, "service", None))),
+            media_type="text/plain; version=0.0.4")
 
     @app.get("/health")
     async def health(request: Request):
         """Readiness probe: 200 only when the DB answers. A degraded
         service reports 503 so container healthchecks and load balancers
         actually stop routing to it — a 200-degraded body would make
-        every HEALTHCHECK pass forever."""
+        every HEALTHCHECK pass forever.
+
+        The body lists the layers too, each with its status: a layer
+        that is failing is reported and never fails the probe — it
+        degrades the answers, not the service."""
         try:
-            await request.app.state.service.pool.fetchval("SELECT 1")
-            return {"status": "ok", "db": True}
+            svc = request.app.state.service
+            await svc.pool.fetchval("SELECT 1")
+            return {"status": "ok", "db": True, "layers": layers_health(layers_of(svc))}
         except Exception:
             return JSONResponse(
                 status_code=503, content={"status": "degraded", "db": False})

@@ -501,9 +501,16 @@ needed that layer's Enricher is reported too.
 
 **CLI and HTTP.**
 
-- `cine-rec layers list` — what is installed, what is enabled, version
-  and status.
-- `cine-rec layers check` — the startup validation, without a server.
+- `cine-rec layers list [--all] [--json]` — what is installed, what is
+  enabled, version and status. No database is opened, and a layer that
+  is not enabled is not imported — installed is not enabled — unless
+  `--all` asks to see the rest too. The exit code is 1 when an enabled
+  layer cannot stand on its own.
+- `cine-rec layers check [--json]` — the startup validation, without a
+  server: discovery, each layer's `setup`, and the migrations' verdict.
+  Unlike a server in strict mode it does not stop at the first layer
+  that cannot load: every one is reported with why, and the exit code
+  is 1 when one was skipped.
 - `cine-rec layers migrate [name]` and `cine-rec layers drop <name>`
   (`--yes` required).
 - `cine-rec layers build <name> [--full]` — runs the layer's jobs in
@@ -513,8 +520,14 @@ needed that layer's Enricher is reported too.
   and what it adds. A title is an id, or `id:tv`. `--json` prints the
   report; `--all` lists the core's features that add nothing too.
 - `cine-rec layers new <name>` — a project template.
-- `/health` lists the layers and their status; `/metrics` adds runtime,
-  errors and timeouts per layer, next to the existing channel coverage.
+- `/health` lists the layers and their status: each loaded one is `ok`,
+  or `degraded` with the hooks a breaker has switched off, and each one
+  skipped at startup appears with why. A layer never changes the
+  probe's status code — it degrades the answers, not the service.
+  `/metrics` adds, per layer and hook, the calls by outcome and their
+  time, `cine_rec_layer_loaded` for each loaded layer and
+  `cine_rec_layer_circuit_open` for each hook switched off right now,
+  next to the existing channel coverage.
 
 ## 6. Features and weights
 
@@ -825,7 +838,8 @@ hard ceiling" holds: a heavy layer gets a bigger budget.
   timings.
 - `/metrics` reports, per layer and hook, `cine_rec_layer_calls_total`
   with `outcome="ok|error|timeout|overrun|shape|budget|open"` and
-  `cine_rec_layer_ms_sum`.
+  `cine_rec_layer_ms_sum`; `cine_rec_layer_loaded` per loaded layer and
+  `cine_rec_layer_circuit_open` per hook a breaker has switched off.
 
 ## 10. Tests, template, versioning, security
 
