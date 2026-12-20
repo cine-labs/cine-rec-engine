@@ -45,6 +45,7 @@ from .scoring import (
     semantic_overview_similarity_batch,
 )
 from .tmdb_recs import ensure_seeds_synced, start_background_sync
+from .similar.personalize import personalize, start_user_prefetch
 from .similar.resolve import build_cache_key, resolve_request
 
 
@@ -196,29 +197,13 @@ async def find_similar(
     # stages read `req`; what is still inline below keeps the local names
     tmdb_ids = req.tmdb_ids
     seed_media_types = req.seed_media_types
-    model_key = req.model_key
     emb_column = req.emb_column
     sem_cols = [emb_column] if emb_column else None
     sem_wts = [1.0] if emb_column else None
     score_weights = req.score_weights
     session_filters = req.session_filters
-    explore_share = req.explore_share
     resolved_sync_mode = req.sync_mode
-    # Per-user prefetch: the exclusion set and the seed-saga block
-    # set depend only on the request, never on the result list —
-    # start them alongside the cache read (and, on a miss, the
-    # recall fan-out) so the post-processing pass awaits background
-    # work instead of serializing two query chains after it. Both
-    # coroutines degrade internally (they never raise), so a task
-    # abandoned by an error elsewhere in the hit branch cannot leak
-    # an unretrieved exception.
-    prefetch: dict = {}
-    if exclude is not None:
-        if (user_context or {}).get("exclusions") is None:
-            prefetch["merged"] = asyncio.ensure_future(
-                svc._merged_exclusions(exclude, user_id))
-        prefetch["blocked"] = asyncio.ensure_future(
-            svc._seed_saga_blocked(set(tmdb_ids)))
+    prefetch = start_user_prefetch(svc, req)
 
     cache = await _get_cache()
     if cache:
@@ -250,42 +235,10 @@ async def find_similar(
                     movie_count = sum(1 for r in cached if r["media_type"] == "movie")
                     movie_ratio = movie_count / len(cached) if cached else 1.0
                     result = cached
-                # Per-user post-processing on the cached copy only —
-                # the stored payload stays user-agnostic. Seeds count
-                # as taken (see _apply_user_filters). `is not None`:
-                # an EMPTY watch set is still a user context — a
-                # truthiness check here would skip the seed guard
-                # entirely for users with no history.
-                tilt_ctx = user_context if isinstance(user_context, dict) else {}
-                if exclude is not None:
-                    merged = (user_context or {}).get("exclusions")
-                    if merged is None and "merged" in prefetch:
-                        merged = await prefetch["merged"]
-                    elif exclude:
-                        merged = set(merged or ()) | set(exclude)
-                    blocked = (
-                        await prefetch["blocked"]
-                        if "blocked" in prefetch else None)
-                    result = await svc._apply_user_filters(
-                        result, merged, set(tmdb_ids), blocked=blocked,
-                    )
-                    if user_id is not None:
-                        result = await svc._apply_user_tilt(
-                            result, user_id, model_key, context=tilt_ctx)
-                # Balance FIRST, then noise on the final list (see step 9)
-                if limit is not None:
-                    if user_id is not None and explore_share > 0 \
-                            and tilt_ctx.get("affinities"):
-                        result = await svc._apply_exploration(
-                            result, user_id, movie_ratio, limit,
-                            explore_share, tilt_ctx)
-                    else:
-                        result = _balance_by_media_type(result, movie_ratio, limit)
-                if randomness > 0:
-                    result = _apply_noise(result, randomness)
-                    for r in result:
-                        r["score"] = round(r["score"], 3)
-                return result
+                # The stored payload stays user-agnostic: the per-user
+                # pass runs on the copy this call got.
+                return await personalize(
+                    svc, req, prefetch, result, movie_ratio, from_cache=True)
         except Exception as e:
             logger.debug(f"Recommendation cache error: {e}")
 
@@ -720,44 +673,9 @@ async def find_similar(
         except Exception as e:
             logger.debug(f"Recommendation cache store error: {e}")
 
-    # 9. Apply limit with media type balancing, THEN variety noise on
-    # the final list (top-3 pinned) — never before the media cut.
-    # The per-user pass (watched filter + saga advancement) runs BEFORE
-    # the balancing so a freed slot is refilled by the next-best
-    # candidate, and after the cache store above so the shared cache
-    # stays user-agnostic. Skipped without a user context
-    # (benchmark/eval calls) to keep comparisons stable.
-    if exclude is not None:  # empty set = real user with no history yet
-        merged = (user_context or {}).get("exclusions")
-        if merged is None and "merged" in prefetch:
-            merged = await prefetch["merged"]
-        elif exclude:
-            merged = set(merged or ()) | set(exclude)
-        blocked = (
-            await prefetch["blocked"]
-            if "blocked" in prefetch else None)
-        results = await svc._apply_user_filters(
-            results, merged, set(tmdb_ids), blocked=blocked,
-        )
-        tilt_ctx = user_context if isinstance(user_context, dict) else {}
-        if user_id is not None:
-            results = await svc._apply_user_tilt(
-                results, user_id, model_key, context=tilt_ctx)
-    else:
-        tilt_ctx = {}
-    if limit is not None:
-        if user_id is not None and explore_share > 0 \
-                and tilt_ctx.get("affinities"):
-            results = await svc._apply_exploration(
-                results, user_id, movie_ratio, limit,
-                explore_share, tilt_ctx)
-        else:
-            results = _balance_by_media_type(results, movie_ratio, limit)
-    if randomness > 0:
-        results = _apply_noise(results, randomness)
-        for r in results:
-            r["score"] = round(r["score"], 3)
-
+    # 9. Per-user pass, then the limit with the media-type balance, then
+    # the noise — on the final list, never before the media cut.
+    return await personalize(svc, req, prefetch, results, movie_ratio, from_cache=False)
     return results
 
 

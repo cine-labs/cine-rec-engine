@@ -167,6 +167,12 @@ CASES: dict[str, dict] = {
         args=([27205, 133],),
         kwargs=dict(limit=30, user_id=7, exclude=set(), user_context={}, explore=0.2)),
     "randomness": dict(args=(27205,), kwargs=dict(limit=20, randomness=0.3)),
+    # a user context without an exclusion set: the two paths differ today in
+    # what the exploration gets to see (run 1 computes, run 2 is the hit)
+    "user_context_without_exclude": dict(
+        args=(27205,),
+        kwargs=dict(limit=30, user_id=7, user_context={"affinities": {157336: 0.9}},
+                    explore=0.2)),
     # a bare id that is both a movie and a series: the seed lookup keeps the
     # last row per id, so the series is the seed
     "id_collision_bare": dict(args=(155,), kwargs=dict(limit=20)),
