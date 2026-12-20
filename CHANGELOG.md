@@ -130,9 +130,31 @@ versions follow [SemVer](https://semver.org/).
   was computed while a layer failed, timed out or was skipped is stored
   for 60 seconds instead of an hour. With no layer enabled the key and
   the TTL are what they were.
+- The why knows the layers (`cine_rec_engine/explain.py`):
+  `explain_features` and `explain_contributions` take a `FeatureSpace`,
+  and a layer's features follow the core's in the vector under their full
+  names, with the labels of their specs. `explain_results` — the `why`
+  and `why_scores` of `/v1/similar` and of a user's recommendations —
+  runs the layers' Enrichers and providers over the list, so a layer's
+  feature is among the reasons when it adds enough to be. A layer may
+  write the line itself: `describe(seed, cand, feature)` replaces the
+  label for that pair. With no layer enabled nothing changes.
+- `cine-rec layers explain <seed> <cand> [--json] [--all]`: one pair,
+  feature by feature — the core's 28 and the layers', each with its
+  value, weight and what it adds, the genre gate's verdict and the two
+  sums. A layer at weight 0, which a result list does not compute, is
+  computed and shown here. A title is an id, or `id:tv`.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache
+- A layer whose every feature weight is 0 still ran its providers
+  when another enabled layer had a weight: only the all-zero case was
+  skipped. Each provider is skipped on its own now.
+- `explain` looked a seed and its candidates up by id alone, so a movie
+  and a series sharing an id could read each other's crew. The lookup
+  takes the media type, as the pipeline's own enrichment does; a seed
+  the catalog lacks under that type falls back to what it has under the
+  id, as before.
   entry: the virtual seed has the same id for every query, and the key
   did not carry the query. The key now digests the query and, with an
   encoder, its embedding.

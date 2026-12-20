@@ -71,6 +71,7 @@ HOOK_BUDGET_MS: Dict[str, float] = {
     "enricher": 20.0,
     "features": 10.0,
     "reranker": 5.0,
+    "describe": 5.0,  # a why-text for one feature of one pair
 }
 #: Everything the layers may take together, per request.
 DEFAULT_REQUEST_BUDGET_MS = 40.0

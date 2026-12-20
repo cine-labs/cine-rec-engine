@@ -29,7 +29,7 @@ from loguru import logger
 from .. import queries as _queries
 from ..similar import rerank as _similar_rerank
 from ..similar.recall import assemble_pool, recall_pool
-from .api import Entity, MediaKey, PairInputs
+from .api import Entity, LayerBase, MediaKey, PairInputs
 from . import spaces as _spaces
 from .registry import DEFAULT_MAX_PER_SEED, MIN_CHANNEL_ORDER, layers_of
 from .runtime import LayerValueError, json_safe
@@ -42,8 +42,10 @@ __all__ = [
     "cache_key",
     "cache_ttl",
     "compute_features",
+    "describe",
     "enrich_candidates",
     "enrich_seeds",
+    "explain_vectors",
     "knn",
     "pair_similarity",
     "feature_matrix",
@@ -250,6 +252,28 @@ def feature_matrix(value: Any, n_seeds: int, n_cands: int, bound_provider: Any) 
     return out
 
 
+async def _provider_matrix(run: Any, bound_provider: Any, seeds: List[Entity],
+                           cands: List[Entity], st: Any,
+                           skip_zero: bool = True) -> Optional[List[list]]:
+    """One provider's `compute_batch` over the whole matrix, checked and in
+    range — or None when it was not called because it has no input or no
+    weight, or when it failed, missed its shape or was skipped."""
+    space = st.layers.feature_space
+    weights = space.ext_weights[bound_provider.offset:bound_provider.offset
+                                + bound_provider.width]
+    if skip_zero and not any(weights):
+        return None
+    if not _has_inputs(bound_provider, seeds + cands):
+        return None
+    provider = bound_provider.provider
+    return await run.call_sync(
+        bound_provider.bound, "features", "features", provider.compute_batch,
+        seeds, cands, _pair_inputs(st, provider), default=None,
+        check=lambda value, bp=bound_provider: feature_matrix(
+            value, len(seeds), len(cands), bp),
+        offload=bool(getattr(provider, "offload", False)))
+
+
 async def compute_features(svc: Any, st: Any) -> None:
     """Stage 7, before the core loop: every FeatureProvider over the whole
     (seeds × candidates) matrix at once, and what it all adds to each
@@ -258,8 +282,10 @@ async def compute_features(svc: Any, st: Any) -> None:
     Nothing runs when the registry has no layer feature, or when every
     extension weight is 0: the sum is 0 whatever the features are. A
     provider whose `requires` no entity carries is not called. A provider
-    that fails or misses its shape contributes 0. The genre gate is
-    applied here, once per pair: a pair it rejects gets no extension."""
+    that fails or misses its shape contributes 0, and neither does one
+    whose every weight is 0: it cannot move a score, and a failure of its
+    would mark answers degraded for nothing. The genre gate is applied
+    here, once per pair: a pair it rejects gets no extension."""
     space = st.layers.feature_space
     if space.empty or not any(space.ext_weights):
         return
@@ -267,20 +293,11 @@ async def compute_features(svc: Any, st: Any) -> None:
         return
     seeds = [seed_entity(seed) for seed in st.seed_infos]
     cands = [cand_entity(cand) for cand in st.candidates]
-    entities = seeds + cands
     run = layer_run(svc, st)
     totals = [[0.0] * len(cands) for _ in seeds]
     computed = False
     for bound_provider in space.providers:
-        if not _has_inputs(bound_provider, entities):
-            continue
-        provider = bound_provider.provider
-        matrix = await run.call_sync(
-            bound_provider.bound, "features", "features", provider.compute_batch,
-            seeds, cands, _pair_inputs(st, provider), default=None,
-            check=lambda value, bp=bound_provider: feature_matrix(
-                value, len(seeds), len(cands), bp),
-            offload=bool(getattr(provider, "offload", False)))
+        matrix = await _provider_matrix(run, bound_provider, seeds, cands, st)
         if matrix is None:
             continue
         computed = True
@@ -303,6 +320,62 @@ async def compute_features(svc: Any, st: Any) -> None:
             if totals[si][ci] and not gate_passes(seed, cand, genre_sets[ci]):
                 totals[si][ci] = 0.0
     st.ext_scores = totals
+
+
+# --- for the explain tools ------------------------------------------------------
+
+async def explain_vectors(svc: Any, st: Any, skip_zero: bool = False) -> Optional[List[list]]:
+    """The extension vector of every pair — (seeds, candidates, features) —
+    for the explain tools: what stage 7 weighs, before it is weighed.
+
+    Every provider runs once over the whole matrix as in stage 7, under
+    its budget. Unlike stage 7 a feature is computed whatever its weight,
+    since a layer at weight 0 is there to be explained; `skip_zero` is
+    for the why on the request path, where a zero is never among the
+    picks. A provider whose `requires` no entity carries is not called;
+    one that fails or misses its shape leaves zeros. None when the
+    registry has no layer feature. The genre gate is not applied here —
+    the caller says whether the pair passed it."""
+    space = st.layers.feature_space
+    if space.empty or not st.seed_infos or not st.candidates:
+        return None
+    seeds = [seed_entity(seed) for seed in st.seed_infos]
+    cands = [cand_entity(cand) for cand in st.candidates]
+    run = layer_run(svc, st)
+    vectors = [[[0.0] * len(space.ext_names) for _ in cands] for _ in seeds]
+    for bound_provider in space.providers:
+        matrix = await _provider_matrix(run, bound_provider, seeds, cands, st,
+                                        skip_zero=skip_zero)
+        if matrix is None:
+            continue
+        at = slice(bound_provider.offset, bound_provider.offset + bound_provider.width)
+        for si, row in enumerate(matrix):
+            for ci, cell in enumerate(row):
+                vectors[si][ci][at] = cell
+    return vectors
+
+
+def _as_text(value: Any) -> Optional[str]:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise LayerValueError(f"describe returned {type(value).__name__}, not text")
+    return value.strip() or None
+
+
+async def describe(svc: Any, st: Any, owner: Any, seed: dict, cand: dict,
+                   spec: Any) -> Optional[str]:
+    """What the layer that owns a feature says of it for one pair: its
+    `describe(seed, cand, feature)`, a line for the why in place of the
+    feature's label. None when the layer wrote none, said nothing, failed
+    or was over its budget — the label stands."""
+    hook = getattr(owner.layer, "describe", None)
+    if hook is None or getattr(hook, "__func__", None) is LayerBase.describe:
+        return None
+    text = await layer_run(svc, st).call_sync(
+        owner, f"describe:{spec.name}", "describe", hook,
+        seed_entity(seed), cand_entity(cand), spec, default=None, check=_as_text)
+    return text or None
 
 
 # --- the cache (RFC §9) --------------------------------------------------------

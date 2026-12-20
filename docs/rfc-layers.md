@@ -192,7 +192,16 @@ class Layer(Protocol):
     def jobs(self) -> Sequence[Job]: ...
     async def setup(self, pool, config) -> None: ...   # once, at initialize
     async def cache_token(self, pool) -> str: ...      # data version, e.g. max(updated_at)
+    def describe(self, seed: Entity, cand: Entity,     # optional: a line for the why
+                 feature: FeatureSpec) -> str | None: ...
 ```
+
+`describe` is optional like `tables()`, and for the same reason: a layer
+written without it stays a `Layer`. When a list or a pair is explained
+and one of the layer's features is among the reasons, the engine asks
+the layer what it has to say about it for that pair, and shows the line
+in place of the feature's label — "same directing themes: revenge,
+heist". `None` or an empty line keeps the label; so does a failure.
 
 `ctx.pool` is not the service's pool. It is a read-only facade with the
 same `fetch`, `fetchrow` and `fetchval` an asyncpg pool has, so a layer
@@ -499,8 +508,10 @@ needed that layer's Enricher is reported too.
   (`--yes` required).
 - `cine-rec layers build <name> [--full]` — runs the layer's jobs in
   dependency order.
-- `cine-rec layers explain <seed> <cand>` — the core vector, the
-  extension vector and each feature's contribution for one pair.
+- `cine-rec layers explain <seed> <cand>` — one pair, feature by
+  feature: the core's 28 and the layers', each with its value, weight
+  and what it adds. A title is an id, or `id:tv`. `--json` prints the
+  report; `--all` lists the core's features that add nothing too.
 - `cine-rec layers new <name>` — a project template.
 - `/health` lists the layers and their status; `/metrics` adds runtime,
   errors and timeouts per layer, next to the existing channel coverage.
@@ -593,15 +604,34 @@ and the per-request model's `cosine_weight`.
 ### The why
 
 - `explain_features` and `explain_contributions` take a `FeatureSpace`
-  (optional; the default is the core-only space) and zip `all_names`
-  against `core_vec + ext_vec`. Labels and the "boring" list come from
-  the space.
+  (optional; without one, the core alone) and zip its `names` against
+  `core_vec + ext_vec`. Labels and the "boring" list come from the
+  space; `explain.weights_of(space)` is every feature's weight by name —
+  the core's as `ACTIVE_WEIGHTS` has them, the extension's from the
+  space. The picks are the features that add most, the core's and the
+  layers' together.
 - `explain_results(pool, results, seed, layers=None)` runs the layer
-  Enrichers over the results and computes the extension vector for the
-  same pair. `RecommendationService.explain_results` passes its
-  registry; the module-level three-argument call keeps working.
+  Enrichers over the seed and the results and computes the extension for
+  each pair with the providers — one call per Enricher and per provider
+  over the whole list, as the pipeline does, each under its budget.
+  `RecommendationService.explain_results` passes its registry; the
+  module-level three-argument call keeps working and is the core alone.
+- A layer whose every weight is 0 is not computed for a result list: a
+  zero is never among the picks. For one pair it is.
+- The extension enters the why as it entered the score: a pair the genre
+  gate refused gets nothing from the layers.
 - The HTTP response's `why` gains the layer contributions, keyed by the
-  full name — an additive field, not a breaking change.
+  full name — an additive field, not a breaking change. The label of a
+  layer's feature is its `FeatureSpec.label`, or the line its layer's
+  `describe` wrote for that pair.
+- `explain_pair(pool, seed, cand, layers=None)` is one pair, feature by
+  feature: the two titles, whether the genre gate let the pair through,
+  what the core's features add up to and what the layers' do, and every
+  feature with its value, weight and contribution, the largest first. It
+  computes a layer at weight 0 like any other — this is where a layer
+  being fitted is looked at. `cine-rec layers explain` prints it
+  (`format_pair`), leaving out the core's features that add nothing
+  unless asked for all of them.
 
 ## 7. Storage and schema
 

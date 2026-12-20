@@ -237,8 +237,10 @@ class RecommendationService:
     async def explain_results(self, results: list, seed: tuple) -> dict:
         """{"why": labels, "why_scores": {feature: contribution}} for an
         already-computed result list against ONE (id, media_type[, w])
-        seed. Moved to explain.py in the split; thin delegate."""
-        return await _explain.explain_results(self.pool, results, seed)
+        seed, with the layers in force — their features follow the
+        core's in the vector. Moved to explain.py in the split; thin
+        delegate."""
+        return await _explain.explain_results(self.pool, results, seed, layers=self.layers)
 
     async def find_similar(
         self,

@@ -93,6 +93,21 @@ async def test_when_every_weight_is_zero_nothing_is_computed():
     assert metrics.snapshot()["layers"] == {}
 
 
+async def test_a_layer_at_zero_weight_is_not_computed_next_to_one_that_counts():
+    """One layer is being fitted and still at 0; the other counts. The
+    first's provider does not run: its sum is 0, and a failure of its
+    would mark answers degraded for nothing."""
+    idle = Features(spec("idle", 0.0), value=1.0)
+    live = Features(spec("live", 1.0), value=0.5)
+    st = await state_with(
+        StubLayer("being_fitted", features=(idle,)), StubLayer("counting", features=(live,)))
+    await hooks.compute_features(NO_POOL, st)
+
+    assert idle.calls == 0 and live.calls == 1
+    assert st.ext_scores == [[0.5] * 3] * 2
+    assert set(metrics.snapshot()["layers"]) == {"counting"}
+
+
 async def test_one_provider_over_the_whole_matrix_once():
     seen = []
 

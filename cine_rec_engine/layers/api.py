@@ -388,11 +388,19 @@ class Layer(Protocol):
         user_id, and a layer never sees users without declaring that it
         will.
 
-    One hook is optional and deliberately not part of this protocol, so
-    that a layer written without it stays a `Layer`: `tables()` returns
-    the local names of the layer's own tables. Each is registered as
-    "<layer>__<table>", lives in "ext_<layer>" unless the schema map
-    remaps it, and is reachable in SQL as `{t_<layer>__<table>}`.
+    Two hooks are optional and deliberately not part of this protocol,
+    so that a layer written without them stays a `Layer`.
+
+    `tables()` returns the local names of the layer's own tables. Each
+    is registered as "<layer>__<table>", lives in "ext_<layer>" unless
+    the schema map remaps it, and is reachable in SQL as
+    `{t_<layer>__<table>}`.
+
+    `describe(seed, cand, feature)` returns a line for the why in place
+    of one of the layer's feature labels — "same directing themes:
+    revenge, heist" — or None to keep the label. `seed` and `cand` are
+    the `Entity` objects a FeatureProvider gets, `feature` the
+    `FeatureSpec`. It is asked only when a list or a pair is explained.
     """
 
     name: str
@@ -461,3 +469,6 @@ class LayerBase:
 
     async def cache_token(self, pool: Any) -> str:
         return ""
+
+    def describe(self, seed: Any, cand: Any, feature: Any) -> None:
+        return None

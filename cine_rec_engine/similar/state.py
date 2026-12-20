@@ -71,9 +71,7 @@ class SimilarState:
     results: List[dict] = field(default_factory=list)
     raw_per_seed: Dict[int, Dict[int, float]] = field(default_factory=dict)
     # Layers (docs/rfc-layers.md). The registry in force — empty unless a
-    # layer is enabled — and what they computed for this pool:
-    # ext_matrix[seed][candidate][feature], finite and in range, or None
-    # when no layer feature was computed.
+    # layer is enabled — and what they computed for this pool.
     layers: LayerRegistry = field(default_factory=lambda: LayerRegistry.EMPTY)
     # The request's layer state (layers.runtime.LayerRun), created by the
     # first stage that calls a layer; None when none did.

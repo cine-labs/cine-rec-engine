@@ -247,7 +247,8 @@ async def test_acquire_hands_out_a_connection_that_can_only_read():
 def test_each_kind_has_its_budget_and_a_layer_can_replace_all_of_them():
     rt = LayerRuntime()
     plain = parse_section("mood", {})
-    assert [rt.budget_ms(plain, kind) for kind in HOOK_BUDGET_MS] == [30.0, 20.0, 10.0, 5.0]
+    # channel, enricher, features, reranker, describe
+    assert [rt.budget_ms(plain, kind) for kind in HOOK_BUDGET_MS] == [30.0, 20.0, 10.0, 5.0, 5.0]
     heavy = parse_section("mood", {"timeout_ms": 250})
     assert {rt.budget_ms(heavy, kind) for kind in HOOK_BUDGET_MS} == {250.0}
 

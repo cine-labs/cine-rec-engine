@@ -6,6 +6,7 @@
     cine-rec layers migrate [name]                  apply the layers' pending migrations
     cine-rec layers build [name] [--full]           run the layers' jobs in dependency order
     cine-rec layers drop <name> --yes               drop a layer's tables and their record
+    cine-rec layers explain <seed> <cand> [--json]   one pair, feature by feature
 
 Every subcommand takes --dsn, defaulting to DATABASE_URL then
 CINE_REC_DATABASE_URL — same resolution order as the serving layer.
@@ -15,9 +16,10 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import os
 import sys
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 from . import init_db, tables
 from .config import env_int
@@ -196,6 +198,59 @@ async def cmd_layers_drop(args: argparse.Namespace) -> int:
         await pool.close()
 
 
+def _title(arg: str) -> Tuple[int, str]:
+    """A title as a command takes it: `155` — a movie, unless said — or
+    `155:tv`."""
+    id_text, _sep, media = arg.partition(":")
+    if media and media not in ("movie", "tv"):
+        raise ValueError(f"{arg!r}: the media type is movie or tv, as in 1399:tv")
+    if not id_text.isdigit():
+        raise ValueError(f"{arg!r}: expected a TMDB id, or id:tv")
+    return int(id_text), media or "movie"
+
+
+async def cmd_layers_explain(args: argparse.Namespace) -> int:
+    """One pair, feature by feature: the core's 28 features and the
+    layers', each with its value, its weight and what it adds — for
+    whoever is fitting a layer's weights. The layers are the ones a
+    server would start with; a layer at weight 0 is shown like any
+    other."""
+    from . import explain
+    from .layers import LayerError, registry
+
+    try:
+        seed, cand = _title(args.seed), _title(args.cand)
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    pool = await _pool(args)
+    try:
+        try:
+            loaded = await registry.build_registry(pool)
+        except LayerError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        for problem in loaded.problems:
+            print(f"skipped {problem.name or problem.source}: {problem.message}",
+                  file=sys.stderr)
+        try:
+            report = await explain.explain_pair(pool, seed, cand, layers=loaded)
+        except Exception as e:  # noqa: BLE001 — said, and the exit code carries it
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+    finally:
+        await pool.close()
+    if report is None:
+        print(f"error: not in the catalog: seed {args.seed} or candidate {args.cand}",
+              file=sys.stderr)
+        return 1
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(explain.format_pair(report, everything=args.all))
+    return 0
+
+
 def cmd_serve(args: argparse.Namespace) -> int:
     if args.dsn:
         os.environ["DATABASE_URL"] = args.dsn
@@ -264,6 +319,14 @@ def build_parser() -> argparse.ArgumentParser:
     pd.add_argument("--yes", action="store_true",
                     help="confirm it: the layer's tables and record go for good")
     pd.set_defaults(fn=cmd_layers_drop)
+    pe = pl_sub.add_parser("explain", parents=[common],
+                           help="one pair, feature by feature: every feature and what it adds")
+    pe.add_argument("seed", help="the seed: an id, or id:tv")
+    pe.add_argument("cand", help="the candidate: an id, or id:tv")
+    pe.add_argument("--all", action="store_true",
+                    help="the core's features that add nothing too")
+    pe.add_argument("--json", action="store_true", help="the report as JSON")
+    pe.set_defaults(fn=cmd_layers_explain)
     return p
 
 
