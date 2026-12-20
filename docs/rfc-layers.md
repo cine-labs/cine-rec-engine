@@ -787,13 +787,15 @@ registry land, and then the extension points one at a time: Enricher,
 FeatureProvider, RecallChannel, Reranker, EmbeddingSpace.
 
 **The difference between the hit path and the compute path.** On a
-cache hit, `tilt_ctx` comes from `user_context` even when `exclude` is
-`None`; on the compute path it is `{}` then. So a call with a `user_id`
-and a `user_context` that carries affinities but no `exclude` gets
-exploration only when the answer comes from the cache. Every in-repo
-caller passes `exclude=set()` with a `user_id`, so nothing here feels
-it; an external caller can. The decomposition adopts the compute-path
-behavior, in its own commit with a CHANGELOG line and a snapshot update.
+cache hit, `tilt_ctx` used to come from `user_context` even when
+`exclude` was `None`; on the compute path it was `{}` then. So a call
+with a `user_id` and a `user_context` that carries affinities but no
+`exclude` got exploration only when the answer came from the cache.
+Every in-repo caller passes `exclude=set()` with a `user_id`, so
+nothing here felt it; an external caller could. The decomposition
+adopts the compute-path behavior — no pass, no exploration, without an
+exclusion set — in its own commit, with a CHANGELOG line and a snapshot
+case that first recorded the difference and then recorded its removal.
 
 **Cinematic tags.** Both cinematic lookups (seeds and candidates) match
 on `media_id` alone, against invariant 4 in `AGENTS.md`. The private

@@ -167,8 +167,8 @@ CASES: dict[str, dict] = {
         args=([27205, 133],),
         kwargs=dict(limit=30, user_id=7, exclude=set(), user_context={}, explore=0.2)),
     "randomness": dict(args=(27205,), kwargs=dict(limit=20, randomness=0.3)),
-    # a user context without an exclusion set: the two paths differ today in
-    # what the exploration gets to see (run 1 computes, run 2 is the hit)
+    # a user context without an exclusion set: neither path runs the
+    # exploration (until the paths were unified, a cache hit did)
     "user_context_without_exclude": dict(
         args=(27205,),
         kwargs=dict(limit=30, user_id=7, user_context={"affinities": {157336: 0.9}},

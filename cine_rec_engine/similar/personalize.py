@@ -35,8 +35,6 @@ async def personalize(
     prefetch: dict,
     results: List[dict],
     movie_ratio: float,
-    *,
-    from_cache: bool,
 ) -> List[dict]:
     """Filter, tilt, cut to the limit, add noise — in that order.
 
@@ -44,14 +42,10 @@ async def personalize(
     refilled by the next-best candidate, and the noise runs AFTER it, so
     a noise-shuffled title cannot win a slot that the media balance then
     drops. Without a user context (benchmark and eval calls) the pass is
-    skipped, to keep comparisons stable.
+    skipped, to keep comparisons stable — exploration included: the same
+    request gets the same list from the cache and from a fresh compute.
     """
     result = results
-    tilt_ctx = (
-        req.user_context
-        if isinstance(req.user_context, dict) and (req.exclude is not None or from_cache)
-        else {}
-    )
     # `is not None`, not truthiness: an EMPTY watch set is still a user
     # context — a truthiness check would skip the seed guard entirely for
     # users with no history.
@@ -67,9 +61,12 @@ async def personalize(
         result = await svc._apply_user_filters(
             result, merged, set(req.tmdb_ids), blocked=blocked,
         )
+        tilt_ctx = req.user_context if isinstance(req.user_context, dict) else {}
         if req.user_id is not None:
             result = await svc._apply_user_tilt(
                 result, req.user_id, req.model_key, context=tilt_ctx)
+    else:
+        tilt_ctx = {}
     if req.limit is not None:
         if req.user_id is not None and req.explore_share > 0 \
                 and tilt_ctx.get("affinities"):

@@ -448,25 +448,6 @@
     {
      "collection_id": null,
      "director_ids": [
-      502
-     ],
-     "genres": [
-      "Crime",
-      "Drama",
-      "Thriller"
-     ],
-     "media_type": "tv",
-     "poster_path": null,
-     "rating": 9.0,
-     "release_year": 2008,
-     "score": 20.837,
-     "title": "Bad Chem",
-     "title_en": "Bad Chem",
-     "tmdb_id": 1396
-    },
-    {
-     "collection_id": null,
-     "director_ids": [
       503
      ],
      "genres": [
@@ -482,24 +463,6 @@
      "title": "Fiction in Pulp",
      "title_en": "Fiction in Pulp",
      "tmdb_id": 680
-    },
-    {
-     "collection_id": null,
-     "director_ids": [
-      502
-     ],
-     "genres": [
-      "Crime",
-      "Drama"
-     ],
-     "media_type": "tv",
-     "poster_path": null,
-     "rating": 8.6,
-     "release_year": 2015,
-     "score": 18.5,
-     "title": "Better Call",
-     "title_en": "Better Call",
-     "tmdb_id": 46648
     },
     {
      "collection_id": null,
@@ -600,19 +563,7 @@
    ],
    "semantic_calls": [],
    "sync_calls": [],
-   "user_calls": [
-    [
-     "explore",
-     15,
-     7,
-     1.0,
-     30,
-     0.2,
-     [
-      157336
-     ]
-    ]
-   ]
+   "user_calls": []
   }
  ]
 }

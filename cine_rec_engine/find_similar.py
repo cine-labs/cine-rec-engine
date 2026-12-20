@@ -238,7 +238,7 @@ async def find_similar(
                 # The stored payload stays user-agnostic: the per-user
                 # pass runs on the copy this call got.
                 return await personalize(
-                    svc, req, prefetch, result, movie_ratio, from_cache=True)
+                    svc, req, prefetch, result, movie_ratio)
         except Exception as e:
             logger.debug(f"Recommendation cache error: {e}")
 
@@ -675,7 +675,7 @@ async def find_similar(
 
     # 9. Per-user pass, then the limit with the media-type balance, then
     # the noise — on the final list, never before the media cut.
-    return await personalize(svc, req, prefetch, results, movie_ratio, from_cache=False)
+    return await personalize(svc, req, prefetch, results, movie_ratio)
     return results
 
 

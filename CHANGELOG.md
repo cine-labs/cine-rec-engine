@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- `/by-text` answered every text query from the first one's cache
+  entry: the virtual seed has the same id for every query, and the key
+  did not carry the query. The key now digests the query and, with an
+  encoder, its embedding.
+- Redis mode stored nothing. `get_cache()` handed the engine the raw
+  client, which has no `set_nx`, takes no `ttl` and rejects dict values,
+  so every write failed inside the callers' `try/except`. A JSON adapter
+  with the engine's cache surface now sits in front of the client.
+- Re-weighting a cached list by `seed_weights` returned an empty list:
+  both cache backends are JSON, so the int keys of `raw_per_seed` came
+  back as strings.
+
+### Changed
+- `find_similar` with a `user_id` and a `user_context` but no `exclude`
+  runs no exploration, on either path. A cache hit used to explore where
+  a fresh compute did not. Every in-repo caller passes `exclude=set()`
+  and is unaffected.
+
 ## [1.3.1] — 2026-11-10
 
 ### Fixed — CI

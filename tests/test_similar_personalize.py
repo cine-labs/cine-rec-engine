@@ -7,8 +7,6 @@ here is which pass runs, in what order, with what.
 
 from __future__ import annotations
 
-import pytest
-
 from cine_rec_engine import find_similar as fs
 from cine_rec_engine.similar import personalize as stage
 from cine_rec_engine.similar.resolve import resolve_request
@@ -50,7 +48,7 @@ def _passes(svc: _Svc) -> list:
 async def test_without_a_user_context_only_the_cut_runs():
     svc = _Svc()
     req = resolve_request(155, limit=4)
-    out = await stage.personalize(svc, req, {}, ROWS, 1.0, from_cache=False)
+    out = await stage.personalize(svc, req, {}, ROWS, 1.0)
     assert [r["tmdb_id"] for r in out] == [1, 2, 3, 4]
     assert svc.calls == []
 
@@ -61,7 +59,7 @@ async def test_the_pass_runs_as_filters_then_tilt_then_the_cut():
     prefetch = stage.start_user_prefetch(svc, req)
     assert set(prefetch) == {"merged", "blocked"}
 
-    out = await stage.personalize(svc, req, prefetch, ROWS, 1.0, from_cache=False)
+    out = await stage.personalize(svc, req, prefetch, ROWS, 1.0)
 
     assert _passes(svc) == ["merged", "blocked", "filters", "tilt"]
     assert svc.calls[2] == ["filters", ["watched"], [155], ["blocked"]]
@@ -76,7 +74,7 @@ async def test_a_context_exclusion_set_skips_the_lookup_and_joins_the_request_se
     prefetch = stage.start_user_prefetch(svc, req)
     assert set(prefetch) == {"blocked"}  # nothing to merge from the history
 
-    await stage.personalize(svc, req, prefetch, ROWS, 1.0, from_cache=False)
+    await stage.personalize(svc, req, prefetch, ROWS, 1.0)
 
     assert _passes(svc) == ["blocked", "filters", "tilt"]
     assert svc.calls[1][1] == [(8, "movie"), (9, "movie")]
@@ -99,26 +97,26 @@ async def test_exploration_needs_a_user_a_budget_and_affinities():
         req = resolve_request(155, limit=6, exclude=set(), **kwargs)
         prefetch = stage.start_user_prefetch(svc, req)
 
-        out = await stage.personalize(svc, req, prefetch, ROWS, 1.0, from_cache=False)
+        out = await stage.personalize(svc, req, prefetch, ROWS, 1.0)
 
         explores = [call for call in svc.calls if call[0] == "explore"]
         assert len(explores) == (1 if name == "all three" else 0), name
         assert len(out) == (4 if name == "all three" else 6), name
 
 
-@pytest.mark.parametrize("from_cache, explores", [(True, 1), (False, 0)])
-async def test_without_an_exclusion_set_the_paths_differ_in_what_the_exploration_sees(
-        from_cache, explores):
-    """The one difference between the two paths: on a hit the exploration
-    reads the caller's context, on the compute path it reads nothing."""
+async def test_without_an_exclusion_set_nothing_of_the_pass_runs():
+    """Not even the exploration, although the caller's context carries
+    affinities: the tilt that produces them never ran. (Until the two
+    paths were unified, a cache hit explored here and the compute path
+    did not.)"""
     svc = _Svc()
     req = resolve_request(155, limit=6, user_id=7,
                           user_context={"affinities": {3: 0.9}}, explore=0.2)
 
-    await stage.personalize(svc, req, {}, ROWS, 1.0, from_cache=from_cache)
+    out = await stage.personalize(svc, req, {}, ROWS, 1.0)
 
-    # no filter and no tilt either way: they need the exclusion set
-    assert _passes(svc) == ["explore"] * explores
+    assert svc.calls == []
+    assert len(out) == 6
 
 
 async def test_noise_runs_after_the_cut_and_leaves_rounded_scores(monkeypatch):
@@ -135,7 +133,7 @@ async def test_noise_runs_after_the_cut_and_leaves_rounded_scores(monkeypatch):
     _random.seed(1)
     req = resolve_request(155, limit=4, randomness=0.5)
 
-    out = await stage.personalize(_Svc(), req, {}, ROWS, 1.0, from_cache=False)
+    out = await stage.personalize(_Svc(), req, {}, ROWS, 1.0)
 
     assert cut_sizes == [4]  # the cut list, not the whole pool
     assert all(r["score"] == round(r["score"], 3) for r in out)
@@ -148,6 +146,6 @@ async def test_the_cut_and_the_noise_are_looked_up_at_call_time(monkeypatch):
     monkeypatch.setattr(fs, "_apply_noise", lambda items, randomness: items[:1])
     req = resolve_request(155, limit=4, randomness=0.1)
 
-    out = await stage.personalize(_Svc(), req, {}, ROWS, 1.0, from_cache=False)
+    out = await stage.personalize(_Svc(), req, {}, ROWS, 1.0)
 
     assert [r["tmdb_id"] for r in out] == [7]
