@@ -159,6 +159,7 @@ async def find_similar(
         - genres: list[str]
         - poster_path: str | None
     """
+    layers = layers_of(svc)
     with _Timed("resolve"):
         req = resolve_request(
             tmdb_id, limit=limit, randomness=randomness,
@@ -168,7 +169,7 @@ async def find_similar(
             user_id=user_id, extra_candidates=extra_candidates,
             extra_factory=extra_factory, extra_limit=extra_limit,
             filters=filters, explore=explore, user_context=user_context,
-            sync_mode=sync_mode)
+            sync_mode=sync_mode, layers=layers)
         cache_key = build_cache_key(svc, req)
         prefetch = start_user_prefetch(svc, req)
 
@@ -186,7 +187,7 @@ async def find_similar(
         except Exception as e:
             logger.debug(f"Recommendation cache error: {e}")
 
-    st = SimilarState(req=req, cache=cache, layers=layers_of(svc))
+    st = SimilarState(req=req, cache=cache, layers=layers)
 
     with _Timed("load_seeds"):
         if not await load_seed_infos(svc, st):

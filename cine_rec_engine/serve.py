@@ -43,6 +43,7 @@ from .config import env_int
 from .impressions import consume as consume_impression
 from .impressions import verify as verify_impression
 from .layers import LayerError
+from .layers.registry import layers_of
 from .model_spaces import REC_MODELS, normalize_model
 from .page import compose_page
 from .queries import normalize_filters
@@ -120,13 +121,25 @@ def _parse_seed(raw: str) -> Union[List[int], List[Tuple[int, str]]]:
     return with_type or bare
 
 
-def _validate_model(model: Optional[str]) -> Optional[str]:
+def _validate_model(model: Optional[str], svc: Optional[RecommendationService] = None,
+                    layer_spaces: bool = False) -> Optional[str]:
+    """The model key a request names: one of `REC_MODELS`, or — where
+    `layer_spaces` allows it — an enabled layer's embedding space by its
+    full name "<layer>.<key>" (RFC §4). An unknown name is a 400."""
     key = normalize_model(model)
     if model and key is None:
-        raise HTTPException(
-            status_code=400,
-            detail=f"unknown model {model!r}: expected one of {sorted(REC_MODELS)}",
-        )
+        if layers_of(svc).space_for(model) is not None:
+            if layer_spaces:
+                return model
+            raise HTTPException(
+                status_code=400,
+                detail=f"{model!r} is a layer's embedding space: /v1/similar takes it,"
+                " this endpoint does not",
+            )
+        expected = f"expected one of {sorted(REC_MODELS)}"
+        if layer_spaces:
+            expected += ", or an enabled layer's embedding space as <layer>.<key>"
+        raise HTTPException(status_code=400, detail=f"unknown model {model!r}: {expected}")
     return key
 
 
@@ -311,7 +324,8 @@ def create_app(
         allow_cross_media: bool = False,
         media_type: Optional[str] = Query(None, pattern="^(movie|tv)$"),
         user_id: Optional[int] = Query(None, ge=1),
-        model: Optional[str] = Query(None, description="REC_MODELS key"),
+        model: Optional[str] = Query(
+            None, description="REC_MODELS key, or an enabled layer's space as <layer>.<key>"),
         explore: Optional[float] = Query(
             None, ge=0.0, le=0.5,
             description="exploration budget share; 0 disables"),
@@ -324,7 +338,7 @@ def create_app(
     ):
         svc: RecommendationService = request.app.state.service
         seeds = _parse_seed(seed)
-        model_key = _validate_model(model)
+        model_key = _validate_model(model, svc, layer_spaces=True)
         req_filters = _filters_from(year_min, year_max, genres,
                                     exclude_genres, max_runtime)
         # user_id without an explicit exclude must still arm the per-user
@@ -464,7 +478,7 @@ def create_app(
         model: Optional[str] = Query(None, description="REC_MODELS key"),
     ):
         svc: RecommendationService = request.app.state.service
-        model_key = _validate_model(model)
+        model_key = _validate_model(model, svc)
         try:
             return await svc.recommend_for_user(
                 user_id,

@@ -480,9 +480,12 @@ async def test_the_components_are_flattened_with_their_owner():
     layer = StubLayer("mood", **parts)
     registry = await reg.build_registry(None, [layer])
     for kind in KINDS:
-        pairs = getattr(registry, kind)
-        assert [owner.name for owner, _ in pairs] == ["mood"], kind
-        assert pairs[0][1] in parts[kind], kind
+        entries = getattr(registry, kind)
+        if kind == "spaces":  # bound, not bare: each carries its owner and its column
+            assert [(s.bound.name, s.space) for s in entries] == [("mood", parts[kind][0])]
+            continue
+        assert [owner.name for owner, _ in entries] == ["mood"], kind
+        assert entries[0][1] in parts[kind], kind
 
 
 async def test_a_layer_that_declares_nothing_is_loaded_and_empty():

@@ -75,14 +75,17 @@ async def enrich_pool(svc, st: SimilarState) -> None:
     emb_column = req.emb_column
     if candidate_ids:
         try:
-            batched = await semantic_overview_similarity_batch(
-                svc.pool,
-                [s["id"] for s in st.seed_infos],
-                candidate_ids,
-                columns=[emb_column] if emb_column else None,
-                weights=[1.0] if emb_column else None,
-                seed_vectors=req.seed_vectors,
-            )
+            # A space on a layer's own table has a query of its own.
+            batched = await _hooks.pair_similarity(svc, st)
+            if batched is None:
+                batched = await semantic_overview_similarity_batch(
+                    svc.pool,
+                    [s["id"] for s in st.seed_infos],
+                    candidate_ids,
+                    columns=[emb_column] if emb_column else None,
+                    weights=[1.0] if emb_column else None,
+                    seed_vectors=req.seed_vectors,
+                )
         except Exception as e:
             logger.debug(f"batched semantic similarity failed: {e}")
             batched = {}

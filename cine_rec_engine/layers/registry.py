@@ -57,6 +57,7 @@ from loguru import logger
 from .api import API_VERSION, COMPONENT_NAME, CORE_RERANK_PARTS, LAYER_NAME, LayerError
 from .config import LayerSettings, from_env
 from .features import FeatureSpace
+from .spaces import BoundSpace, check_all
 from .runtime import DEFAULT_REQUEST_BUDGET_MS, LayerRuntime, env_request_budget_ms
 
 __all__ = [
@@ -150,7 +151,9 @@ class LayerRegistry:
     channels: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     enrichers: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     rerankers: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
-    spaces: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
+    # Bound, not bare: a `BoundSpace` also carries what the database said
+    # about its column at startup.
+    spaces: Tuple[BoundSpace, ...] = field(init=False, default=())
     migrations: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     jobs: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     # The Rerankers by stage, each in the order it runs them: `order`,
@@ -171,6 +174,9 @@ class LayerRegistry:
         post.sort(key=lambda slot: slot[:2])
         self.rerankers_pre = tuple((b, r) for _, _, b, r in pre)
         self.rerankers_post = tuple((b, r) for _, _, b, r in post)
+        self.spaces = tuple(
+            BoundSpace.bind(bound, space)
+            for bound in self.layers for space in getattr(bound, "spaces"))
         if self.features:
             # Built here, so a weights file's problems surface at startup.
             self._feature_space = FeatureSpace.build(self)
@@ -189,6 +195,17 @@ class LayerRegistry:
         if self._feature_space is None:
             self._feature_space = FeatureSpace.build(self)
         return self._feature_space
+
+    def space_for(self, name: Optional[str]) -> Optional[BoundSpace]:
+        """The enabled layer space a request selects by its full name
+        "<layer>.<key>"; None when there is none — or when startup
+        switched it off, in which case the engine's own space answers."""
+        if not name:
+            return None
+        for space in self.spaces:
+            if space.name == name:
+                return space if space.available else None
+        return None
 
     @property
     def empty(self) -> bool:
@@ -338,6 +355,8 @@ def _check_spaces(s: Any, label: str) -> List[str]:
     cols = getattr(s, "key_columns", ("id", "media_type"))
     if not (isinstance(cols, tuple) and len(cols) == 2 and all(isinstance(c, str) for c in cols)):
         out.append(f"{label}: key_columns must be a pair of column names")
+    elif not all(_IDENT.fullmatch(c) for c in cols):  # they enter a statement unquoted
+        out.append(f"{label}: key_columns {cols!r} must be lower-case identifiers")
     weight = getattr(s, "cosine_weight", 10.0)
     if weight is not None and not _is_number(weight):
         out.append(f"{label}: cosine_weight must be None or a finite number")
@@ -740,6 +759,11 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = ()) -> LayerReg
             "layers failed to load"
             + "".join(f"\n  - {p.name or p.source}: {p.message}" for p in blocking)
         )
+    if pool is not None and registry.spaces:
+        # What the database holds for each space. A missing column switches
+        # the space off, with a warning — never the layer: an embedding is
+        # an optional input.
+        registry.spaces = await check_all(registry.spaces, pool)
     for _, problem in issues:
         logger.warning(f"layers: skipped {problem.name or problem.source}: {problem.message}")
     if registry.layers:

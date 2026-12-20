@@ -15,6 +15,7 @@ from loguru import logger
 
 from .. import metrics as _metrics
 from ..config import KNN_CANDIDATES_PER_SEED
+from ..layers import hooks as _hooks
 from ..queries import (
     generate_candidates,
     generate_director_candidates,
@@ -79,6 +80,11 @@ class _KnnChannel(CoreChannel):
         # Gated by ENABLE_KNN_FINETUNED (default true) for instant revert
         # to the two-channel form.
         knn_ft_enabled = os.getenv("ENABLE_KNN_FINETUNED", "true").lower() != "false"
+        # A space on a layer's own table has a query of its own.
+        layer_rows = await _hooks.knn(
+            svc, seeds, req, KNN_CANDIDATES_PER_SEED, 100 if knn_ft_enabled else None)
+        if layer_rows is not None:
+            return layer_rows
         return await asyncio.gather(
             *[generate_knn_candidates(
                 svc.pool, s["id"], s["media_type"],

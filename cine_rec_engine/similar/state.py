@@ -42,6 +42,10 @@ class SimilarRequest:
     session_filters: Optional[dict]
     explore_share: float
     sync_mode: str
+    # The layer's embedding space `rec_model` selected ("<layer>.<key>"),
+    # when it did. None for the engine's own space — and then nothing in
+    # the pipeline looks at it.
+    emb_space: Optional[Any] = None
 
 
 @dataclass

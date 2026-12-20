@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Awaitable, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple, Union
 
 from loguru import logger
 
@@ -41,10 +41,13 @@ def resolve_request(
     explore: Optional[float] = None,
     user_context: Optional[dict] = None,
     sync_mode: Optional[str] = None,
+    layers: Optional[Any] = None,
 ) -> SimilarRequest:
     """Normalize the input, resolve the per-request model, and validate.
 
-    Same argument contract as `pipeline.find_similar`.
+    Same argument contract as `pipeline.find_similar`; `layers` is the
+    service's layer registry, which an embedding space of a layer is
+    selected from.
     """
     # call-time import: service imports this package's shim
     from .. import service as _svc
@@ -63,6 +66,21 @@ def resolve_request(
             f"Recommendation: per-user model={model_key} column={emb_column} "
             f"cosine_w={model_spec['cosine_weight']}"
         )
+
+    # An embedding space of a layer, by its full name "<layer>.<key>". It
+    # lives in the layer registry, not in REC_MODELS (RFC §4), so only
+    # this path takes it. A weight of None leaves the cosine unscored.
+    emb_space = None
+    if model_spec is None and layers is not None:
+        emb_space = layers.space_for(rec_model)
+        if emb_space is not None:
+            model_key = emb_space.name
+            emb_column = emb_space.column
+            score_weights = dict(_svc.ACTIVE_WEIGHTS)
+            score_weights["cosine_sim"] = float(emb_space.space.cosine_weight or 0.0)
+            logger.debug(
+                f"Recommendation: layer space={model_key} column={emb_column} "
+                f"cosine_w={emb_space.space.cosine_weight}")
 
     session_filters = normalize_filters(filters)
     # Exploration budget (RFC §2) — post-cache and per-user, so it is
@@ -121,6 +139,7 @@ def resolve_request(
         session_filters=session_filters,
         explore_share=explore_share,
         sync_mode=resolved_sync_mode,
+        emb_space=emb_space,
     )
 
 

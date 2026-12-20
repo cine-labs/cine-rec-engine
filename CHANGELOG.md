@@ -81,6 +81,22 @@ versions follow [SemVer](https://semver.org/).
   place. A layer does not load when its reranker names no engine step,
   replaces from `post_cache`, or replaces what another enabled layer
   already does.
+- Embedding spaces of layers (`cine_rec_engine/layers/spaces.py`): a
+  layer declares an `EmbeddingSpace`, and a request selects it by its
+  full name — `rec_model="<layer>.<key>"`, or
+  `GET /v1/similar?model=<layer>.<key>`. It is not registered in
+  `REC_MODELS`, so `/set_model` and the user-vector row are untouched
+  (that row answers 400 for a layer's space). Selected, the KNN channel
+  recalls in the space and the cosine feature is computed in it, with
+  `cosine_weight` as that feature's weight (`None`: unscored). A column
+  on the catalog's fact tables is read by the engine's own queries,
+  exactly as a registered model's; a column on the layer's own table is
+  read by two queries of its own (`spaces.knn`,
+  `spaces.pair_similarity`), and the rows come from the catalog. At
+  startup each space is checked against the database: a missing table
+  or column, a column that is not a `vector`, or a dimension other than
+  the declared one switches the space off with a warning — the layer
+  still loads.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

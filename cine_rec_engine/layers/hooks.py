@@ -9,7 +9,9 @@ The order is the RFC's: the recall channels in stage 4, next to the
 core's four; seed Enrichers in stage 3, candidate Enrichers over the
 final pool in stage 6; the FeatureProviders in stage 7; the `pre_cache`
 Rerankers among the engine's own steps in stage 8 and the `post_cache`
-ones in stage 9, before the limit.
+ones in stage 9, before the limit. An embedding space on a layer's own
+table answers the engine's KNN channel and cosine query in stages 4 and
+6; one on the catalog goes through them unchanged.
 
 Every hook runs through the runtime (`layers.runtime.LayerRun`): under a
 budget, behind a breaker, and a failure costs only the layer.
@@ -28,6 +30,7 @@ from .. import queries as _queries
 from ..similar import rerank as _similar_rerank
 from ..similar.recall import assemble_pool, recall_pool
 from .api import Entity, MediaKey, PairInputs
+from . import spaces as _spaces
 from .registry import DEFAULT_MAX_PER_SEED, MIN_CHANNEL_ORDER, layers_of
 from .runtime import LayerValueError, json_safe
 
@@ -38,6 +41,8 @@ __all__ = [
     "compute_features",
     "enrich_candidates",
     "enrich_seeds",
+    "knn",
+    "pair_similarity",
     "feature_matrix",
     "layer_run",
     "recall",
@@ -295,6 +300,42 @@ async def compute_features(svc: Any, st: Any) -> None:
             if totals[si][ci] and not gate_passes(seed, cand, genre_sets[ci]):
                 totals[si][ci] = 0.0
     st.ext_scores = totals
+
+
+# --- an embedding space on a layer's own table ------------------------------
+
+async def knn(svc: Any, seeds: List[dict], req: Any, limit: int,
+              vote_floor: Optional[int] = None) -> Optional[List[Any]]:
+    """Stage 4, the engine's KNN channel for a space on a layer's own
+    table: one entry per seed — its rows, or the Exception its query
+    failed with — as the channel's own fan-out leaves them. None when the
+    request's space is the engine's own, and the channel runs unchanged."""
+    space = req.emb_space
+    if space is None or space.on_catalog:
+        return None
+
+    async def one(seed: dict) -> List[dict]:
+        return await _spaces.knn(svc.pool, space, seed["id"], seed["media_type"], limit,
+                                 req.allow_cross_media, vote_floor)
+
+    return await asyncio.gather(*(one(seed) for seed in seeds),
+                                return_exceptions=True)
+
+
+async def pair_similarity(svc: Any, st: Any) -> Optional[Dict[int, Dict[int, float]]]:
+    """Stage 6, the cosine of every (seed, candidate) pair for a space on
+    a layer's own table. None when the request's space is the engine's
+    own; `{}` when the query failed, as the engine's own answers then."""
+    space = st.req.emb_space
+    if space is None or space.on_catalog:
+        return None
+    seeds = [key_of(seed) for seed in st.seed_infos]
+    cands = [key_of(cand) for cand in st.candidates]
+    try:
+        return await _spaces.pair_similarity(svc.pool, space, seeds, cands)
+    except Exception as e:  # noqa: BLE001 — the cosine is off for this request, no more
+        logger.debug(f"layers: space {space.name} cosine failed: {e!r}")
+        return {}
 
 
 # --- stage 4: the recall channels ------------------------------------------

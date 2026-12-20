@@ -106,7 +106,7 @@ updates it. Where the table says *extension point*, the layers run too.
 | 1 | **resolve** | normalize seeds, media types, the 20-seed cap, validation of filters / explore / sync mode, cache key | — |
 | 2 | **cache_lookup** | on a hit, jump straight to stage 9 | — |
 | 3 | **load_seeds** | seed info, cinematic tags, TMDB sync | Enricher, `scope="seed"` |
-| 4 | **recall** | the four core channels plus every layer channel, in parallel; then the merge and dedup in a fixed order | RecallChannel |
+| 4 | **recall** | the four core channels plus every layer channel, in parallel; then the merge and dedup in a fixed order | RecallChannel; the KNN channel reads a selected EmbeddingSpace on the layer's own table |
 | 5 | **prefilter** | session filters and `optimize_candidate_selection` | — |
 | 6 | **enrich** | `enrich_candidates_batch`, semantic similarity, outside candidates | Enricher, `scope="candidate"`; EmbeddingSpace |
 | 7 | **score** | the core score (Python or Rust) plus the extension vector | FeatureProvider |
@@ -134,6 +134,7 @@ cine_rec_engine/
     registry.py            # loading: entry points, env, code, paths
     config.py              # the JSON config file
     features.py            # FeatureSpace: names, weights, labels
+    spaces.py              # Embedding spaces: binding, the startup check, a layer table's queries
     storage.py             # layer tables and migrations
     runtime.py             # budgets, error isolation, breaker, metrics
     hooks.py               # how the pipeline calls the layers: one function per extension point
@@ -352,11 +353,39 @@ The generalization of `REC_MODELS`, with one deliberate difference: a
 layer space is **not** registered in `REC_MODELS`. `REC_MODELS` keys are
 selectable through `/set_model` and `vector_space=`, and the user-vector
 path resolves those keys to columns on the catalog tables — a space that
-lives in a layer table would break it. Layer spaces have their own
-registry and their own SQL; `generate_knn_candidates` and
-`semantic_overview_similarity_batch` do not change. A space of people
-(a director embedding, for example) is not an EmbeddingSpace: it is
-internal layer data that the layer's FeatureProvider reads.
+lives in a layer table would break it. Layer spaces sit in the layer
+registry under their full name, and `find_similar` is what takes one:
+`rec_model="<layer>.<key>"` over HTTP as `GET /v1/similar?model=<layer>.<key>`.
+The user-vector row (`/v1/recommend`, `recommend_for_user`) does not
+take a layer space: it builds its vector from the catalog's own columns,
+and answers 400 when asked for one.
+
+Selected, a space does what a registered model does. The KNN channel
+recalls in it, the cosine feature is computed in it, and
+`cosine_weight` is that feature's weight — `None` leaves it unscored
+(recall runs, the feature counts 0). The request's cache key carries
+the space's name. A space that startup switched off is not selected:
+the engine's own space answers, as it does for an unknown name.
+
+Where the column lives decides who reads it:
+
+- **On the catalog** — `table` is `tmdb_media`, `tmdb_movies` or
+  `tmdb_tv` — the engine's own queries read it under its column, exactly
+  as they read a registered model's. `generate_knn_candidates` and
+  `semantic_overview_similarity_batch` do not change. The cosine query
+  unions both fact tables, so the column has to be on both.
+- **On any other table, the layer's own included**, keyed by
+  `key_columns` — the two queries in `layers/spaces.py` read it: the
+  titles nearest to a seed, and the cosine of every (seed, candidate)
+  pair. They return keys and similarities; the rows come from the
+  catalog through `hydrate_candidates`, so the layer's table needs
+  nothing but its key and its vectors. A seed is read from that table
+  too: a vector given in `seed_vectors` (the by-text seed) is not
+  consulted there.
+
+A space of people (a director embedding, for example) is not an
+EmbeddingSpace: it is internal layer data that the layer's
+FeatureProvider reads.
 
 ### Storage, migrations, jobs
 
@@ -435,8 +464,15 @@ exist. Startup checks:
 - `api_version` is supported;
 - every key in `requires` has an Enricher that provides it;
 - no two layers replace the same core component;
-- the layer's migrations have run, and every EmbeddingSpace dimension
-  matches its column.
+- the layer's migrations have run (section 7).
+
+An embedding space is checked against the database at the same moment
+and is the one thing that does **not** fail a layer: a space whose table
+or column is missing, whose column is not a `vector`, or whose dimension
+differs from the declared one is switched off with a warning. The layer
+loads, and a request that selects the space gets the engine's own.
+`person_dna` declares its `crew` space unconditionally while the column
+exists only when its build wrote it (section 15).
 
 A layer that was enabled explicitly and fails validation stops startup,
 exactly like a wrong table map in `init_db.check_schema`.
@@ -1115,6 +1151,11 @@ favor — the layer does not change, the engine does:
   cannot be, because no layer is known at import. It is read when the
   registry is built, and a mismatch with the recorded layer versions is a
   warning, not a refusal.
+- **An optional column is a switched-off space, not a failed layer.**
+  The layer declares its `crew` space unconditionally, but
+  `embedding_crew` exists only when its build ran with
+  `--embedding-column`. A missing column therefore switches the space
+  off, with a warning at startup; the layer itself loads.
 - **A Reranker may edit in place.** The layer's `lead_actor_decay`
   multiplies `row["score"]` on the rows it was handed, sorts them and
   returns the same list. The engine therefore hands every reranker
