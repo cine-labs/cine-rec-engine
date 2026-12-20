@@ -466,6 +466,19 @@ an index they degrade to a table scan but still work. Keep the
 `tmdb_movies_collection_idx` partial index from `docs/schema.sql` in
 place — the saga filter pass needs it to stay off a catalog scan.
 
+## Related projects
+
+**[cine-rec-person-dna](https://github.com/cine-labs/cine-rec-person-dna)** —
+a separate Python package that builds quality, taste and character
+profiles for every director, actor and crew member from the same
+catalog: a Bayesian rating with lift and consistency, genre and theme
+taste, tone, style axes, a collaboration graph, and each director's
+"kindred" directors. It reads the catalog tables without changing them
+and writes only to its own `ext_person_dna` schema; the one optional
+extra is an `embedding_crew` column on the catalog, which can serve as
+an embedding space for `find_similar` —
+*similar by the people who made it*. No change to the engine is needed.
+
 ## Roadmap
 
 See [ROADMAP.md](ROADMAP.md) — history-based personalization shipped in 0.3–0.4; on-demand user vectors + the HTTP API/Docker service shipped in 0.10; next: controlled personalized item-to-item.
