@@ -46,6 +46,9 @@ from .scoring import (
 )
 from .tmdb_recs import ensure_seeds_synced, start_background_sync
 from .similar.personalize import personalize, start_user_prefetch
+from .similar.cache_io import cache_lookup, cache_store
+from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
+from .similar.state import SimilarState
 from .similar.resolve import build_cache_key, resolve_request
 
 
@@ -208,37 +211,12 @@ async def find_similar(
     cache = await _get_cache()
     if cache:
         try:
-            cached = await cache.get(cache_key)
-            _metrics.observe_cache("hit" if cached else "miss")
-            if cached:
-                logger.debug(f"Recommendation cache HIT: {len(tmdb_ids)} seeds")
-                # Cached format: {"movie_ratio": float, "results": list,
-                #                 "seed_ids": list, "raw_per_seed": dict}
-                if isinstance(cached, dict):
-                    movie_ratio = cached["movie_ratio"]
-                    result = cached["results"]
-
-                    # Re-weight if seed_weights provided and raw data available
-                    if (
-                        seed_weights is not None
-                        and "raw_per_seed" in cached
-                        and "seed_ids" in cached
-                    ):
-                        result = _reweight_from_raw(
-                            cached["seed_ids"],
-                            cached["raw_per_seed"],
-                            cached["results"],
-                            seed_weights,
-                        )
-                else:
-                    # Legacy cache format (list only) — backward compat
-                    movie_count = sum(1 for r in cached if r["media_type"] == "movie")
-                    movie_ratio = movie_count / len(cached) if cached else 1.0
-                    result = cached
+            hit = await cache_lookup(cache, cache_key, req)
+            if hit is not None:
                 # The stored payload stays user-agnostic: the per-user
                 # pass runs on the copy this call got.
                 return await personalize(
-                    svc, req, prefetch, result, movie_ratio)
+                    svc, req, prefetch, hit.results, hit.movie_ratio)
         except Exception as e:
             logger.debug(f"Recommendation cache error: {e}")
 
@@ -655,23 +633,10 @@ async def find_similar(
         f"randomness={randomness})"
     )
 
-    # --- Store in Redis cache ---
-    if cache:
-        try:
-            await cache.set(
-                cache_key,
-                {
-                    "movie_ratio": movie_ratio,
-                    "results": results,
-                    "seed_ids": [s["id"] for s in seed_infos],
-                    "raw_per_seed": raw_per_seed,
-                },
-                ttl=svc.CACHE_TTL,
-            )
-            _metrics.observe_cache("store")
-            logger.debug(f"Recommendation cache STORE: {tmdb_ids}")
-        except Exception as e:
-            logger.debug(f"Recommendation cache store error: {e}")
+    # --- Store in cache ---
+    st = SimilarState(req=req, seed_infos=seed_infos, movie_ratio=movie_ratio,
+                      results=results, raw_per_seed=raw_per_seed)
+    await cache_store(svc, cache, cache_key, st)
 
     # 9. Per-user pass, then the limit with the media-type balance, then
     # the noise — on the final list, never before the media cut.
@@ -886,56 +851,6 @@ def _build_seed_weights(
             w = float(seed_weights[seed["id"]])
         weights.append(1.0 / w)  # Invert: higher weight = lower influence
     return weights
-
-
-def _as_int_key(value) -> Optional[int]:
-    """int form of a cache-payload key, or None when it is not one.
-
-    Both cache backends are JSON, so the int keys written at store time
-    come back as strings ("155") on a hit.
-    """
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _reweight_from_raw(
-    seed_ids: list[int],
-    raw_per_seed: dict,
-    cached_results: list[dict],
-    seed_weights: Dict[int, float],
-) -> list[dict]:
-    """Re-compute weighted average from cached raw per-seed scores.
-
-    Used when a cached result is hit but the caller provides different seed_weights.
-    The payload arrives JSON-restored, so both key levels of raw_per_seed
-    may be strings — they are normalized back to ints here.
-    """
-    weights = [1.0 / float(seed_weights.get(sid, 1.0)) for sid in seed_ids]
-    total_weight = sum(weights)
-    if total_weight <= 0:
-        return cached_results
-
-    result_map = {r["tmdb_id"]: r for r in cached_results}
-    result = []
-    for cid, seed_map in raw_per_seed.items():
-        if not seed_map:
-            continue
-        cid_key = _as_int_key(cid)
-        scores = {sid_key: score for sid, score in seed_map.items()
-                  if (sid_key := _as_int_key(sid)) is not None}
-        weighted = sum(
-            scores[sid] * w for sid, w in zip(seed_ids, weights) if sid in scores
-        )
-        if weighted <= 0:
-            continue
-        avg = weighted / total_weight
-        orig = result_map.get(cid_key)
-        if orig:
-            result.append({**orig, "score": avg})
-    result.sort(key=lambda x: x["score"], reverse=True)
-    return result
 
 
 async def _get_cache():

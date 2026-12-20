@@ -1,8 +1,8 @@
 """What one find_similar call is given, and what it builds up.
 
-`SimilarRequest` is the resolved input: validated, normalized, with its
-cache key. No stage reads the raw arguments again. `SimilarState` is the
-mutable working set the stages hand to each other.
+`SimilarRequest` is the resolved input: validated and normalized. No
+stage reads the raw arguments again. `SimilarState` is the mutable
+working set the stages hand to each other.
 """
 
 from __future__ import annotations
@@ -40,7 +40,6 @@ class SimilarRequest:
     session_filters: Optional[dict]
     explore_share: float
     sync_mode: str
-    cache_key: str
 
 
 @dataclass

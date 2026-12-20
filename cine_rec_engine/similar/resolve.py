@@ -121,7 +121,6 @@ def resolve_request(
         session_filters=session_filters,
         explore_share=explore_share,
         sync_mode=resolved_sync_mode,
-        cache_key="",
     )
 
 
