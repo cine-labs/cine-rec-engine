@@ -111,6 +111,14 @@ versions follow [SemVer](https://semver.org/).
   `CINE_REC_LAYERS_AUTO_MIGRATE=1`. `cine-rec layers migrate [name]`
   takes one layer; `cine-rec layers drop <name> --yes` removes a layer's
   declared tables and its record, and nothing without `--yes`.
+- Build jobs (`cine_rec_engine/layers/jobs.py`): a layer's `jobs()` —
+  `Job(name, run, depends_on)` — are run by `cine-rec layers build [name]
+  [--full] [--job NAME]` in dependency order, and every run is recorded
+  in `cine_rec_layer_jobs`. `run(pool, since, config)` gets the real
+  pool, the layer's config, and `since`: the start of the job's own last
+  successful run, so the next run sees what changed in between — `None`
+  on a first run and with `--full`. A job that fails ends that layer's
+  build there; two builds of one layer do not overlap.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

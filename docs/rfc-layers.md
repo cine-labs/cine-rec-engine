@@ -135,6 +135,8 @@ cine_rec_engine/
     config.py              # the JSON config file
     features.py            # FeatureSpace: names, weights, labels
     spaces.py              # Embedding spaces: binding, the startup check, a layer table's queries
+    storage.py             # layer tables and migrations; what startup asks of them
+    jobs.py                # build jobs: their order, the watermark, the record of every run
     storage.py             # layer tables and migrations
     runtime.py             # budgets, error isolation, breaker, metrics
     hooks.py               # how the pipeline calls the layers: one function per extension point
@@ -662,13 +664,26 @@ of `AGENTS.md` stay; a layer's tables are a fourth:
 
 **Build jobs.**
 
-- `Layer.jobs()` returns the jobs; `cine-rec layers build` runs them in
-  dependency order.
+- `Layer.jobs()` returns the jobs; `cine-rec layers build [name]
+  [--full] [--job NAME]` runs them in dependency order — each as soon as
+  what it depends on has run, and in the layer's declared order wherever
+  that leaves a choice.
+- `run(pool, since, config)` gets the real pool (a job is the one place
+  a layer writes, and its tables are reachable there by placeholder),
+  the layer's `config` from the config file, and `since`: the watermark
+  of what the job has already seen. It is the **start** of the job's own
+  last successful run — a start, not an end, so rows that changed while
+  it ran are seen again. `None` on a first run and with `--full`. What a
+  job depends on does not move it: those run first in the same build,
+  and its own last start already covers everything it has not seen.
+- Every run is recorded in `cine_rec_layer_jobs` — layer, job, started,
+  finished, `ok`, and what the job reported (or raised). A job that
+  fails ends the build there: what depends on it would be built on
+  nothing. Two builds of one layer do not overlap.
 - Scheduling stays outside the engine (cron, a systemd timer, or right
   after `ingest refresh`), exactly like the ingest works today.
-- Incremental updates follow `updated_at`, which the catalog fact tables
-  already carry. The engine records each job's last successful run in
-  `cine_rec_layer_jobs`.
+  Incremental updates follow `updated_at`, which the catalog fact tables
+  already carry.
 - At the end of a successful job the layer updates the value that
   `cache_token()` returns, so stale results leave the cache on their own.
 

@@ -3,7 +3,8 @@
     cine-rec init    [--dsn ...] [--catalog-only]   apply the schema (idempotent)
     cine-rec check   [--dsn ...]                    verify DSN, schema, table map
     cine-rec serve   [--host H] [--port P]          run the HTTP API (uvicorn)
-    cine-rec layers migrate                         apply the layers' pending migrations
+    cine-rec layers migrate [name]                  apply the layers' pending migrations
+    cine-rec layers build [name] [--full]           run the layers' jobs in dependency order
     cine-rec layers drop <name> --yes               drop a layer's tables and their record
 
 Every subcommand takes --dsn, defaulting to DATABASE_URL then
@@ -124,6 +125,52 @@ async def cmd_layers_migrate(args: argparse.Namespace) -> int:
         await pool.close()
 
 
+async def cmd_layers_build(args: argparse.Namespace) -> int:
+    """Run the enabled layers' jobs in dependency order and record each
+    run. One layer when it is named; with `--job`, only the jobs named —
+    what they depend on counts as it stands. A job that fails ends that
+    layer's build, and the exit code says so."""
+    from .layers import LayerError, jobs, registry
+
+    pool = await _pool(args)
+    try:
+        try:
+            loaded = await registry.build_registry(pool)
+        except LayerError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        if not loaded.layers:
+            print("no layer is enabled (CINE_REC_LAYERS is empty)")
+            return 0
+        chosen = [bound for bound in loaded.layers
+                  if args.name is None or bound.name == args.name]
+        if not chosen:
+            print(f"no enabled layer is named {args.name!r}", file=sys.stderr)
+            return 1
+        failed = False
+        for bound in chosen:
+            try:
+                runs = await jobs.run(pool, bound, full=args.full, only=args.job)
+            except Exception as e:  # noqa: BLE001 — said, and the exit code carries it
+                print(f"{bound.name}: ERROR — {e}", file=sys.stderr)
+                failed = True
+                continue
+            if not runs:
+                what = f"no job is named {', '.join(args.job)}" if args.job else "no job to run"
+                print(f"{bound.name}: {what}", file=sys.stderr if args.job else sys.stdout)
+                failed = failed or bool(args.job)
+                continue
+            for one in runs:
+                how = f"since {one.since.isoformat()}" if one.since else "full"
+                print(f"{bound.name}.{one.name}: {'ok' if one.ok else 'FAILED'}"
+                      f" in {one.seconds:.1f}s ({how})"
+                      + (f" — {one.detail}" if not one.ok else ""))
+            failed = failed or not runs[-1].ok
+        return 1 if failed else 0
+    finally:
+        await pool.close()
+
+
 async def cmd_layers_drop(args: argparse.Namespace) -> int:
     """Drop the named layer's declared tables and its record in the
     tracker. The layer need not be enabled; when it is not installed
@@ -202,6 +249,15 @@ def build_parser() -> argparse.ArgumentParser:
     pm.add_argument("name", nargs="?", default=None,
                     help="only this layer's (default: every enabled layer's)")
     pm.set_defaults(fn=cmd_layers_migrate)
+    pb = pl_sub.add_parser("build", parents=[common],
+                           help="run the layers' jobs in dependency order")
+    pb.add_argument("name", nargs="?", default=None,
+                    help="only this layer's (default: every enabled layer's)")
+    pb.add_argument("--full", action="store_true",
+                    help="ignore what ran before: every job from the start")
+    pb.add_argument("--job", action="append", metavar="NAME",
+                    help="only this job; repeat it for several")
+    pb.set_defaults(fn=cmd_layers_build)
     pd = pl_sub.add_parser("drop", parents=[common],
                            help="drop a layer's tables and its migration record")
     pd.add_argument("name", help="the layer")
