@@ -526,10 +526,11 @@ of `AGENTS.md` stay; a layer's tables are a fourth:
 - A layer reads the catalog and its own tables. A layer that needs user
   data declares `reads_user_data=True`.
 - A layer writes only its own tables, and only from a build job.
-- On the request path `ctx.fetch` runs the layer's queries inside
-  `SET TRANSACTION READ ONLY` with a `statement_timeout` set from the
-  layer's budget — a layer cannot write during a request, not even by
-  mistake.
+- On the request path `ctx.fetch` — and `ctx.pool`, the read-only
+  facade a layer is handed — runs each statement in its own READ ONLY
+  transaction with a `statement_timeout` set from the hook's budget, and
+  returns rows as dicts: a layer cannot write during a request, not even
+  by mistake.
 
 **Table names.**
 
@@ -641,7 +642,14 @@ against `benchmarks/`):
   time, where it can be enforced.
 - A layer that fails five times in a row, or more than 20% of at least
   20 calls within five minutes, is switched off for five minutes (a
-  circuit breaker per layer and hook).
+  circuit breaker per layer and hook). After the five minutes one call
+  is a trial: a failed trial reopens the breaker, a successful one
+  closes it. A skipped hook is neither a success nor a failure.
+- The request's clock starts at its first layer hook, so a cache hit and
+  a request that needs no layer work pay nothing.
+- A hook that was skipped — open breaker, nothing left of the budget —
+  marks the answer degraded like a failure does: the result lacks a
+  layer, so it is not kept for an hour.
 
 Per-layer `timeout_ms` in the config file and
 `CINE_REC_LAYERS_BUDGET_MS` override the defaults — that is where "no
@@ -653,6 +661,9 @@ hard ceiling" holds: a heavy layer gets a bigger budget.
   or without layers, so the cost of the decomposition itself is visible.
 - `benchmarks/bench_e2e.py` takes `--layers` and reports the stage
   timings.
+- `/metrics` reports, per layer and hook, `cine_rec_layer_calls_total`
+  with `outcome="ok|error|timeout|overrun|shape|budget|open"` and
+  `cine_rec_layer_ms_sum`.
 
 ## 10. Tests, template, versioning, security
 

@@ -21,6 +21,13 @@ versions follow [SemVer](https://semver.org/).
   `CINE_REC_LAYERS_STRICT=0` warns and skips it instead. So far a layer
   loads and its `setup` runs — the pipeline does not call its components
   yet; they join one kind at a time in the steps that follow.
+- Layer hooks run under budgets, with a circuit breaker per layer and
+  hook (`cine_rec_engine/layers/runtime.py`). `/metrics` counts every
+  hook's outcome per layer (`cine_rec_layer_calls_total`,
+  `cine_rec_layer_ms_sum`); `CINE_REC_LAYERS_BUDGET_MS` sets what the
+  layers may take together per request (default 40). On the request path
+  a layer's database access is read-only: `ctx.pool` and `ctx.fetch` run
+  each statement in a READ ONLY transaction with a statement timeout.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

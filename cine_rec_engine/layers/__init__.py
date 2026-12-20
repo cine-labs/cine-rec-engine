@@ -30,6 +30,7 @@ from .registry import (
     register,
     reset_registered,
 )
+from .runtime import LayerRuntime, LayerValueError, json_safe
 
 __all__ = [
     "API_VERSION",
@@ -46,11 +47,14 @@ __all__ = [
     "LayerError",
     "LayerProblem",
     "LayerRegistry",
+    "LayerRuntime",
+    "LayerValueError",
     "Migration",
     "RecallChannel",
     "Recalled",
     "Reranker",
     "build_registry",
+    "json_safe",
     "register",
     "reset_registered",
 ]

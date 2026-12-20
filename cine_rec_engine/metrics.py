@@ -1,6 +1,7 @@
 """In-process serving metrics (RFC M3 §5): recall-channel coverage,
-request latency histogram, cache hit rate, and the per-stage timings of
-the find_similar pipeline.
+request latency histogram, cache hit rate, the per-stage timings of the
+find_similar pipeline, and how the layer hooks fare (errors, timeouts,
+skips).
 
 Plain counters on the serving event loop — no locks, no allocation
 beyond the dicts, no I/O; a scrape reads a consistent-enough snapshot.
@@ -22,6 +23,7 @@ _requests: Dict[str, dict] = {}      # path -> {count, total_ms, buckets[]}
 _cache = {"hit": 0, "miss": 0, "store": 0}
 _channels: Dict[str, list] = {}      # name -> [with_candidates, total]
 _stages: Dict[str, dict] = {}        # name -> {count, total_ms, buckets[]}
+_layers: Dict[tuple, dict] = {}     # (layer, hook) -> {count, total_ms, outcomes{}}
 
 _started = time.time()
 
@@ -75,6 +77,26 @@ def observe_stage(name: str, elapsed_ms: float) -> None:
             break
 
 
+#: How one layer hook call ended. `ok` is the only good one; `budget` and
+#: `open` mean the hook was skipped before it ran.
+LAYER_OUTCOMES = ("ok", "error", "timeout", "overrun", "shape", "budget", "open")
+
+
+def observe_layer(layer: str, hook: str, outcome: str, elapsed_ms: float = 0.0) -> None:
+    """One layer hook call, or one skip. hook is 'channel:<name>',
+    'enricher:<name>', 'reranker:<name>' or 'features'."""
+    if outcome not in LAYER_OUTCOMES:
+        return
+    s = _layers.get((layer, hook))
+    if s is None:
+        s = _layers[(layer, hook)] = {
+            "count": 0, "total_ms": 0.0, "outcomes": {o: 0 for o in LAYER_OUTCOMES},
+        }
+    s["count"] += 1
+    s["total_ms"] += elapsed_ms
+    s["outcomes"][outcome] += 1
+
+
 def snapshot() -> dict:
     def path_stats(s):
         n = s["count"] or 1
@@ -99,6 +121,17 @@ def snapshot() -> dict:
             for n, (w, t) in _channels.items()
         },
         "stages": {n: path_stats(s) for n, s in _stages.items()},
+        "layers": {
+            layer: {
+                hook: {
+                    "calls": s["count"],
+                    "mean_ms": round(s["total_ms"] / s["count"], 3),
+                    **s["outcomes"],
+                }
+                for (name, hook), s in _layers.items() if name == layer
+            }
+            for layer in sorted({name for name, _ in _layers})
+        },
     }
 
 
@@ -135,6 +168,14 @@ def render_prometheus() -> str:
         lines.append(f'cine_rec_channel_requests_total{{channel="{name}"}} {ch["total"]}')
         lines.append(f'cine_rec_channel_coverage{{channel="{name}"}} '
                      f'{cov if cov is not None else "NaN"}')
+    for layer, hooks in snap["layers"].items():
+        for hook, s in hooks.items():
+            labels = f'layer="{layer}",hook="{hook}"'
+            for outcome in LAYER_OUTCOMES:
+                lines.append(f'cine_rec_layer_calls_total{{{labels},outcome="{outcome}"}} '
+                             f'{s[outcome]}')
+            lines.append(f'cine_rec_layer_ms_sum{{{labels}}} '
+                         f'{round(s["mean_ms"] * s["calls"], 3)}')
     return "\n".join(lines) + "\n"
 
 
@@ -144,3 +185,4 @@ def reset() -> None:
     _cache.update(hit=0, miss=0, store=0)
     _channels.clear()
     _stages.clear()
+    _layers.clear()

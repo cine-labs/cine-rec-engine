@@ -106,3 +106,36 @@ def test_middleware_labels_by_route_template_not_raw_path():
     assert "/metrics" in paths
     assert "unmatched" in paths
     assert not any(p.startswith("/definitely-not-a-route") for p in paths)
+
+
+def test_layer_hooks_are_counted_per_layer_and_hook_by_outcome():
+    assert metrics.snapshot()["layers"] == {}
+    metrics.observe_layer("person_dna", "enricher:title_dna", "ok", 2.0)
+    metrics.observe_layer("person_dna", "enricher:title_dna", "timeout", 20.0)
+    metrics.observe_layer("person_dna", "enricher:title_dna", "open")  # a skip has no time
+    metrics.observe_layer("person_dna", "enricher:title_dna", "ok", 4.0)
+    metrics.observe_layer("person_dna", "enricher:title_dna", "nonsense")  # not an outcome
+    metrics.observe_layer("person_dna", "channel:kindred_directors", "ok", 5.0)
+    layers = metrics.snapshot()["layers"]
+    assert layers["person_dna"]["enricher:title_dna"] == {
+        "calls": 4, "mean_ms": 6.5, "ok": 2, "error": 0, "timeout": 1, "overrun": 0,
+        "shape": 0, "budget": 0, "open": 1,
+    }
+    assert layers["person_dna"]["channel:kindred_directors"]["calls"] == 1
+
+
+def test_layer_metrics_are_served_as_prometheus_text():
+    from fastapi.testclient import TestClient
+
+    from cine_rec_engine.serve import create_app
+
+    metrics.observe_layer("person_dna", "features", "shape", 3.0)
+    app = create_app(service=object())  # /metrics never touches the engine
+    with TestClient(app) as client:
+        r = client.get("/metrics")
+    assert r.status_code == 200
+    assert ('cine_rec_layer_calls_total{layer="person_dna",hook="features",outcome="shape"} 1'
+            in r.text)
+    assert ('cine_rec_layer_calls_total{layer="person_dna",hook="features",outcome="ok"} 0'
+            in r.text)
+    assert 'cine_rec_layer_ms_sum{layer="person_dna",hook="features"} 3.0' in r.text

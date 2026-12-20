@@ -54,6 +54,7 @@ from loguru import logger
 
 from .api import API_VERSION, COMPONENT_NAME, LAYER_NAME, LayerError
 from .config import LayerSettings, from_env
+from .runtime import DEFAULT_REQUEST_BUDGET_MS, LayerRuntime, env_request_budget_ms
 
 __all__ = [
     "ENTRY_POINT_GROUP",
@@ -132,8 +133,12 @@ class LayerRegistry:
 
     layers: Tuple[BoundLayer, ...] = ()
     problems: Tuple[LayerProblem, ...] = ()
+    # Everything the layers may take together, per request (ms).
+    request_budget_ms: float = DEFAULT_REQUEST_BUDGET_MS
 
     EMPTY: ClassVar["LayerRegistry"]
+
+    runtime: LayerRuntime = field(init=False)
 
     features: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     channels: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
@@ -144,6 +149,7 @@ class LayerRegistry:
     jobs: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
 
     def __post_init__(self) -> None:
+        self.runtime = LayerRuntime(self.request_budget_ms)
         for kind in _KINDS:
             setattr(self, kind, tuple((b, c) for b in self.layers for c in getattr(b, kind)))
 
@@ -588,8 +594,9 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = ()) -> LayerReg
     requested = [n for n in names if n != "*"]
     if wildcard:
         logger.warning(f"{ENV_LAYERS}=* loads every installed layer — for development only")
-    # A wrong config file is always fatal, whatever the strictness.
+    # A wrong config file or budget is always fatal, whatever the strictness.
     settings = from_env()
+    request_budget_ms = env_request_budget_ms()
 
     code = _unique(tuple(code_layers) + tuple(_REGISTERED))
     code_names = [getattr(layer, "name", None) for layer in code]
@@ -675,6 +682,7 @@ async def build_registry(pool: Any, code_layers: Sequence[Any] = ()) -> LayerReg
             for item in loaded
         ),
         problems=tuple(problem for _, problem in issues),
+        request_budget_ms=request_budget_ms,
     )
     blocking = [problem for explicit, problem in issues if explicit]
     if strict and blocking:
