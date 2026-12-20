@@ -30,6 +30,8 @@ from .similar.personalize import personalize, start_user_prefetch
 from .similar.cache_io import cache_lookup, cache_store
 from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
 from .similar.enrich import enrich_pool, prefilter
+from .similar.score import score_candidates
+from .similar.shaping import build_seed_weights as _build_seed_weights  # noqa: F401
 from .similar.recall import assemble_pool, recall_pool
 from .similar.seeds import attach_seed_cinematic, load_seed_infos
 from .similar.state import SimilarState
@@ -167,7 +169,6 @@ async def find_similar(
     """
     # rebindable service attributes (the Rust scoring ext swaps
     # them post-install) — resolve through the module at CALL time
-    from . import service as _svc
 
     await svc._ensure_initialized()
 
@@ -183,7 +184,6 @@ async def find_similar(
     cache_key = build_cache_key(svc, req)
     # stages read `req`; what is still inline below keeps the local names
     tmdb_ids = req.tmdb_ids
-    score_weights = req.score_weights
     resolved_sync_mode = req.sync_mode
     prefetch = start_user_prefetch(svc, req)
 
@@ -228,82 +228,16 @@ async def find_similar(
     if not st.candidates:
         logger.debug(f"Recommendation: no candidates for {tmdb_ids}")
         return []
-    candidates = st.candidates
 
     if not await prefilter(svc, st):
         return []
 
     await enrich_pool(svc, st)
-    candidates = st.candidates
     enriched = st.enriched
-    seed_sim_by_seed = st.seed_sim_by_seed
 
-    # 6. Score each candidate vs ALL seeds, weighted average
-    weights = _build_seed_weights(seed_infos, seed_weights)
-    total_weight = sum(weights)
-
-    raw_per_seed: dict[int, dict[int, float]] = {}
-    results = []
-    # Per-entity profiles built ONCE (not once per pair) + the request's
-    # weights as a list — the pair loop below is pure set ops + math.
-    seed_profiles = [_svc._entity_profile(seed, None) for seed in seed_infos]
-    w_list = list(score_weights.values()) if score_weights else _svc.HEURISTIC_ACTIVE_LIST
-    for cand in candidates:
-        cid = cand["id"]
-        cand_data = enriched.get(cid, {})
-        cand_genres = cand.get("genres", [])
-        cp = _svc._entity_profile(cand, cand_data, genres_override=cand_genres)
-        cand_genres_set = set(cand_genres) if cand_genres else None
-
-        seed_score_map: dict[int, float] = {}
-        weighted_scores: list[float] = []
-        for (seed, w), sp in zip(zip(seed_infos, weights), seed_profiles):
-            overview_sim = seed_sim_by_seed.get(seed["id"], {}).get(cid, 0.0)
-            # `score`, not `s`: `s` is a seed dict in the channel loop
-            # above — one name, one type keeps checkers honest.
-            score = _svc._score_pair_fast(
-                sp, cp, cand, cand_data, cand_genres_set,
-                overview_sim, w_list,
-            )
-            if score > 0:
-                seed_score_map[seed["id"]] = score
-                weighted_scores.append(score * w)
-
-        if not weighted_scores:
-            continue
-
-        # Display rule: a candidate with no renderable title would surface
-        # as an empty, unclickable row in any UI. The title backfill covers
-        # known rows; this skips anything the sync writes title-less in
-        # the future.
-        if not ((cand.get("title_en") or "").strip() or (cand.get("title") or "").strip()):
-            continue
-
-        raw_per_seed[cid] = seed_score_map
-        avg_score = sum(weighted_scores) / total_weight if total_weight > 0 else 0
-
-        results.append(
-            {
-                "tmdb_id": cid,
-                "score": avg_score,
-                "title": cand.get("title", ""),
-                "title_en": cand.get("title_en"),
-                "media_type": cand.get("media_type", "movie"),
-                "rating": cand.get("vote_average") or 0,
-                "genres": cand_genres,
-                "poster_path": cand.get("poster_path"),
-                # Story identity for same-collection/sequel dedup and
-                # the collapse-to-series-start step (the candidate SQL
-                # carries both; they were missing here until now, which
-                # silently disabled the collection branch of
-                # _story_key — sequels of one saga sat in separate slots).
-                "collection_id": cand.get("collection_id"),
-                "release_year": cand.get("release_year"),
-                # For intra-list diversity metrics (evaluation-side);
-                # person_ids of this title's Director/Creator rows.
-                "director_ids": enriched.get(cid, {}).get("director_ids", []),
-            }
-        )
+    score_candidates(st)
+    results = st.results
+    raw_per_seed = st.raw_per_seed
 
     # 7. Sort by score descending (deterministic base order), then keep
     # one representative per story (remake/re-series of the same title
@@ -580,24 +514,6 @@ def _caller_seed_fingerprint(
     payload = json.dumps([seed_info_override, seed_vectors], sort_keys=True,
                          default=str, separators=(",", ":"))
     return hashlib.blake2b(payload.encode("utf-8"), digest_size=8).hexdigest()
-
-
-def _build_seed_weights(
-    seed_infos: list[dict],
-    seed_weights: Optional[Dict[int, float]],
-) -> list[float]:
-    """Build influence weights (1/w) aligned with seed_infos.
-
-    Uses the formula: Final_Score(c) = Σ(Score(c, sᵢ) · 1/wᵢ) / Σ(1/wᵢ)
-    Weight 1 = full influence, weight 2 = half influence, weight N = 1/N influence.
-    """
-    weights = []
-    for seed in seed_infos:
-        w = 1.0
-        if seed_weights is not None and seed["id"] in seed_weights:
-            w = float(seed_weights[seed["id"]])
-        weights.append(1.0 / w)  # Invert: higher weight = lower influence
-    return weights
 
 
 async def _get_cache():
