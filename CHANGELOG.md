@@ -210,6 +210,10 @@ versions follow [SemVer](https://semver.org/).
   read only their own jobs.
 
 ### Fixed
+- `docker compose run --rm demo` stopped at the seed: `demo/seed.py`
+  needs the pgvector codec to write the demo's embeddings, and the
+  container did not install it. The demo seeds its 830 titles and runs to
+  the end again.
 - The layers' request budget was charged for the engine's own time. The
   clock ran from a request's first layer hook, and the core spends 50 ms
   and more between the seeds' Enrichers and the candidates' — so after a

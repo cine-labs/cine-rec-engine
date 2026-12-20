@@ -24,9 +24,10 @@ services:
       CINE_REC_EMBEDDING: minilm
     volumes:
       - ../:/engine:ro
-    # engine runs straight from the mounted source (read-only) via PYTHONPATH
+    # engine runs straight from the mounted source (read-only) via PYTHONPATH;
+    # the seed writes the demo's embeddings, which needs the pgvector codec
     command: >
-      bash -c "pip -q install asyncpg loguru aiohttp &&
+      bash -c "pip -q install asyncpg loguru aiohttp pgvector &&
                PYTHONPATH=/engine python /engine/demo/seed.py &&
                PYTHONPATH=/engine python /engine/demo/demo.py &&
                PYTHONPATH=/engine python /engine/demo/demo.py 1396"
