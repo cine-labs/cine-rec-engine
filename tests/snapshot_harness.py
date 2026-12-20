@@ -678,8 +678,23 @@ class _FakeConn:
         return next(iter(rows[0].values())) if rows else None
 
     async def execute(self, sql: str, *args) -> str:
+        if sql.lstrip().upper().startswith("SET LOCAL"):
+            return "SET"  # a layer's read-only settings: nothing to answer
         self._catalog.run(sql, args)
         return "OK"
+
+    def transaction(self, readonly: bool = False):
+        """No-op for the fake catalog; a layer's `ctx.pool` opens one per
+        statement."""
+        return _NoTransaction()
+
+
+class _NoTransaction:
+    async def __aenter__(self) -> None:
+        return None
+
+    async def __aexit__(self, *exc) -> bool:
+        return False
 
 
 class _Acquire:

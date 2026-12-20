@@ -41,6 +41,7 @@ from typing import (
     Callable,
     ClassVar,
     Dict,
+    FrozenSet,
     List,
     Mapping,
     NamedTuple,
@@ -142,6 +143,7 @@ class LayerRegistry:
     EMPTY: ClassVar["LayerRegistry"]
 
     runtime: LayerRuntime = field(init=False)
+    provider_inputs: FrozenSet[Tuple[str, str]] = field(init=False, default=frozenset())
     _feature_space: Optional[FeatureSpace] = field(init=False, default=None)
 
     features: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
@@ -159,6 +161,12 @@ class LayerRegistry:
         if self.features:
             # Built here, so a weights file's problems surface at startup.
             self._feature_space = FeatureSpace.build(self)
+        # What the FeatureProviders read from ext, as (layer, key): scoring
+        # input, which stays off the result rows and out of the cache.
+        self.provider_inputs = frozenset(
+            (bound.name, str(name).partition(".")[2])
+            for bound, provider in self.features for name in getattr(provider, "requires", ())
+        )
 
     @property
     def feature_space(self) -> FeatureSpace:

@@ -8,41 +8,19 @@ from __future__ import annotations
 
 import pytest
 
-import snapshot_harness as h
-from test_find_similar_snapshot import _patch_everywhere
+import pipeline_harness
 from cine_rec_engine import cache as cache_mod
 from cine_rec_engine import find_similar as fs
-from cine_rec_engine import metrics, queries
+from cine_rec_engine import metrics
 from cine_rec_engine.config import SYNC_MODE
-from cine_rec_engine.service import RecommendationService
 
 COMPUTE = ["resolve", "cache_lookup", "load_seeds", "recall", "prefilter", "enrich",
            "score", "rerank", "cache_store", "personalize"]
 HIT = ["resolve", "cache_lookup", "personalize"]
 
-
-class _Svc(RecommendationService):
-    def __init__(self, pool) -> None:
-        self.pool = pool
-
-
-class _NoCache:
-    def __init__(self) -> None:
-        self.writes: list = []
-
-    async def get(self, key):
-        return None
-
-    async def set(self, key, value, ttl=None):
-        self.writes.append(key)
-
-
-class _BrokenCache:
-    async def get(self, key):
-        raise ConnectionError("cache down")
-
-    async def set(self, *args, **kwargs):
-        raise ConnectionError("cache down")
+_Svc = pipeline_harness.Svc
+_NoCache = pipeline_harness.NoCache
+_BrokenCache = pipeline_harness.BrokenCache
 
 
 def _ran() -> list:
@@ -54,31 +32,7 @@ def _ran() -> list:
 async def run(monkeypatch):
     """find_similar over the fake catalog, with the optional I/O doubled.
     The caller picks the cache."""
-    async def semantic(*_args, **_kwargs):
-        return {}
-
-    async def synced(*_args, **_kwargs):
-        return None
-
-    async def register_vector(_conn):
-        return None
-
-    _patch_everywhere(monkeypatch, "semantic_overview_similarity_batch", semantic)
-    _patch_everywhere(monkeypatch, "ensure_seeds_synced", synced)
-    monkeypatch.setattr("pgvector.asyncpg.register_vector", register_vector)
-    monkeypatch.setattr(cache_mod, "_client", None)
-    monkeypatch.setattr(cache_mod, "_redis_cache", None)
-    monkeypatch.setattr(cache_mod, "_client_checked", True)
-    queries._KNN_DISABLED.clear()
-    queries._CINEMATIC_KEYED.clear()
-    metrics.reset()
-
-    def call(cache, tmdb_id=27205, **kwargs):
-        call.catalog = h.FakeCatalog()
-        monkeypatch.setattr(cache_mod, "_fallback", cache)
-        return fs.find_similar(_Svc(h.FakePool(call.catalog)), tmdb_id, limit=20, **kwargs)
-
-    return call
+    return pipeline_harness.caller(monkeypatch)
 
 
 async def test_a_compute_runs_every_stage_once_in_order(run):

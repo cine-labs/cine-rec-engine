@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from typing import List
 
+from ..layers.hooks import row_facts
 from .shaping import build_seed_weights
 from .state import SimilarState
 
@@ -36,6 +37,10 @@ def score_candidates(st: SimilarState) -> None:
     # not the order of the float operations.
     ext_weights = st.layers.feature_space.ext_weights if st.ext_matrix is not None else ()
     ext = st.ext_matrix if ext_weights else None
+    # What a layer wrote for a candidate reaches its row — except the keys
+    # a FeatureProvider reads: those are scoring input, and a vector per
+    # row has no business in a result list or in the cache.
+    scoring_inputs = st.layers.provider_inputs
 
     enriched = st.enriched
     seed_sim_by_seed = st.seed_sim_by_seed
@@ -80,8 +85,7 @@ def score_candidates(st: SimilarState) -> None:
         raw_per_seed[cid] = seed_score_map
         avg_score = sum(weighted_scores) / total_weight if total_weight > 0 else 0
 
-        results.append(
-            {
+        row = {
                 "tmdb_id": cid,
                 "score": avg_score,
                 "title": cand.get("title", ""),
@@ -100,8 +104,11 @@ def score_candidates(st: SimilarState) -> None:
                 # For intra-list diversity metrics (evaluation-side);
                 # person_ids of this title's Director/Creator rows.
                 "director_ids": enriched.get(cid, {}).get("director_ids", []),
-            }
-        )
+        }
+        facts = row_facts(cand.get("ext"), scoring_inputs)
+        if facts:
+            row["ext"] = facts
+        results.append(row)
     st.results = results
     st.raw_per_seed = raw_per_seed
 

@@ -384,9 +384,12 @@ class LayerRun:
 
     async def call(self, bound: "BoundLayer", hook: str, kind: str,
                    fn: Callable[..., Awaitable[Any]], *args: Any,
-                   default: Any = None, check: Optional[Callable[[Any], Any]] = None) -> Any:
+                   default: Any = None, check: Optional[Callable[[Any], Any]] = None,
+                   with_context: bool = False) -> Any:
         """Run an async hook under its budget: returns what it returned,
-        through `check`, or `default` when it failed or was skipped."""
+        through `check`, or `default` when it failed or was skipped. With
+        `with_context` the hook's first argument is a `LayerContext` whose
+        deadline and statement timeout are what is left of the budget."""
         deadline = self._enter(bound, hook, kind)
         if deadline is None:
             return default
@@ -400,6 +403,8 @@ class LayerRun:
         error: Any = None  # what the hook raised, when it did
         try:
             timeout = max(deadline - self._rt.clock(), 0.0)
+            if with_context:
+                args = (self.context(bound, timeout),) + args
             value = await asyncio.wait_for(fn(*args), timeout=timeout)
             value = value if check is None else check(value)
         except asyncio.CancelledError:

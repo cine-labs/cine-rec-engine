@@ -136,6 +136,7 @@ cine_rec_engine/
     features.py            # FeatureSpace: names, weights, labels
     storage.py             # layer tables and migrations
     runtime.py             # budgets, error isolation, breaker, metrics
+    hooks.py               # how the pipeline calls the layers: one function per extension point
     remote.py              # RemoteLayer
     testing.py             # the contract test kit
 ```
@@ -620,7 +621,10 @@ cache keeps working after the upgrade.
   request is *degraded* and is stored with a 60-second TTL instead of an
   hour, so the problem never sticks in the cache.
 - The stored payload keeps its shape. Whatever a layer adds to a result
-  row goes under `row["ext"][layer]`. **The cache is JSON**: everything a
+  row goes under `row["ext"][layer]` — except a key that a
+  FeatureProvider `requires`: that is scoring input, and it reaches the
+  scoring and nothing else, not the result list and not the cache.
+  **The cache is JSON**: everything a
   layer writes there, and every `Recalled.score`, goes through a JSON
   round trip at runtime; a value that does not survive it is a layer
   error, not a silent string.
@@ -1053,6 +1057,12 @@ favor — the layer does not change, the engine does:
   RFC's interface has none either — and validation asks for none.
 - **A file is not a switch of its own.** `CINE_REC_LAYER_PATHS` makes a
   layer available; `CINE_REC_LAYERS` alone decides what is on.
+- **Scoring input stays off the rows.** The layer's Enricher writes five
+  vectors per title. Carried onto the result rows they would multiply
+  the cached payload for data only the scoring reads. A key a
+  FeatureProvider declares in `requires` is therefore scoring input —
+  it reaches `compute_batch` and nothing else — and everything else a
+  layer writes goes on the row, where its Reranker finds `lead_ids`.
 - **The layers' weights are read twice, deliberately.** The core's part
   of a weights file is read at import, as it always was; the layers' part
   cannot be, because no layer is known at import. It is read when the

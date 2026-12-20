@@ -60,7 +60,7 @@ class Channel:
     async def recall(self, ctx: Any, seeds: Sequence):
         self.calls += 1
         if self.hook is not None:
-            return self.hook(ctx, seeds)
+            return await self.hook(ctx, seeds)
         seed_keys = {tuple(s.key if hasattr(s, "key") else s) for s in seeds}
         per_seed = [Recalled(key, 1.0) for key in self.rows if key not in seed_keys]
         return [list(per_seed) for _ in seeds]
@@ -81,7 +81,7 @@ class Enrich:
     async def enrich(self, ctx: Any, keys: Sequence):
         self.calls += 1
         if self.hook is not None:
-            return self.hook(ctx, keys)
+            return await self.hook(ctx, keys)
         return {tuple(k.key if hasattr(k, "key") else k): dict(self.payload) for k in keys}
 
 

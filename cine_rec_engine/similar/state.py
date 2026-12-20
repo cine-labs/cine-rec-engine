@@ -8,7 +8,7 @@ working set the stages hand to each other.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable, Dict, List, Optional, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
 
 from ..layers.registry import LayerRegistry
 
@@ -71,4 +71,7 @@ class SimilarState:
     # ext_matrix[seed][candidate][feature], finite and in range, or None
     # when no layer feature was computed.
     layers: LayerRegistry = field(default_factory=lambda: LayerRegistry.EMPTY)
+    # The request's layer state (layers.runtime.LayerRun), created by the
+    # first stage that calls a layer; None when none did.
+    layer_run: Any = None
     ext_matrix: Optional[list] = None

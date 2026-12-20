@@ -17,6 +17,7 @@ from typing import Awaitable, Callable, Dict, List, Optional, Tuple, Union
 from loguru import logger
 
 from .. import metrics as _metrics
+from ..layers import hooks as _hooks
 from ..layers.registry import layers_of
 from .cache_io import cache_lookup, cache_store
 from .enrich import enrich_pool, prefilter
@@ -193,6 +194,7 @@ async def find_similar(
             return []
         seed_infos = st.seed_infos
         await attach_seed_cinematic(svc, seed_infos)
+        await _hooks.enrich_seeds(svc, st)
 
         # What the list is balanced to: the share of the seeds that are
         # movies.
@@ -221,6 +223,8 @@ async def find_similar(
 
     with _Timed("enrich"):
         await enrich_pool(svc, st)
+        # Over the final pool, after the outside candidates were merged.
+        await _hooks.enrich_candidates(svc, st)
 
     with _Timed("score"):
         score_candidates(st)

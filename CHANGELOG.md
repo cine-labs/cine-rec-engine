@@ -37,6 +37,14 @@ versions follow [SemVer](https://semver.org/).
   The weights file accepts dotted names and a `"layers": {"name":
   "version"}` field. The core's weights, names and golden files do not
   move, and with no layer enabled no addition runs.
+- Enrichers run in the pipeline (`cine_rec_engine/layers/hooks.py`):
+  scope `seed` and `both` in stage 3 over the seeds, scope `candidate`
+  and `both` in stage 6 over the final pool — one call per request with
+  every key together. What they return is written under `ext[layer]`; a
+  result row carries it as `row["ext"]`, except the keys a
+  FeatureProvider reads (those are scoring input and stay out of the
+  result list and the cache). A failing Enricher leaves its keys
+  missing and changes nothing else.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache
