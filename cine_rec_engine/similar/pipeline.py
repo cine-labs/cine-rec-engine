@@ -22,7 +22,6 @@ from ..layers.registry import layers_of
 from .cache_io import cache_lookup, cache_store
 from .enrich import enrich_pool, prefilter
 from .personalize import personalize, start_user_prefetch
-from .recall import assemble_pool, recall_pool
 from .rerank import finalize_scores, rerank
 from .resolve import build_cache_key, resolve_request
 from .score import score_candidates
@@ -211,8 +210,9 @@ async def find_similar(
             req.sync_mode)
 
     with _Timed("recall"):
-        await recall_pool(svc, st)
-        assemble_pool(st)
+        # The four core channels — and the layers' next to them, when
+        # there are any — then the merge.
+        await _hooks.recall(svc, st)
     if not st.candidates:
         logger.debug(f"Recommendation: no candidates for {req.tmdb_ids}")
         return []

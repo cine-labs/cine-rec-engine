@@ -78,3 +78,10 @@ class SimilarState:
     # extension features already multiplied by their weights and summed,
     # 0.0 where the genre gate said no. None when no layer computed any.
     ext_scores: Optional[list] = None
+    # The layers' recall channels: their columns of the channel matrix
+    # (they join `channel_names` / `channel_rows` after the core's), and —
+    # once the pool is assembled — each channel's rows that entered it,
+    # for the seats the prefilter reserves.
+    layer_channel_names: Tuple[str, ...] = ()
+    layer_channel_rows: List[list] = field(default_factory=list)
+    layer_intake: Dict[str, List[dict]] = field(default_factory=dict)

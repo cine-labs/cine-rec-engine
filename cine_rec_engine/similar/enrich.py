@@ -13,6 +13,7 @@ from typing import List
 
 from loguru import logger
 
+from ..layers import hooks as _hooks
 from ..queries import apply_recall_filters, enrich_candidates_batch, filters_fingerprint
 from ..scoring import optimize_candidate_selection, semantic_overview_similarity_batch
 from .state import SimilarState
@@ -24,7 +25,13 @@ async def prefilter(svc, st: SimilarState) -> bool:
     left nothing.
 
     Both run before the scoring and the limit cut, so the limit keeps its
-    meaning (RFC §3)."""
+    meaning (RFC §3).
+
+    Rows a layer's channel recalled sit the core selection out and take
+    a reserved seat after it (`layers.hooks.reserve_intake`): the core
+    keeps at most 105 via-tagged rows and theirs arrive last, so inside
+    the selection a layer channel would contribute nothing. With no
+    layer channel the pool is exactly what it was."""
     req = st.req
     if req.session_filters:
         st.candidates = await apply_recall_filters(
@@ -40,7 +47,11 @@ async def prefilter(svc, st: SimilarState) -> bool:
     for s in st.seed_infos:
         all_genres.extend(s["genres"])
 
-    st.candidates = optimize_candidate_selection(st.candidates, all_genres, target_count=150)
+    pool = st.candidates
+    layer_ids = {row["id"] for rows in st.layer_intake.values() for row in rows}
+    core_rows = [c for c in pool if c["id"] not in layer_ids] if layer_ids else pool
+    st.candidates = optimize_candidate_selection(core_rows, all_genres, target_count=150)
+    _hooks.reserve_intake(st, pool)
     return True
 
 

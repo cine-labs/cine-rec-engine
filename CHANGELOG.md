@@ -56,6 +56,19 @@ versions follow [SemVer](https://semver.org/).
   `PairwiseFeature` builds a provider from one function per pair. A
   layer whose feature weights are all 0 is not computed: it cannot
   change a score.
+- Recall channels run in stage 4, in parallel with the engine's four
+  (`RecallChannel.recall(seeds)`): one list per seed of keys — a
+  `Recalled`, a `(key, score)` pair or a bare key — which the engine
+  completes with one query (`hydrate_candidates`), so a layer returns
+  keys and never the columns of `tmdb_media`. A channel's rows join the
+  merge after the core's, in its `order`; the core's row wins an id that
+  both recalled. With `gate_exempt` a row carries
+  `via = "ext:<layer>.<name>"` and passes the genre gate, as the
+  engine's own curated rows do. The prefilter runs its selection on the
+  core rows unchanged and then seats up to 30 rows per layer channel
+  that pass the rating floor (`RECALL_RESERVE`). A channel that fails or
+  answers in a wrong shape adds nothing and is counted under
+  `channel:<name>`.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

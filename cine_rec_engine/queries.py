@@ -6,7 +6,7 @@ All functions are async and use asyncpg.
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 import asyncpg
 from loguru import logger
@@ -461,6 +461,51 @@ async def generate_candidates(
 # process and table. The shipped contract keys tmdb_cinematic by media_id
 # alone, so the lookups stay id-only until an install adds the column.
 _CINEMATIC_KEYED: dict[str, bool] = {}
+
+
+async def hydrate_candidates(
+    pool: asyncpg.Pool,
+    keys: Sequence[tuple],
+) -> List[dict]:
+    """Complete rows for (tmdb_id, media_type) pairs the caller already
+    knows: what a layer's recall channel returns (docs/rfc-layers.md §4).
+
+    The columns are generate_candidates'; there is no ordering and no
+    floor — the channel ranked them, and the prefilter judges them. A key
+    that is not in the catalog is simply absent from the answer.
+    """
+    if not keys:
+        return []
+    async with pool.acquire() as conn:
+        rows = await db.fetch(conn, """
+            SELECT
+                m.id,
+                m.title,
+                m.title_en,
+                m.media_type,
+                m.overview,
+                m.overview_en,
+                m.vote_average::float,
+                m.vote_count::int,
+                m.popularity::float,
+                m.poster_path,
+                m.collection_id,
+                EXTRACT(YEAR FROM COALESCE(m.release_date, m.first_air_date))::int AS release_year,
+                ARRAY(
+                    SELECT g.name
+                    FROM {t_tmdb_genres} g
+                    JOIN {t_tmdb_media_genres} mg ON g.id = mg.genre_id
+                    WHERE (mg.media_id, mg.media_type) = (m.id, m.media_type)
+                ) as genres
+            FROM {t_tmdb_media} m
+            WHERE (m.id, m.media_type) IN (
+                SELECT * FROM unnest($1::bigint[], $2::text[])
+            )
+            """,
+            [int(k[0]) for k in keys],
+            [str(k[1]) for k in keys],
+        )
+    return [dict(r) for r in rows]
 
 
 async def _cinematic_has_media_type(conn) -> bool:

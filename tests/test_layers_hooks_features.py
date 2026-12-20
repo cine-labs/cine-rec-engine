@@ -341,7 +341,9 @@ async def test_the_zero_layer_changes_nothing(pipeline_run, monkeypatch):
     same = await pipeline_run(_NoCache())
     assert [(r["tmdb_id"], r["score"]) for r in same] == [(r["tmdb_id"], r["score"])
                                                          for r in plain]
-    assert metrics.snapshot()["layers"] == {}  # a zero weight is not even computed
+    ran = metrics.snapshot()["layers"]["noop"]
+    assert "features" not in ran  # a zero weight is not even computed
+    assert ran["channel:none"]["ok"] == 1  # the empty channel did run, and found nothing
 
 
 async def test_a_broken_provider_changes_nothing(pipeline_run, monkeypatch):

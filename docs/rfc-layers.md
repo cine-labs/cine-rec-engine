@@ -250,19 +250,35 @@ class Recalled:
     score: float | None = None    # kept in ext[layer]["recall_score"] for FeatureProviders
 ```
 
-- A channel returns one list per seed, in the order of `seeds`.
+- A channel returns one list per seed, in the order of `seeds`. An item
+  is a `Recalled`, a `(key, score)` pair, or a bare key. Anything else —
+  another count of lists, something that is not a list, a key that is
+  not a pair, a score that is not a finite number — is a failure of
+  shape (`as_recalled` raises `LayerValueError`): the channel adds
+  nothing and is counted under `channel:<name>`.
+- At most `max_per_seed` items are read per seed, the seeds themselves
+  are dropped, and a key recalled by several seeds is one row carrying
+  its best score.
 - A channel returns keys only. The engine completes the rows (title,
-  genres, votes, …) with one query, `hydrate_candidates`, so a layer
-  never needs the shape of `tmdb_media`. Hydrated rows that do not exist
-  in the catalog are dropped.
+  genres, votes, …) with one query, `hydrate_candidates`, for every
+  channel at once, so a layer never needs the shape of `tmdb_media`.
+  Hydrated rows that do not exist in the catalog are dropped. Should
+  that query fail, it is the engine's own failure: nothing is added and
+  the layer is not blamed.
+- The channels run in parallel with the core's four. Their columns join
+  the merge after the core's, by `order` and then by registry order, and
+  the core's row wins an id that both recalled. Each appears under its
+  full name in the `channels` section of the metrics.
 - `via` for a layer candidate is `"ext:<layer>.<name>"` when
   `gate_exempt`, else `None`. The prefix avoids a collision with
   `"tmdb"`, `"director"` and `"writer"`, which have a meaning to the core.
 - **Reserved intake.** The core's prefilter keeps at most 105
   via-tagged rows, and layer rows arrive last in that list. `prefilter`
   therefore runs the core selection on the core rows unchanged and then
-  appends, per layer channel, up to `recall_reserve` rows (default 30)
-  that pass the rating floor. With no layer channel the result is
+  appends, per layer channel, up to `recall_reserve` rows (default 30,
+  `RECALL_RESERVE`) that pass the rating floor — and, for a channel
+  that is not `gate_exempt`, the genre gate, since the scorer would
+  answer 0 for the others. With no layer channel the result is
   identical to today.
 
 ### Enricher

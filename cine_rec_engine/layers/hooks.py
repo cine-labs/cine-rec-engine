@@ -5,10 +5,10 @@ has nothing of its kind, so a deployment without layers pays one attribute
 read per stage — and the stages themselves (`similar/`) stay free of layer
 detail: each has a single line that calls into here.
 
-The order is the RFC's: seed Enrichers in stage 3, candidate Enrichers
-over the final pool in stage 6, and the FeatureProviders in stage 7. The
-layer recall channels (stage 4) and the Rerankers (stages 8 and 9) join
-in the steps that follow.
+The order is the RFC's: the recall channels in stage 4, next to the
+core's four; seed Enrichers in stage 3, candidate Enrichers over the
+final pool in stage 6; the FeatureProviders in stage 7. The Rerankers
+(stages 8 and 9) join in the steps that follow.
 
 Every hook runs through the runtime (`layers.runtime.LayerRun`): under a
 budget, behind a breaker, and a failure costs only the layer.
@@ -16,20 +16,36 @@ budget, behind a breaker, and a failure costs only the layer.
 
 from __future__ import annotations
 
+import asyncio
 import math
 from operator import mul
 from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Tuple
 
+from loguru import logger
+
+from .. import queries as _queries
+from ..similar.recall import assemble_pool, recall_pool
 from .api import Entity, MediaKey, PairInputs
+from .registry import DEFAULT_MAX_PER_SEED, MIN_CHANNEL_ORDER
 from .runtime import LayerValueError, json_safe
 
 __all__ = [
+    "RECALL_RATING_FLOOR",
+    "RECALL_RESERVE",
+    "as_recalled",
     "compute_features",
     "enrich_candidates",
     "enrich_seeds",
     "feature_matrix",
     "layer_run",
+    "recall",
+    "reserve_intake",
 ]
+
+#: Seats each layer channel keeps past the core's own selection (RFC §4).
+RECALL_RESERVE = 30
+#: The floor every recall path passes — `optimize_candidate_selection`'s.
+RECALL_RATING_FLOOR = 5.5
 
 _SCOPES: Dict[str, FrozenSet[str]] = {
     "seed": frozenset({"seed", "both"}),
@@ -92,7 +108,8 @@ async def _enrich(svc: Any, st: Any, rows: List[dict], which: str) -> None:
         for row in rows:
             payload = data.get(key_of(row))
             if payload:
-                row.setdefault("ext", {})[bound.name] = payload
+                # Alongside what is already there (a channel's recall_score).
+                row.setdefault("ext", {}).setdefault(bound.name, {}).update(payload)
 
 
 async def enrich_seeds(svc: Any, st: Any) -> None:
@@ -274,3 +291,179 @@ async def compute_features(svc: Any, st: Any) -> None:
             if totals[si][ci] and not gate_passes(seed, cand, genre_sets[ci]):
                 totals[si][ci] = 0.0
     st.ext_scores = totals
+
+
+# --- stage 4: the recall channels ------------------------------------------
+
+def as_recalled(value: Any, n_seeds: int) -> List[List[Tuple[MediaKey, Optional[float]]]]:
+    """A channel's answer as one list of `(key, score)` per seed, in the
+    order of the seeds it was given.
+
+    An item may be anything with a `key` and a `score` (the API's
+    `Recalled`), a `(key, score)` pair, or a bare `(tmdb_id, media_type)`.
+    A list per seed is the whole requirement: another count, or anything
+    that is not a list, is a `LayerValueError` and the channel counts as
+    a failure of shape."""
+    if not isinstance(value, (list, tuple)) or len(value) != n_seeds:
+        got = f"{len(value)} lists" if isinstance(value, (list, tuple)) else type(value).__name__
+        raise LayerValueError(
+            f"a recall channel must return one list per seed ({n_seeds}), got {got}")
+    out: List[List[Tuple[MediaKey, Optional[float]]]] = []
+    for si, rows in enumerate(value):
+        if not isinstance(rows, (list, tuple)):
+            raise LayerValueError(
+                f"a recall channel's list for seed {si} is {type(rows).__name__}, not a list")
+        items: List[Tuple[MediaKey, Optional[float]]] = []
+        for row in rows:
+            key: Any = getattr(row, "key", _UNSET)
+            score: Any = getattr(row, "score", None)
+            if key is _UNSET:
+                if isinstance(row, (tuple, list)) and len(row) == 2 \
+                        and isinstance(row[0], (tuple, list)):
+                    key, score = row
+                else:
+                    key, score = row, None
+            try:
+                pair: MediaKey = (int(key[0]), str(key[1]))
+            except (TypeError, IndexError, ValueError):
+                raise LayerValueError(
+                    f"a recall channel returned {row!r}: not a (tmdb_id, media_type)"
+                    " key, nor a score for one") from None
+            if score is not None:
+                try:
+                    score = float(score)
+                except (TypeError, ValueError):
+                    raise LayerValueError(
+                        f"a recall channel returned the score {score!r} for {pair},"
+                        " which is not a number") from None
+                if not math.isfinite(score):
+                    raise LayerValueError(
+                        f"a recall channel returned the score {score} for {pair},"
+                        " which is not finite")
+            items.append((pair, score))
+        out.append(items)
+    return out
+
+
+async def _recall_channels(svc: Any, st: Any) -> None:
+    """Every layer channel at once, each under its own budget, then one
+    query to complete the rows of everything they recalled."""
+    seeds = [seed_entity(seed) for seed in st.seed_infos]
+    seed_keys = {entity.key for entity in seeds}
+    run = layer_run(svc, st)
+    channels = st.layers.channels
+    answers = await asyncio.gather(*(
+        run.call(bound, f"channel:{channel.name}", "channel", channel.recall, seeds,
+                 default=None, check=lambda value: as_recalled(value, len(seeds)),
+                 with_context=True)
+        for bound, channel in channels))
+
+    # The merge order: the channel's own `order`, then the registry's.
+    order = sorted(range(len(channels)),
+                   key=lambda i: (getattr(channels[i][1], "order", MIN_CHANNEL_ORDER), i))
+    picked = []  # ((bound, channel), one list of (key, score) per seed)
+    for i in order:
+        if answers[i] is None:
+            continue
+        bound, channel = channels[i]
+        cap = getattr(channel, "max_per_seed", DEFAULT_MAX_PER_SEED) or DEFAULT_MAX_PER_SEED
+        per_seed = [[(key, score) for key, score in row[:int(cap)] if key not in seed_keys]
+                    for row in answers[i]]
+        picked.append(((bound, channel), per_seed))
+    if not picked:
+        return
+
+    keys = list(dict.fromkeys(
+        key for _, per_seed in picked for row in per_seed for key, _ in row))
+    try:
+        rows = await _queries.hydrate_candidates(svc.pool, keys)
+    except Exception as e:  # noqa: BLE001 — the engine's own query; the rest goes on
+        logger.debug(f"layers: completing the recalled candidates failed: {e!r}")
+        return
+    catalog = {(row["id"], row.get("media_type") or "movie"): row for row in rows}
+
+    for (bound, channel), per_seed in picked:
+        # One row per key for this channel, with the best score any seed gave it.
+        best: Dict[MediaKey, Optional[float]] = {}
+        for items in per_seed:
+            for key, score in items:
+                if key not in best or (score is not None
+                                       and (best[key] is None or score > best[key])):
+                    best[key] = score
+        exempt = bool(getattr(channel, "gate_exempt", False))
+        built: Dict[MediaKey, dict] = {}
+        for key, score in best.items():
+            base = catalog.get(key)
+            if base is None:
+                continue  # not in the catalog: dropped
+            full = dict(base)
+            if exempt:
+                # A prefix the core's "tmdb" / "director" / "writer" cannot collide with.
+                full["via"] = f"ext:{bound.name}.{channel.name}"
+            if score is not None:
+                full["ext"] = {bound.name: {"recall_score": score}}
+            built[key] = full
+        st.layer_channel_names += (f"{bound.name}.{channel.name}",)
+        st.layer_channel_rows.append(
+            [[built[key] for key, _ in row if key in built] for row in per_seed])
+
+
+async def recall(svc: Any, st: Any) -> None:
+    """Stage 4: the four core channels — and the layers', in parallel with
+    them — then the merge, core rows first. With no layer channel this is
+    the core's recall and nothing more."""
+    if not st.layers.channels:
+        await recall_pool(svc, st)
+        assemble_pool(st)
+        return
+    await asyncio.gather(recall_pool(svc, st), _recall_channels(svc, st))
+    st.channel_names += st.layer_channel_names
+    st.channel_rows += st.layer_channel_rows
+    assemble_pool(st)
+    # Which pool rows the layers brought — by object, since the merge keeps
+    # the first row it sees for an id, and that is the core's when both had it.
+    origin = {id(row): name
+              for name, per_seed in zip(st.layer_channel_names, st.layer_channel_rows)
+              for rows in per_seed for row in rows}
+    intake: Dict[str, List[dict]] = {name: [] for name in st.layer_channel_names}
+    for row in st.candidates:
+        name = origin.get(id(row))
+        if name is not None:
+            intake[name].append(row)
+    st.layer_intake = intake
+
+
+def reserve_intake(st: Any, pool: List[dict]) -> None:
+    """Stage 5, after the core's own selection: each layer channel's rows
+    take up to `RECALL_RESERVE` seats, in the channel's order — rows
+    that survived the session filters (`pool`), that the selection did
+    not already keep, and that pass the rating floor. A channel that is
+    not `gate_exempt` also passes the genre gate here: a row the scorer
+    would answer 0 takes a seat for nothing."""
+    if not st.layer_intake:
+        return
+    exempt = {f"{bound.name}.{channel.name}" for bound, channel in st.layers.channels
+              if getattr(channel, "gate_exempt", False)}
+    seed_genres = {genre for seed in st.seed_infos for genre in seed.get("genres") or ()}
+    kept = {row["id"] for row in st.candidates}
+    survivors = {row["id"]: row for row in pool}
+    for name, rows in st.layer_intake.items():
+        gated = name not in exempt
+        seats = RECALL_RESERVE
+        for row in rows:
+            if seats <= 0:
+                break
+            cid = row["id"]
+            if cid in kept or cid not in survivors:
+                continue
+            if (row.get("vote_average") or 0) < RECALL_RATING_FLOOR:
+                continue
+            genres = row.get("genres") or ()
+            if gated and seed_genres and genres and not (seed_genres & set(genres)):
+                continue
+            st.candidates.append(survivors[cid])
+            kept.add(cid)
+            seats -= 1
+
+
+_UNSET = object()

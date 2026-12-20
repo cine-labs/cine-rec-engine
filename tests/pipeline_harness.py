@@ -46,6 +46,15 @@ class BrokenCache:
         raise ConnectionError("cache down")
 
 
+async def enable_layers(monkeypatch, *layers):
+    """Give every service `caller` builds these layers."""
+    from cine_rec_engine.layers import registry as reg
+
+    registry = await reg.build_registry(None, list(layers))
+    monkeypatch.setattr(Svc, "layers", registry)
+    return registry
+
+
 def caller(monkeypatch):
     async def semantic(*_args, **_kwargs):
         return {}

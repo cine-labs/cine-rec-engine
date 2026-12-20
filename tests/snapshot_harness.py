@@ -423,6 +423,12 @@ class FakeCatalog:
             out.append(row)
         return out
 
+    def _q_hydrate(self, sql: str, ids: list, media_types: list) -> list[dict]:
+        """Rows for keys the caller already knows — what a layer's recall
+        channel recalled. In the order asked; a key not in the catalog
+        is absent."""
+        return [self._row(key) for key in zip(ids, media_types) if key in TITLES]
+
     def _q_genre_base(self, sql: str, *args):
         if "m.media_type = $1" in sql:
             media_type, base_id, genres, limit = args
@@ -625,6 +631,8 @@ def _query_kind(sql: str) -> str:
         return "noop"
     if "as cast_list" in sql:
         return "seed_info"
+    if "IN (SELECT * FROM unnest($1::bigint[], $2::text[]))" in sql and "EXTRACT(YEAR" in sql:
+        return "hydrate"
     if "vote_average >= 7.0" in sql:
         return "quality_slice"
     if "m.id != $2" in sql or "WHERE m.id != $1" in sql:
