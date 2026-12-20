@@ -42,6 +42,7 @@ from . import init_db
 from .config import env_int
 from .impressions import consume as consume_impression
 from .impressions import verify as verify_impression
+from .layers import LayerError
 from .model_spaces import REC_MODELS, normalize_model
 from .page import compose_page
 from .queries import normalize_filters
@@ -176,7 +177,14 @@ def create_app(
                     + "; ".join(problems)
                 )
             svc = RecommendationService()
-            await svc.initialize(pool)
+            try:
+                await svc.initialize(pool)
+            except LayerError as e:
+                # An explicitly enabled layer that fails validation is a
+                # configuration error: refuse to serve, as with a bad
+                # table map.
+                await pool.close()
+                raise RuntimeError(f"layers failed startup validation: {e}") from e
             app.state.service = svc
             app.state.owns_pool = True
             if not (os.getenv("CINE_REC_IMPRESSION_SECRET") or "").strip():

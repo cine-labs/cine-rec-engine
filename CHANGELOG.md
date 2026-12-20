@@ -10,6 +10,17 @@ versions follow [SemVer](https://semver.org/).
 - `/metrics` reports one latency histogram per `find_similar` stage
   (`cine_rec_stage_runs_total`, `cine_rec_stage_ms_sum`,
   `cine_rec_stage_ms_bucket`), so the cost of each stage is visible.
+- The layer API, provisional (`cine_rec_engine.layers`; design in
+  `docs/rfc-layers.md`): `Layer`, `FeatureProvider`, `RecallChannel`,
+  `Enricher`, `Reranker` and `EmbeddingSpace`, a registry behind the
+  explicit list `CINE_REC_LAYERS`, a JSON config file
+  (`CINE_REC_LAYERS_CONFIG`), layers given in code
+  (`RecommendationService(layers=[...])`, `layers.register()`) and from
+  files (`CINE_REC_LAYER_PATHS`). `initialize` validates every enabled
+  layer and stops on one that was enabled explicitly and fails;
+  `CINE_REC_LAYERS_STRICT=0` warns and skips it instead. So far a layer
+  loads and its `setup` runs — the pipeline does not call its components
+  yet; they join one kind at a time in the steps that follow.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

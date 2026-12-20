@@ -160,7 +160,7 @@ MediaKey = tuple[int, str]        # (tmdb_id, media_type) — always both
 class LayerContext:
     pool: asyncpg.Pool
     request: SimilarRequest       # seeds, filters, model_key — read-only
-    config: Mapping[str, Any]     # this layer's section of the config file
+    config: Mapping[str, Any]     # the layer's "config" object from the config file
     cache: CacheClient | None
     deadline: float               # time.monotonic() by which the hook must finish
     table: Callable[[str], str]   # logical name -> physical name
@@ -189,6 +189,11 @@ class Layer(Protocol):
     async def setup(self, pool, config) -> None: ...   # once, at initialize
     async def cache_token(self, pool) -> str: ...      # data version, e.g. max(updated_at)
 ```
+
+`ctx.pool` is not the service's pool. It is a read-only facade with the
+same `fetch`, `fetchrow` and `fetchval` an asyncpg pool has, so a layer
+written against a pool works unchanged — every query still runs inside
+a read-only transaction with a statement timeout (section 7).
 
 **Names.** A layer name is lower-case letters and underscores, without
 digits: its tables become `{t_<layer>__<table>}` placeholders, and the
@@ -327,9 +332,13 @@ class Migration:
 @dataclass(frozen=True)
 class Job:
     name: str                     # "build_profiles"
-    depends_on: tuple[str, ...] = ()
-    async def run(self, pool, since: datetime | None) -> JobReport: ...
+    run: Callable[..., Awaitable[JobReport]]
+    depends_on: tuple[str, ...] = ()   # jobs of the same layer that run first
 ```
+
+The engine calls `run(pool, since, config)`: the real pool — a job is
+the only place a layer writes — the time of the previous successful run
+(`None` on a full build) and the layer's `config` object.
 
 ## 5. Registration and configuration
 
@@ -349,13 +358,16 @@ Three ways to register:
    `layers.register(MyLayer())` before `initialize`. For notebooks,
    tests and embedders that use the engine as a library.
 3. **A local file.** `CINE_REC_LAYER_PATHS=/opt/layers/mood.py:LAYER`,
-   for development and for private layers.
+   for development and for private layers. The file makes the layer
+   *available*; its name still has to be in `CINE_REC_LAYERS`, so one
+   switch decides what is on. A file wins over an installed package of
+   the same name — it is the development override.
 
 | Variable | Meaning |
 |---|---|
 | `CINE_REC_LAYERS` | comma-separated layer names to enable; the order breaks merge ties; `*` loads everything installed and is for development only |
 | `CINE_REC_LAYERS_CONFIG` | path to the JSON config file |
-| `CINE_REC_LAYER_PATHS` | comma-separated `path.py:NAME` entries |
+| `CINE_REC_LAYER_PATHS` | comma-separated `path.py:NAME` entries; each layer still needs its name in `CINE_REC_LAYERS` |
 | `CINE_REC_LAYERS_STRICT` | `1` (default): an explicitly enabled layer that fails validation stops startup; `0`: warn and skip the layer |
 | `CINE_REC_LAYERS_AUTO_MIGRATE` | `1`: run pending layer migrations at startup |
 | `CINE_REC_LAYERS_BUDGET_MS` | total layer budget per request (default 40) |
@@ -393,6 +405,15 @@ A layer that was enabled explicitly and fails validation stops startup,
 exactly like a wrong table map in `init_db.check_schema`.
 `CINE_REC_LAYERS_STRICT=0` turns that into a warning and skips the
 layer. A runtime error never stops a request.
+
+Enabled *explicitly* means: given in code, or named in
+`CINE_REC_LAYERS`. A layer that came in through `*` is never explicit —
+its failure is a warning even in strict mode, and `*` must not be able
+to stop a startup. A name in `CINE_REC_LAYERS` that matches no installed
+layer counts as a failed explicit layer. A config file that cannot be
+read is always fatal, whatever the strictness, like a wrong table map.
+When one layer is dropped, the rest are checked again: a feature that
+needed that layer's Enricher is reported too.
 
 **CLI and HTTP.**
 
@@ -997,3 +1018,20 @@ lacks an embedding; it needs a matching change in `rust/service` and
 `rust/db`, regenerated parity fixtures and a snapshot update. Until it
 is decided, the core order stays as it is and only the layer Enrichers
 cover the final pool.
+
+## 15. Settled against the first layer
+
+The `person_dna` layer was written against this RFC before the engine
+had the seam. Loading it for the first time settled four points in its
+favor — the layer does not change, the engine does:
+
+- **`Job` is a dataclass.** The RFC had a method, `run(self, pool,
+  since)`; the layer builds `Job(name="build", run=build_job)`. The
+  engine calls `run(pool, since, config)`.
+- **`ctx.pool` is read-only too.** The layer's Enricher and channel read
+  through `ctx.pool`, not `ctx.fetch`, so the guarantee of section 7 has
+  to cover the pool a layer is handed, or it protects nothing.
+- **A FeatureProvider has no name.** It is known by its specs — the
+  RFC's interface has none either — and validation asks for none.
+- **A file is not a switch of its own.** `CINE_REC_LAYER_PATHS` makes a
+  layer available; `CINE_REC_LAYERS` alone decides what is on.

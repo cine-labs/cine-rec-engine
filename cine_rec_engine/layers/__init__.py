@@ -1,0 +1,56 @@
+"""Layers: extension points a deployment enables by name (docs/rfc-layers.md).
+
+A layer adds features, recall channels, Enrichers, Rerankers or embedding
+spaces without touching the core. Nothing loads on its own — see
+`registry` for the three ways to enable one.
+"""
+
+from .api import (
+    API_VERSION,
+    EmbeddingSpace,
+    Enricher,
+    Entity,
+    FeatureProvider,
+    FeatureSpec,
+    Job,
+    Layer,
+    LayerBase,
+    LayerContext,
+    LayerError,
+    Migration,
+    RecallChannel,
+    Recalled,
+    Reranker,
+)
+from .registry import (
+    BoundLayer,
+    LayerProblem,
+    LayerRegistry,
+    build_registry,
+    register,
+    reset_registered,
+)
+
+__all__ = [
+    "API_VERSION",
+    "BoundLayer",
+    "EmbeddingSpace",
+    "Enricher",
+    "Entity",
+    "FeatureProvider",
+    "FeatureSpec",
+    "Job",
+    "Layer",
+    "LayerBase",
+    "LayerContext",
+    "LayerError",
+    "LayerProblem",
+    "LayerRegistry",
+    "Migration",
+    "RecallChannel",
+    "Recalled",
+    "Reranker",
+    "build_registry",
+    "register",
+    "reset_registered",
+]
