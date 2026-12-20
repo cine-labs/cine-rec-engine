@@ -1,0 +1,64 @@
+"""What one find_similar call is given, and what it builds up.
+
+`SimilarRequest` is the resolved input: validated, normalized, with its
+cache key. No stage reads the raw arguments again. `SimilarState` is the
+mutable working set the stages hand to each other.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Awaitable, Callable, Dict, List, Optional, Tuple
+
+MAX_SEEDS = 20
+
+
+@dataclass(frozen=True)
+class SimilarRequest:
+    """The resolved input of one call. A stage reads it, never rewrites
+    it."""
+
+    tmdb_ids: List[int]
+    seed_media_types: Dict[int, str]      # only for (id, media_type) seeds
+    media_type: Optional[str]
+    limit: Optional[int]
+    randomness: float
+    allow_cross_media: bool
+    seed_weights: Optional[Dict[int, float]]
+    seed_vectors: Optional[Dict[int, Dict[str, list]]]
+    seed_info_override: Optional[dict]
+    user_id: Optional[int]
+    exclude: Optional[set]
+    user_context: Optional[dict]
+    extra_candidates: Optional[List[dict]]
+    extra_factory: Optional[Callable[[], Awaitable[List[dict]]]]
+    extra_limit: int
+    # resolved from the arguments
+    model_key: Optional[str]
+    emb_column: Optional[str]
+    score_weights: Optional[Dict[str, float]]
+    session_filters: Optional[dict]
+    explore_share: float
+    sync_mode: str
+    cache_key: str
+
+
+@dataclass
+class SimilarState:
+    """The working set of one compute path. The cache-hit path never
+    builds one."""
+
+    req: SimilarRequest
+    cache: object = None                  # this call's cache client; None = none
+    prefetch: dict = field(default_factory=dict)
+    movie_ratio: float = 1.0
+    seed_infos: List[dict] = field(default_factory=list)
+    # channel_rows[channel][seed] — that channel's rows for that seed,
+    # or the Exception it failed with
+    channel_rows: List[list] = field(default_factory=list)
+    channel_names: Tuple[str, ...] = ()
+    candidates: List[dict] = field(default_factory=list)
+    enriched: Dict[int, dict] = field(default_factory=dict)
+    seed_sim_by_seed: Dict[int, Dict[int, float]] = field(default_factory=dict)
+    results: List[dict] = field(default_factory=list)
+    raw_per_seed: Dict[int, Dict[int, float]] = field(default_factory=dict)

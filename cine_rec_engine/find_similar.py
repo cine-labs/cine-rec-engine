@@ -22,15 +22,11 @@ from . import db
 from . import metrics as _metrics
 from .config import (
     AUTEUR_DECAY_FACTORS,
-    EMBEDDING_COLUMN,
-    EXPLORE_SHARE,
     GENRE_MISMATCH_AUTEUR_FACTOR,
     KNN_CANDIDATES_PER_SEED,
     MMR_ENABLED,
     MMR_LAMBDA,
-    SYNC_MODE,
 )
-from .model_spaces import REC_MODELS, normalize_model
 from .queries import (
     apply_recall_filters,
     enrich_candidates_batch,
@@ -42,7 +38,6 @@ from .queries import (
     generate_tmdb_rec_candidates,
     generate_tmdb_rec_candidates_batch,
     get_movie_info_batch,
-    normalize_filters,
 )
 from .scoring import (
     canonical_genres,
@@ -50,6 +45,7 @@ from .scoring import (
     semantic_overview_similarity_batch,
 )
 from .tmdb_recs import ensure_seeds_synced, start_background_sync
+from .similar.resolve import build_cache_key, resolve_request
 
 
 async def _dispatch_seed_sync(pool, seeds: List[Tuple[int, str]], mode: str) -> None:
@@ -187,89 +183,27 @@ async def find_similar(
 
     await svc._ensure_initialized()
 
-    # Per-user model override (/set_model): resolve the spec once and
-    # thread it through retrieval + scoring. Unknown keys degrade to
-    # the process default — same as no override at all.
-    model_key = normalize_model(rec_model)
-    model_spec = REC_MODELS.get(model_key) if model_key else None
-    emb_column = model_spec["column"] if model_spec else None
+    req = resolve_request(
+        tmdb_id, limit=limit, randomness=randomness,
+        allow_cross_media=allow_cross_media, seed_weights=seed_weights,
+        media_type=media_type, rec_model=rec_model, exclude=exclude,
+        seed_vectors=seed_vectors, seed_info_override=seed_info_override,
+        user_id=user_id, extra_candidates=extra_candidates,
+        extra_factory=extra_factory, extra_limit=extra_limit,
+        filters=filters, explore=explore, user_context=user_context,
+        sync_mode=sync_mode)
+    cache_key = build_cache_key(svc, req)
+    # stages read `req`; what is still inline below keeps the local names
+    tmdb_ids = req.tmdb_ids
+    seed_media_types = req.seed_media_types
+    model_key = req.model_key
+    emb_column = req.emb_column
     sem_cols = [emb_column] if emb_column else None
     sem_wts = [1.0] if emb_column else None
-    score_weights = None
-    if model_spec and model_spec["cosine_weight"] is not None:
-        score_weights = dict(_svc.ACTIVE_WEIGHTS)
-        score_weights["cosine_sim"] = float(model_spec["cosine_weight"])
-        logger.debug(
-            f"Recommendation: per-user model={model_key} column={emb_column} "
-            f"cosine_w={model_spec['cosine_weight']}"
-        )
-
-    # Session filters (RFC §3): validated once, hashed into the cache
-    # key, applied at the recall boundary. ValueError on bad input —
-    # a filter that silently did nothing is worse than a loud error.
-    session_filters = normalize_filters(filters)
-    # Exploration budget (RFC §2) — post-cache and per-user, so it is
-    # deliberately NOT part of the cache key.
-    explore_share = EXPLORE_SHARE if explore is None else float(explore)
-    if not 0.0 <= explore_share <= 0.5:
-        raise ValueError(f"explore must be in [0.0, 0.5], got {explore}")
-    # On-demand TMDB sync mode — same resolution pattern as explore:
-    # per-request override on top of the process default.
-    resolved_sync_mode = SYNC_MODE if sync_mode is None else sync_mode
-    if resolved_sync_mode not in ("blocking", "background"):
-        raise ValueError(
-            f"sync_mode must be 'blocking' or 'background', got {sync_mode!r}")
-
-    # Normalize input and extract per-seed media_types
-    seed_media_types: dict[int, str] = {}
-    if isinstance(tmdb_id, int):
-        tmdb_ids = [tmdb_id]
-    elif tmdb_id and isinstance(tmdb_id[0], tuple):
-        # List[Tuple[int, str]] — per-seed media_type
-        tmdb_ids = []
-        for sid, smt in tmdb_id:
-            tmdb_ids.append(sid)
-            seed_media_types[sid] = smt
-    else:
-        tmdb_ids = list(tmdb_id)  # type: ignore[arg-type]
-
-    # Cap seed count to avoid excessive candidate generation
-    MAX_SEEDS = 20
-    if len(tmdb_ids) > MAX_SEEDS:
-        logger.debug(f"Recommendation: capping {len(tmdb_ids)} seeds to {MAX_SEEDS}")
-        tmdb_ids = tmdb_ids[:MAX_SEEDS]
-        if seed_media_types:
-            seed_media_types = {
-                sid: mt for sid, mt in seed_media_types.items() if sid in set(tmdb_ids)
-            }
-
-    # --- Redis cache check ---
-    # Build media_type fingerprint for cache key
-    if seed_media_types:
-        mt_fingerprint = ",".join(
-            f"{sid}={seed_media_types[sid]}" for sid in sorted(seed_media_types)
-        )
-    elif media_type:
-        mt_fingerprint = media_type
-    else:
-        mt_fingerprint = "any"
-
-    # Every parameter that changes the result MUST be in the key —
-    # limit/randomness/seed_weights/embedding column/extra candidates
-    # were missing, so a hit could serve stale/wrong lists.
-    cache_key = (
-        f"{svc.CACHE_PREFIX}{','.join(str(i) for i in sorted(map(str, tmdb_ids)))}"
-        f":cm={int(allow_cross_media)}:mt={mt_fingerprint}"
-        f":m={model_key or 'def'}"
-        f":li={limit if limit is not None else -1}"
-        f":rnd={round(randomness, 4)}"
-        f":sw={sorted((k, round(v, 4)) for k, v in (seed_weights or {}).items())}"
-        f":emb={EMBEDDING_COLUMN}"
-        f":xc={len(extra_candidates) if extra_candidates else (f'f{extra_limit}' if extra_factory else 0)}"
-        f":fl={filters_fingerprint(session_filters)}"
-        f":cs={_caller_seed_fingerprint(seed_info_override, seed_vectors)}"
-        f":v=3"  # cache format version — bump on any result-shape change
-    )
+    score_weights = req.score_weights
+    session_filters = req.session_filters
+    explore_share = req.explore_share
+    resolved_sync_mode = req.sync_mode
     # Per-user prefetch: the exclusion set and the seed-saga block
     # set depend only on the request, never on the result list —
     # start them alongside the cache read (and, on a miss, the
