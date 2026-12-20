@@ -65,3 +65,75 @@ async def test_reweight_survives_the_cache_round_trip():
 
     assert [r["tmdb_id"] for r in hit] == [27205, 680]
     assert [r["score"] for r in hit] == [r["score"] for r in live]
+
+
+class _StubRedis:
+    """The slice of redis.asyncio.Redis the adapter talks to: values are
+    str/bytes only, the TTL is `ex`, set-if-absent is `nx=True`."""
+
+    def __init__(self):
+        self.data = {}
+        self.ttl = {}
+
+    async def ping(self):
+        return True
+
+    async def get(self, key):
+        return self.data.get(key)
+
+    async def set(self, key, value, ex=None, nx=False):
+        if nx and key in self.data:
+            return None
+        self.data[key] = value
+        self.ttl[key] = ex
+        return True
+
+    async def exists(self, key):
+        return int(key in self.data)
+
+    async def delete(self, key):
+        self.data.pop(key, None)
+
+
+def _use_redis(monkeypatch, stub):
+    from cine_rec_engine import cache as cache_mod
+
+    monkeypatch.setattr(cache_mod, "_client", stub)
+    monkeypatch.setattr(cache_mod, "_client_checked", True)
+    monkeypatch.setattr(cache_mod, "_redis_cache", cache_mod._RedisJsonCache(stub))
+    monkeypatch.setattr(cache_mod, "_fallback", None)
+    return cache_mod
+
+
+async def test_redis_mode_speaks_the_engine_surface(monkeypatch):
+    """A raw redis client cannot: it has no set_nx, rejects a `ttl`
+    kwarg and dict values, so every engine write failed inside the
+    callers' try/except and Redis mode cached nothing."""
+    cache_mod = _use_redis(monkeypatch, _StubRedis())
+    stub = cache_mod._client
+
+    c = await cache_mod.get_cache()
+    assert c is not stub and c.is_connected()
+
+    await c.set("rec:k", {"results": [1], "raw": {155: 0.5}}, ttl=60)
+    assert stub.ttl["rec:k"] == 60  # the TTL travels as ex
+    # same round trip as the in-process fallback: int keys come back str
+    assert await c.get("rec:k") == {"results": [1], "raw": {"155": 0.5}}
+    assert await c.set_nx("lock", "1", ttl=15) is True
+    assert await c.set_nx("lock", "1", ttl=15) is False
+    assert await c.exists("lock") is True
+    await c.delete("lock")
+    assert await c.exists("lock") is False
+    assert await c.get("nope") is None
+
+
+async def test_dead_redis_falls_back_to_the_local_cache(monkeypatch):
+    class _Down(_StubRedis):
+        async def ping(self):
+            raise ConnectionError("redis down")
+
+    cache_mod = _use_redis(monkeypatch, _Down())
+    c = await cache_mod.get_cache()
+    assert isinstance(c, cache_mod._TTLCache)
+    await c.set("k", "v", ttl=60)
+    assert await c.get("k") == "v"

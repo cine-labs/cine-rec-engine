@@ -20,6 +20,7 @@ import time
 from typing import Any, Optional
 
 _client: Any = None
+_redis_cache: Optional["_RedisJsonCache"] = None
 _client_checked = False
 _fallback: Optional["_TTLCache"] = None
 
@@ -75,6 +76,47 @@ class _TTLCache:
             self._data.pop(key, None)
 
 
+class _RedisJsonCache:
+    """The engine's cache surface over a raw ``redis.asyncio`` client.
+
+    redis takes str/bytes values only and has no ``set_nx`` or ``ttl``;
+    the engine calls the surface above, so it needs this adapter in
+    front of the client. Values take the same JSON round trip as
+    ``_TTLCache`` — dict keys come back as strings and tuples as lists,
+    which the readers already normalize.
+    """
+
+    def __init__(self, client: Any) -> None:
+        self._c = client
+
+    def is_connected(self) -> bool:
+        # get_cache() pinged the server right before handing this out
+        return True
+
+    async def get(self, key: str) -> Any:
+        value = await self._c.get(key)
+        if value is None:
+            return None
+        try:
+            return json.loads(value)
+        except (TypeError, ValueError):
+            return value
+
+    async def set(self, key: str, value: Any, ttl: Optional[int] = None) -> Any:
+        return await self._c.set(key, json.dumps(value, default=str), ex=ttl)
+
+    async def set_nx(self, key: str, value: Any, ttl: Optional[int] = None) -> bool:
+        stored = await self._c.set(
+            key, json.dumps(value, default=str), ex=ttl, nx=True)
+        return bool(stored)
+
+    async def exists(self, key: str) -> bool:
+        return bool(await self._c.exists(key))
+
+    async def delete(self, key: str) -> None:
+        await self._c.delete(key)
+
+
 async def get_cache() -> Any:
     """Return a cache client, or None if nothing is available.
 
@@ -82,7 +124,7 @@ async def get_cache() -> Any:
     Redis is probed once per process; afterwards the decision sticks
     unless a live connection errors out.
     """
-    global _client, _client_checked, _fallback
+    global _client, _redis_cache, _client_checked, _fallback
 
     if not _client_checked:
         _client_checked = True
@@ -96,15 +138,19 @@ async def get_cache() -> Any:
                     socket_connect_timeout=2,
                 )
                 await _client.ping()
+                _redis_cache = _RedisJsonCache(_client)
             except Exception:
                 _client = None
+                _redis_cache = None
 
     if _client is not None:
         try:
             if await _client.ping():
-                return _client
+                return _redis_cache
         except Exception:
-            _client = None  # Redis died mid-flight — fall through to local
+            # Redis died mid-flight — fall through to local
+            _client = None
+            _redis_cache = None
     elif _fallback is not None:
         # Redis was already ruled out this process; stay local without
         # re-probing on every call (a recommendation path must not ping).
