@@ -655,7 +655,7 @@ of `AGENTS.md` stay; a layer's tables are a fourth:
   run, or one that changed since, is a layer that failed to load — which
   stops startup when the layer was enabled explicitly. With
   `CINE_REC_LAYERS_AUTO_MIGRATE=1` startup applies them instead.
-- `cine-rec layers drop --layer NAME` removes a layer's declared tables
+- `cine-rec layers drop <name> --yes` removes a layer's declared tables
   and its record, where the map put them. The layer's default schema
   goes only when nothing is left in it: what a layer kept without
   declaring it is not the engine's to remove.

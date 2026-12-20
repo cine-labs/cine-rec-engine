@@ -294,7 +294,7 @@ async def test_startup_names_a_migration_that_changed_after_it_ran():
         "migration '0001_vectors' changed after it ran — its checksum no longer matches the"
         " record. Put back the SQL that ran and add a new migration for the change; or, in a"
         " database that may be rebuilt, drop the layer's tables (`cine-rec layers drop"
-        " --layer mood`) and migrate again")
+        " mood --yes`) and migrate again")
 
 
 async def test_startup_applies_the_migrations_itself_when_asked(monkeypatch):
@@ -453,10 +453,10 @@ def test_the_command_can_ask_a_layer_for_its_tables_even_when_it_is_disabled(mon
 def test_the_parser_knows_the_two_commands():
     parser = cli.build_parser()
     assert parser.parse_args(["layers", "migrate"]).fn.__name__ == "cmd_layers_migrate"
-    args = parser.parse_args(["--dsn", "postgresql://u@h/db", "layers", "drop",
-                              "--layer", "a", "--layer", "b"])
-    assert args.fn.__name__ == "cmd_layers_drop" and (args.layers_to_drop, args.dsn) == (
-        ["a", "b"], "postgresql://u@h/db")
+    assert parser.parse_args(["layers", "migrate", "mood"]).name == "mood"
+    args = parser.parse_args(["--dsn", "postgresql://u@h/db", "layers", "drop", "a", "--yes"])
+    assert args.fn.__name__ == "cmd_layers_drop"
+    assert (args.name, args.yes, args.dsn) == ("a", True, "postgresql://u@h/db")
     assert parser.parse_args(["layers", "--dsn", "x", "migrate"]).dsn == "x"
     assert parser.parse_args(["layers", "migrate", "--dsn", "x"]).dsn == "x"
     for missing in (["layers"], ["layers", "drop"]):  # a command, and a layer's name, are required
@@ -504,7 +504,7 @@ async def test_migrate_applies_and_reports_each_layer(monkeypatch, capsys):
                                                message="no layer by that name is installed"),),
                      migrate=migrate)
 
-    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None)) == 1
+    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None, name=None)) == 1
 
     out, err = capsys.readouterr()
     assert out.splitlines() == ["mood: applied 0001_init", "quiet: up to date"]
@@ -515,8 +515,27 @@ async def test_migrate_applies_and_reports_each_layer(monkeypatch, capsys):
 
 async def test_migrate_says_when_no_layer_is_enabled(monkeypatch, capsys):
     commands(monkeypatch)
-    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None)) == 0
+    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None, name=None)) == 0
     assert capsys.readouterr().out.strip() == "no layer is enabled (CINE_REC_LAYERS is empty)"
+
+
+async def test_migrate_takes_one_layer_when_it_is_named(monkeypatch, capsys):
+    ran = []
+
+    def migrate(layer):
+        ran.append(layer.name)
+        return ["0001"]
+
+    def loaded(name):
+        return SimpleNamespace(name=name, layer=SimpleNamespace(name=name))
+
+    commands(monkeypatch, layers=(loaded("mood"), loaded("calm")), migrate=migrate)
+
+    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None, name="mood")) == 0
+    assert ran == ["mood"] and capsys.readouterr().out.strip() == "mood: applied 0001"
+
+    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None, name="nobody")) == 1
+    assert "no enabled layer is named 'nobody'" in capsys.readouterr().err
 
 
 async def test_migrate_reports_a_layer_that_could_not_load(monkeypatch, capsys):
@@ -525,7 +544,8 @@ async def test_migrate_reports_a_layer_that_could_not_load(monkeypatch, capsys):
 
     monkeypatch.setattr(cli, "_pool", pool_of)
     monkeypatch.setattr(reg, "build_registry", refusing)
-    assert await cli.cmd_layers_migrate(SimpleNamespace(dsn=None)) == 2
+    args = SimpleNamespace(dsn=None, name=None)
+    assert await cli.cmd_layers_migrate(args) == 2
     assert "api_version 99 is not supported" in capsys.readouterr().err
 
 
@@ -540,13 +560,17 @@ async def test_drop_names_what_it_dropped_and_needs_a_layer_to_know_its_tables(
     monkeypatch.setattr(reg, "table_names_of",
                         lambda name: ("vectors", "tags") if name == "mood" else ())
     commands(monkeypatch, drop=drop)
-    args = SimpleNamespace(dsn=None, layers_to_drop=["mood", "calm"])
-    assert await cli.cmd_layers_drop(args) == 0
+    asked = []
+    assert await cli.cmd_layers_drop(SimpleNamespace(dsn=None, name="mood", yes=False)) == 2
+    assert asked == []  # not a thing is touched without the word
+    assert "refusing to drop 'mood'" in capsys.readouterr().err
 
+    assert await cli.cmd_layers_drop(SimpleNamespace(dsn=None, name="mood", yes=True)) == 0
+    assert capsys.readouterr().out.strip() == "mood: dropped ext_mood.vectors, ext_mood.tags"
+
+    assert await cli.cmd_layers_drop(SimpleNamespace(dsn=None, name="calm", yes=True)) == 0
+    assert capsys.readouterr().out.strip() == "calm: no declared tables; its record is gone"
     assert asked == ["mood", "calm"]
-    assert capsys.readouterr().out.splitlines() == [
-        "mood: dropped ext_mood.vectors, ext_mood.tags",
-        "calm: no declared tables; its record is gone"]
 
 
 # --- on the request path -----------------------------------------------------------

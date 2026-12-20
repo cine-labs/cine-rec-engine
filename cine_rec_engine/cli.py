@@ -4,7 +4,7 @@
     cine-rec check   [--dsn ...]                    verify DSN, schema, table map
     cine-rec serve   [--host H] [--port P]          run the HTTP API (uvicorn)
     cine-rec layers migrate                         apply the layers' pending migrations
-    cine-rec layers drop --layer NAME               drop a layer's tables and its record
+    cine-rec layers drop <name> --yes               drop a layer's tables and their record
 
 Every subcommand takes --dsn, defaulting to DATABASE_URL then
 CINE_REC_DATABASE_URL — same resolution order as the serving layer.
@@ -89,7 +89,7 @@ async def _pool(args: argparse.Namespace):
 async def cmd_layers_migrate(args: argparse.Namespace) -> int:
     """Apply what the enabled layers have pending, each in its own
     transaction, and record it. A layer is never stopped for a migration
-    it is this command's job to run."""
+    it is this command's job to run. One layer only when it is named."""
     from .layers import LayerError, registry, storage
 
     pool = await _pool(args)
@@ -99,10 +99,16 @@ async def cmd_layers_migrate(args: argparse.Namespace) -> int:
         except LayerError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
+        chosen = [bound for bound in loaded.layers
+                  if getattr(args, "name", None) is None or bound.name == args.name]
         if not loaded.layers:
             print("no layer is enabled (CINE_REC_LAYERS is empty)")
+            return 0
+        if not chosen:
+            print(f"no enabled layer is named {args.name!r}", file=sys.stderr)
+            return 1
         failed = False
-        for bound in loaded.layers:
+        for bound in chosen:
             try:
                 ran = await storage.migrate(pool, bound.layer)
             except Exception as e:  # noqa: BLE001 — one layer's failure is said, the rest go on
@@ -119,25 +125,26 @@ async def cmd_layers_migrate(args: argparse.Namespace) -> int:
 
 
 async def cmd_layers_drop(args: argparse.Namespace) -> int:
-    """Drop each named layer's declared tables and its record in the
+    """Drop the named layer's declared tables and its record in the
     tracker. The layer need not be enabled; when it is not installed
-    either, there are no declared tables to drop and only the record goes.
-    Nothing else is touched."""
+    either, there are no declared tables to drop and only the record
+    goes. Nothing else is touched — and nothing at all without `--yes`."""
     from .layers import registry, storage
 
+    if not args.yes:
+        print(f"refusing to drop {args.name!r}: its tables and its record go for good"
+              " — pass --yes", file=sys.stderr)
+        return 2
     pool = await _pool(args)
     try:
-        failed = False
-        for name in args.layers_to_drop:
-            try:
-                dropped = await storage.drop(pool, name, registry.table_names_of(name))
-            except Exception as e:  # noqa: BLE001 — one layer's failure is said, the rest go on
-                print(f"{name}: ERROR — {e}", file=sys.stderr)
-                failed = True
-                continue
-            print(f"{name}: " + (f"dropped {', '.join(dropped)}" if dropped
-                                 else "no declared tables; its record is gone"))
-        return 1 if failed else 0
+        try:
+            dropped = await storage.drop(pool, args.name, registry.table_names_of(args.name))
+        except Exception as e:  # noqa: BLE001 — said, and the exit code carries it
+            print(f"{args.name}: ERROR — {e}", file=sys.stderr)
+            return 1
+        print(f"{args.name}: " + (f"dropped {', '.join(dropped)}" if dropped
+                                  else "no declared tables; its record is gone"))
+        return 0
     finally:
         await pool.close()
 
@@ -192,11 +199,14 @@ def build_parser() -> argparse.ArgumentParser:
     pl_sub = pl.add_subparsers(dest="layers_cmd", required=True)
     pm = pl_sub.add_parser("migrate", parents=[common],
                            help="apply the enabled layers' pending migrations")
+    pm.add_argument("name", nargs="?", default=None,
+                    help="only this layer's (default: every enabled layer's)")
     pm.set_defaults(fn=cmd_layers_migrate)
     pd = pl_sub.add_parser("drop", parents=[common],
                            help="drop a layer's tables and its migration record")
-    pd.add_argument("--layer", dest="layers_to_drop", action="append", required=True,
-                    metavar="NAME", help="a layer name; repeat it for several")
+    pd.add_argument("name", help="the layer")
+    pd.add_argument("--yes", action="store_true",
+                    help="confirm it: the layer's tables and record go for good")
     pd.set_defaults(fn=cmd_layers_drop)
     return p
 

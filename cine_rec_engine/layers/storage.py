@@ -154,7 +154,7 @@ def _refuse_changed(layer: str, steps: Sequence[Any], done: Dict[str, str]) -> N
             f"{layer}: migration {changed[0]!r} changed after it ran — its checksum no"
             " longer matches the record. Put back the SQL that ran and add a new"
             " migration for the change; or, in a database that may be rebuilt, drop"
-            f" the layer's tables (`cine-rec layers drop --layer {layer}`) and migrate"
+            f" the layer's tables (`cine-rec layers drop {layer} --yes`) and migrate"
             " again")
 
 
@@ -238,7 +238,7 @@ async def startup(pool: Any, layer: Any) -> Optional[str]:
             f"migration {changed[0]!r} changed after it ran — its checksum no longer"
             " matches the record. Put back the SQL that ran and add a new migration"
             " for the change; or, in a database that may be rebuilt, drop the layer's"
-            f" tables (`cine-rec layers drop --layer {name}`) and migrate again")
+            f" tables (`cine-rec layers drop {name} --yes`) and migrate again")
     if pending:
         return (
             f"{len(pending)} migration(s) not applied: {', '.join(pending)} — run"

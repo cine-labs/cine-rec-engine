@@ -108,8 +108,9 @@ versions follow [SemVer](https://semver.org/).
   records them in `cine_rec_layer_migrations`; a migration that ran and
   changed since is refused. At startup the engine checks instead — a
   layer with unapplied or changed migrations does not load — unless
-  `CINE_REC_LAYERS_AUTO_MIGRATE=1`. `cine-rec layers drop --layer NAME`
-  removes a layer's declared tables and its record.
+  `CINE_REC_LAYERS_AUTO_MIGRATE=1`. `cine-rec layers migrate [name]`
+  takes one layer; `cine-rec layers drop <name> --yes` removes a layer's
+  declared tables and its record, and nothing without `--yes`.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

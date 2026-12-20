@@ -230,7 +230,7 @@ async def test_the_commands_migrate_and_drop_end_to_end(clean_layer, dsn, monkey
     assert await run_cli("layers", "migrate") == 0
     assert "mood: up to date" in capsys.readouterr().out
 
-    assert await run_cli("layers", "drop", "--layer", "mood") == 0
+    assert await run_cli("layers", "drop", "mood", "--yes") == 0
     assert "mood: dropped ext_mood.vectors, ext_mood.tags" in capsys.readouterr().out
     assert not await exists(pool, "ext_mood.vectors") and not await schema_exists(pool, "ext_mood")
 
