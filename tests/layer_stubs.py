@@ -25,11 +25,12 @@ class Features:
     """A FeatureProvider: one constant per spec, for every pair."""
 
     def __init__(self, *specs: FeatureSpec, requires: Sequence[str] = (), value: float = 0.0,
-                 hook: Optional[Callable] = None) -> None:
+                 hook: Optional[Callable] = None, needs_core_vector: bool = False,
+                 offload: bool = False) -> None:
         self.specs = tuple(specs) or (FeatureSpec("f", "a feature", 0.0),)
         self.requires = frozenset(requires)
-        self.needs_core_vector = False
-        self.offload = False
+        self.needs_core_vector = needs_core_vector
+        self.offload = offload
         self.value = value
         self.hook = hook
         self.calls = 0

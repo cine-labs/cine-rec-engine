@@ -227,6 +227,7 @@ async def find_similar(
         await _hooks.enrich_candidates(svc, st)
 
     with _Timed("score"):
+        await _hooks.compute_features(svc, st)
         score_candidates(st)
 
     with _Timed("rerank"):

@@ -470,10 +470,17 @@ score(s, c) = core(s, c) + Σ_j w_ext_j · f_ext_j(s, c)
   score 0" are indistinguishable — both return `0.0`.
 - `score > 0` stays, on the full score. `raw_per_seed` keeps the full
   score, so `_reweight_from_raw` keeps working on a cache hit.
-- The stage takes the extension as one matrix that is already in range —
-  `SimilarState.ext_matrix`, shape (seeds, candidates, extension
-  features). Without a matrix the stage does not change at all, not even
-  the order of its float operations.
+- The stage takes the extension as one number per pair —
+  `SimilarState.ext_scores`, shape (seeds, candidates): the features
+  in range, times their weights, summed, and 0 where the genre gate said
+  no. `layers.hooks.compute_features` builds it right before the loop,
+  so the hot loop itself adds one float. Without it the stage does not
+  change at all, not even the order of its float operations.
+- When every extension weight is 0 the providers do not run: the sum is
+  0 whatever they would return, and a layer at its default weights costs
+  nothing. Nor does a provider whose `requires` no entity carries — an
+  Enricher that failed leaves its features at 0, which is what it would
+  compute from nothing.
 - With no layers the extension is empty and the addition never runs:
   the float operation order is identical to today.
 
@@ -1057,6 +1064,10 @@ favor — the layer does not change, the engine does:
   RFC's interface has none either — and validation asks for none.
 - **A file is not a switch of its own.** `CINE_REC_LAYER_PATHS` makes a
   layer available; `CINE_REC_LAYERS` alone decides what is on.
+- **A zero-weight layer is not computed.** Every `person_dna` feature
+  starts at weight 0. Running its providers would spend the budget, and
+  a failing one would mark answers degraded, for a sum that is 0 by
+  construction. `layers explain` computes a vector on demand instead.
 - **Scoring input stays off the rows.** The layer's Enricher writes five
   vectors per title. Carried onto the result rows they would multiply
   the cached payload for data only the scoring reads. A key a

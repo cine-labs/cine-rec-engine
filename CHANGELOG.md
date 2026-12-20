@@ -45,6 +45,17 @@ versions follow [SemVer](https://semver.org/).
   FeatureProvider reads (those are scoring input and stay out of the
   result list and the cache). A failing Enricher leaves its keys
   missing and changes nothing else.
+- FeatureProviders run in stage 7: one `compute_batch` per provider
+  over the whole (seeds × candidates) matrix, under the budget (in a
+  worker thread with `offload=True`). Values are clipped to the spec's
+  declared range and NaN becomes 0; a wrong shape is a failure of the
+  layer and its features score 0. What the providers add to each pair is
+  summed once, with the genre gate applied, and the core loop adds one
+  number per pair. `PairInputs` hands a provider the overview similarity
+  per pair and, when it sets `needs_core_vector`, the 28 core values;
+  `PairwiseFeature` builds a provider from one function per pair. A
+  layer whose feature weights are all 0 is not computed: it cannot
+  change a score.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache

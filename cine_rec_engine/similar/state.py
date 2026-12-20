@@ -74,4 +74,7 @@ class SimilarState:
     # The request's layer state (layers.runtime.LayerRun), created by the
     # first stage that calls a layer; None when none did.
     layer_run: Any = None
-    ext_matrix: Optional[list] = None
+    # What the layers add to each pair's score, (seeds, candidates): the
+    # extension features already multiplied by their weights and summed,
+    # 0.0 where the genre gate said no. None when no layer computed any.
+    ext_scores: Optional[list] = None

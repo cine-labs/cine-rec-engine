@@ -203,6 +203,10 @@ async def test_the_registry_builds_its_space_at_startup():
 
 
 # --- the scoring join --------------------------------------------------------
+#
+# `st.ext_scores` is what layers.hooks.compute_features leaves: per pair,
+# the extension features times their weights and summed, 0.0 where the
+# genre gate said no. The loop itself only adds.
 
 
 def _cand(i, **extra) -> dict:
@@ -222,14 +226,14 @@ def _scorer(monkeypatch, core):
     monkeypatch.setattr(service, "_score_pair_fast", score)
 
 
-def _state(registry, candidates, seeds=(155,), matrix=None, **kwargs) -> SimilarState:
+def _state(registry, candidates, seeds=(155,), scores=None, **kwargs) -> SimilarState:
     return SimilarState(
         req=resolve_request(list(seeds), **kwargs),
         seed_infos=[{"id": i, "media_type": "movie", "genres": ["Crime"]} for i in seeds],
         candidates=list(candidates),
         enriched={},
         layers=registry,
-        ext_matrix=matrix,
+        ext_scores=scores,
     )
 
 
@@ -240,17 +244,17 @@ async def ext_registry(*weights):
 
 async def test_the_extension_is_added_to_the_core_score_pair_by_pair(monkeypatch):
     _scorer(monkeypatch, lambda seed_id, cand: 1.0)
-    registry = await ext_registry(2.0, -1.0)  # weights of f0 and f1
-    #            candidate 0          candidate 1
-    matrix = [[[0.5, 0.0], [0.0, 1.0]],     # seed 155
-              [[0.0, 0.0], [0.25, 0.5]]]    # seed 27205
-    st = _state(registry, [_cand(1), _cand(2)], seeds=(155, 27205), matrix=matrix)
+    registry = await ext_registry(1.0)
+    #          candidate 1   candidate 2
+    scores = [[1.0, -1.0],     # seed 155
+              [0.0, 0.0]]      # seed 27205
+    st = _state(registry, [_cand(1), _cand(2)], seeds=(155, 27205), scores=scores)
 
     stage.score_candidates(st)
 
-    # cand 1: seed 155 gives 1 + 2·0.5 = 2; seed 27205 gives 1 → average 1.5
+    # cand 1: seed 155 gives 1 + 1 = 2; seed 27205 gives 1 → average 1.5
     # cand 2: seed 155 gives 1 − 1 = 0 (not kept for that seed); seed 27205 gives
-    #         1 + 0.5 − 0.5 = 1 → the average still divides by both seeds: 0.5
+    #         1 → the average still divides by both seeds: 0.5
     assert [(r["tmdb_id"], r["score"]) for r in st.results] == [(1, 1.5), (2, 0.5)]
     assert st.raw_per_seed == {1: {155: 2.0, 27205: 1.0}, 2: {27205: 1.0}}
 
@@ -258,7 +262,7 @@ async def test_the_extension_is_added_to_the_core_score_pair_by_pair(monkeypatch
 async def test_seed_weights_apply_to_the_whole_score(monkeypatch):
     _scorer(monkeypatch, lambda seed_id, cand: 0.0)
     registry = await ext_registry(1.0)
-    st = _state(registry, [_cand(1)], seeds=(155, 27205), matrix=[[[2.0]], [[6.0]]],
+    st = _state(registry, [_cand(1)], seeds=(155, 27205), scores=[[2.0], [6.0]],
                 seed_weights={155: 1.0, 27205: 3.0})
 
     stage.score_candidates(st)
@@ -267,51 +271,36 @@ async def test_seed_weights_apply_to_the_whole_score(monkeypatch):
     assert st.results[0]["score"] == pytest.approx(3.0)
 
 
-async def test_a_pair_the_genre_gate_rejects_gets_no_extension(monkeypatch):
-    _scorer(monkeypatch, lambda seed_id, cand: 1.0)  # a core score even through the gate
-    registry = await ext_registry(5.0)
-    matrix = [[[1.0], [1.0]]]
-    cands = [_cand(1, genres=["Comedy"]),                  # shares no genre with the seed
-             _cand(2, genres=["Comedy"], via="tmdb")]      # the same, but exempt
-    st = _state(registry, cands, matrix=matrix)
-
-    stage.score_candidates(st)
-
-    assert [(r["tmdb_id"], r["score"]) for r in st.results] == [(1, 1.0), (2, 6.0)]
-
-
 async def test_above_zero_is_judged_on_the_whole_score(monkeypatch):
     _scorer(monkeypatch, lambda seed_id, cand: 0.0 if cand["id"] == 1 else 1.0)
-    registry = await ext_registry(1.0, -4.0)
-    # cand 1: core 0 + 0.3 (exempt, so the gate lets the extension through)
-    # cand 2: core 1 − 2 = −1 → not kept
-    matrix = [[[0.3, 0.0], [0.0, 0.5]]]  # one seed, two candidates, two features
-    st = _state(registry, [_cand(1, via="knn"), _cand(2, via="knn")], matrix=matrix)
+    registry = await ext_registry(1.0)
+    # cand 1: core 0 + 0.3 → kept;   cand 2: core 1 − 2 → not kept
+    st = _state(registry, [_cand(1), _cand(2)], scores=[[0.3, -2.0]])
 
     stage.score_candidates(st)
 
     assert [(r["tmdb_id"], r["score"]) for r in st.results] == [(1, pytest.approx(0.3))]
 
 
-async def test_zero_weights_leave_the_core_score_bit_for_bit(monkeypatch):
-    _scorer(monkeypatch, lambda seed_id, cand: 0.1 + 0.2 if cand["id"] == 1 else 2.0 / 3)
-    cands = [_cand(1), _cand(2), _cand(3, via="tmdb")]
-    plain = _state(LayerRegistry.EMPTY, cands, seeds=(155, 27205))
-    stage.score_candidates(plain)
-
-    zeroed = _state(await ext_registry(0.0, 0.0), cands, seeds=(155, 27205),
-                    matrix=[[[7.5, -0.25]] * 3, [[-1.0, 0.0]] * 3])
-    stage.score_candidates(zeroed)
-    assert [r["score"] for r in zeroed.results] == [r["score"] for r in plain.results]
-    assert zeroed.raw_per_seed == plain.raw_per_seed
-
-
-async def test_without_a_matrix_nothing_is_added(monkeypatch):
+async def test_without_scores_nothing_is_added(monkeypatch):
     _scorer(monkeypatch, lambda seed_id, cand: 0.1 + 0.2 if cand["id"] == 1 else 2.0 / 3)
     cands = [_cand(1), _cand(2)]
     plain = _state(LayerRegistry.EMPTY, cands, seeds=(155, 27205))
     stage.score_candidates(plain)
-    # a registry WITH layer features, but nothing computed for this pool
-    loaded = _state(await ext_registry(9.0, -9.0), cands, seeds=(155, 27205))
+    # a registry WITH a layer feature, but nothing computed for this pool
+    loaded = _state(await ext_registry(9.0), cands, seeds=(155, 27205))
     stage.score_candidates(loaded)
     assert [r["score"] for r in loaded.results] == [r["score"] for r in plain.results]
+    assert loaded.raw_per_seed == plain.raw_per_seed
+
+
+async def test_a_zero_sum_leaves_the_core_score_bit_for_bit(monkeypatch):
+    _scorer(monkeypatch, lambda seed_id, cand: 0.1 + 0.2 if cand["id"] == 1 else 2.0 / 3)
+    cands = [_cand(1), _cand(2), _cand(3, via="tmdb")]
+    plain = _state(LayerRegistry.EMPTY, cands, seeds=(155, 27205))
+    stage.score_candidates(plain)
+    zeroed = _state(await ext_registry(1.0), cands, seeds=(155, 27205),
+                    scores=[[0.0, 0.0, -0.0]] * 2)
+    stage.score_candidates(zeroed)
+    assert [r["score"] for r in zeroed.results] == [r["score"] for r in plain.results]
+    assert zeroed.raw_per_seed == plain.raw_per_seed

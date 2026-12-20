@@ -60,6 +60,8 @@ __all__ = [
     "LayerPool",
     "MediaKey",
     "Migration",
+    "PairInputs",
+    "PairwiseFeature",
     "RecallChannel",
     "Recalled",
     "Reranker",
@@ -182,10 +184,47 @@ class FeatureProvider(Protocol):
     offload: bool  # run compute_batch in a worker thread, under the budget
 
     def compute_batch(
-        self, seeds: Sequence[Entity], cands: Sequence[Entity], pair: Any = None
+        self, seeds: Sequence[Entity], cands: Sequence[Entity],
+        pair: Optional["PairInputs"] = None,
     ) -> Array:
         """Shape (len(seeds), len(cands), len(specs))."""
         ...
+
+
+@dataclass(frozen=True)
+class PairInputs:
+    """What the engine already knows about every pair, handed to
+    `compute_batch` so a layer does not compute it twice.
+
+    overview_sim: the semantic similarity of each pair, (seeds, candidates)
+        — what the core's cosine feature reads.
+    core_vectors: the 28 core values of each pair, (seeds, candidates,
+        28) — only when the provider sets `needs_core_vector`: it costs
+        one `feature_vector` call per pair.
+    """
+
+    overview_sim: Sequence[Sequence[float]]
+    core_vectors: Optional[Sequence[Sequence[Sequence[float]]]] = None
+
+
+class PairwiseFeature:
+    """A FeatureProvider for features that are easiest to write per pair:
+    give `compute(seed, cand) -> one value per spec` and the matrix comes
+    out of it. For a small layer; a heavy one writes `compute_batch`
+    itself, once for the whole matrix."""
+
+    def __init__(self, compute: Callable[[Entity, Entity], Sequence[float]],
+                 specs: Sequence[FeatureSpec], requires: Sequence[str] = (),
+                 needs_core_vector: bool = False, offload: bool = False) -> None:
+        self._compute = compute
+        self.specs = tuple(specs)
+        self.requires = frozenset(requires)
+        self.needs_core_vector = needs_core_vector
+        self.offload = offload
+
+    def compute_batch(self, seeds: Sequence[Entity], cands: Sequence[Entity],
+                      pair: Optional[PairInputs] = None) -> Array:
+        return [[list(self._compute(seed, cand)) for cand in cands] for seed in seeds]
 
 
 @dataclass(frozen=True)

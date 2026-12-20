@@ -32,11 +32,11 @@ def score_candidates(st: SimilarState) -> None:
     weights = build_seed_weights(seed_infos, req.seed_weights)
     total_weight = sum(weights)
 
-    # The extension vector (RFC §6): core + Σ w_ext·f_ext. It exists only
-    # when a layer computed one, so without layers nothing here changes —
-    # not the order of the float operations.
-    ext_weights = st.layers.feature_space.ext_weights if st.ext_matrix is not None else ()
-    ext = st.ext_matrix if ext_weights else None
+    # The extension (RFC §6): core + Σ w_ext·f_ext. The layers compute the
+    # sum per pair before this loop (layers.hooks.compute_features); here
+    # it is one addition. None without layers, and then nothing in this
+    # function changes — not the order of the float operations.
+    ext = st.ext_scores
     # What a layer wrote for a candidate reaches its row — except the keys
     # a FeatureProvider reads: those are scoring input, and a vector per
     # row has no business in a result list or in the cache.
@@ -68,10 +68,8 @@ def score_candidates(st: SimilarState) -> None:
                 sp, cp, cand, cand_data, cand_genres_set,
                 overview_sim, w_list,
             )
-            if ext is not None and gate_passes(seed, cand, cand_genres_set):
-                # The genre gate is evaluated here, once, in Python: a
-                # pair it rejects gets no extension.
-                score += sum(w_ext * f_ext for w_ext, f_ext in zip(ext_weights, ext[si][ci]))
+            if ext is not None:
+                score += ext[si][ci]
             if score > 0:
                 seed_score_map[seed["id"]] = score
                 weighted_scores.append(score * w)
@@ -119,8 +117,9 @@ def gate_passes(seed: dict, cand: dict, cand_genres) -> bool:
     Classic-recall candidates must share a genre with the seed; a row
     with a `via` tag is exempt — its proximity signal is the
     qualification. The same condition `_score_candidate_vs_seed` returns
-    0.0 on, kept apart so an extension can tell "failed the gate" from
-    "scored 0". Unused by the core.
+    0.0 on, kept apart so the layers can tell "failed the gate" from
+    "scored 0": the core never calls it, `layers.hooks` does, once per
+    pair, before the extension is added.
     """
     base_genres = seed.get("genres", [])
     return not (
