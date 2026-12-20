@@ -10,6 +10,8 @@ time (see the seam note at the top of the function).
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import os
 import random
 from typing import Sequence, Union, Awaitable, Callable, Dict, List, Optional, Tuple
@@ -265,6 +267,7 @@ async def find_similar(
         f":emb={EMBEDDING_COLUMN}"
         f":xc={len(extra_candidates) if extra_candidates else (f'f{extra_limit}' if extra_factory else 0)}"
         f":fl={filters_fingerprint(session_filters)}"
+        f":cs={_caller_seed_fingerprint(seed_info_override, seed_vectors)}"
         f":v=3"  # cache format version — bump on any result-shape change
     )
     # Per-user prefetch: the exclusion set and the seed-saga block
@@ -994,6 +997,25 @@ def _balance_by_media_type(
     selected.sort(key=lambda x: x["score"], reverse=True)
 
     return selected
+
+
+def _caller_seed_fingerprint(
+    seed_info_override: Optional[dict],
+    seed_vectors: Optional[Dict[int, Dict[str, list]]],
+) -> str:
+    """Cache-key component for a seed the caller supplies instead of the
+    catalog.
+
+    /by-text passes the query as a virtual seed (id 0) and, with an
+    encoder, its embedding. The id is the same for every query, so keyed
+    on the ids alone each text query after the first was answered from
+    that one's entry for the rest of the TTL.
+    """
+    if not seed_info_override and not seed_vectors:
+        return "none"
+    payload = json.dumps([seed_info_override, seed_vectors], sort_keys=True,
+                         default=str, separators=(",", ":"))
+    return hashlib.blake2b(payload.encode("utf-8"), digest_size=8).hexdigest()
 
 
 def _build_seed_weights(

@@ -931,8 +931,8 @@ above.
 
 ## 14. Fixed alongside, and one open decision
 
-**Fixed before the snapshot was recorded**, because the snapshot would
-have frozen them:
+**Fixed alongside the decomposition.** Each one is a behavior change in
+its own commit, with a regression test.
 
 - `_reweight_from_raw` returned an empty list on a cache hit: both cache
   backends are JSON, so the int keys of `raw_per_seed` came back as
@@ -942,14 +942,45 @@ have frozen them:
   and every write failed inside the callers' `try/except`. A JSON
   adapter with the engine's cache surface now sits in front of the
   client.
+- `/by-text` queries shared one cache entry. The virtual seed has the
+  same id (0) for every query, and the key held only the *count* of the
+  extra candidates — so for the whole TTL, every text query after the
+  first was answered from that one's list. The key now carries a digest
+  of the caller-supplied seed: the query and, with an encoder, its
+  embedding.
 
-**Open — needs the owner's decision.** Outside candidates are merged
-after the core enrichment and the semantic similarity, and their
-`knn_similarity` is never harvested. So the user-vector ANN candidates
-of `recommend_for_user` and the anchor candidates of `/by-text` score on
-bigram cosine alone, with no enrichment — although the docstrings
-promise the distance feeds the cosine feature. Merging them earlier is a
-ranking change for both paths and needs a matching change in
-`rust/service`, regenerated parity fixtures and a snapshot update. Until
-it is decided, the core order stays as it is and only the layer Enrichers
+**Found by the live twin, left as they are.** The offline snapshot
+models both, so the decomposition cannot change them by accident.
+
+- *The KNN channel returns rows for a seed with no stored vector.* The
+  seed's vector comes from a subquery inside the statement; when the
+  seed has none, every distance is NULL, the `ORDER BY` has nothing to
+  sort by, and up to `limit` rows arrive in the scan's order — tagged
+  `via="knn"`, so exempt from the genre gate, with the cosine read as
+  0. `generate_knn_candidates` documents an empty list for this case.
+  `/by-text`'s virtual seed always hits it; a catalog title whose
+  embedding is missing hits it too. The same statement serves the Rust
+  port (`rust/db/src/recall.rs`).
+- *`/by-text` answers, but barely by the query.* The virtual seed has
+  no genres, no TMDB recommendations and no director, so everything the
+  other three channels return for it is empty. What reaches the scorer
+  is the unordered KNN rows above — enriched, and with an encoder given
+  the semantic similarity to the query's embedding — plus the real
+  recall (the encoder's nearest rows, or the popular slice without an
+  encoder), which arrives as outside candidates: no enrichment, no
+  semantic cosine. On the demo catalog without an encoder, three
+  unrelated queries returned the same titles in nearly the same order,
+  each computed on its own.
+
+**Open — needs the owner's decision.** Merge outside candidates before
+the core enrichment and the semantic similarity, harvest their
+`knn_similarity`, and let the KNN arm return nothing for a seed with no
+vector. Then the user-vector ANN candidates of `recommend_for_user` and
+the anchor candidates of `/by-text` score on their real cosine, with
+enrichment, and `/by-text` stops depending on rows no channel ranked.
+The empty-pool check has to move after the merge, or `/by-text` returns
+nothing. It is a ranking change for both paths and for every seed that
+lacks an embedding; it needs a matching change in `rust/service` and
+`rust/db`, regenerated parity fixtures and a snapshot update. Until it
+is decided, the core order stays as it is and only the layer Enrichers
 cover the final pool.

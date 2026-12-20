@@ -20,6 +20,8 @@ is under the same lock as the compute path.
 Regenerate deliberately, in a commit that says so:
     CINE_REC_SNAPSHOT_REGEN=1 pytest tests/test_find_similar_snapshot.py
 
+One guard rail rides along, below the matrix: the cache entry of a
+caller-supplied seed (/by-text) is keyed on the query.
 """
 
 from __future__ import annotations
@@ -288,3 +290,44 @@ async def test_find_similar_snapshot(case, monkeypatch):
     for i, (s, g) in enumerate(zip(stored, runs)):
         _assert_same(f"{case} (run {i + 1})", s, g)
 
+
+class _KeyedCache(cache_mod._TTLCache):
+    """The real in-process cache, noting every read and its key."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.reads: list[tuple[str, bool]] = []
+
+    async def get(self, key: str):
+        value = await super().get(key)
+        self.reads.append((key, value is not None))
+        return value
+
+
+async def test_each_text_query_gets_its_own_cache_entry(monkeypatch):
+    """/by-text's seed is the query itself, under the same id every time
+    (VIRTUAL_SEED_ID): the key has to carry the query, or the second one
+    is answered from the first one's entry."""
+    base = CASES["virtual_seed"]["kwargs"]
+    cache = _KeyedCache()
+
+    def request(**override) -> dict:
+        return dict(args=[VIRTUAL_SEED_ID], kwargs={**base, **override})
+
+    first = request(seed_info_override=build_virtual_seed(VIRTUAL_QUERY))
+    second = request(seed_info_override=build_virtual_seed("a slow film about a composer"))
+    await _run_once(monkeypatch, first, cache)
+    await _run_once(monkeypatch, second, cache)
+    await _run_once(monkeypatch, first, cache)
+
+    (first_key, _), (second_key, _), again = cache.reads
+    assert first_key != second_key
+    assert [hit for _, hit in cache.reads] == [False, False, True]
+    assert again[0] == first_key
+
+    # the query's embedding is part of its identity too
+    cache.reads.clear()
+    await _run_once(monkeypatch, request(
+        seed_vectors={VIRTUAL_SEED_ID: {"embedding": [0.9, 0.8, 0.7]}}), cache)
+    (other_key, hit), = cache.reads
+    assert other_key != first_key and not hit
