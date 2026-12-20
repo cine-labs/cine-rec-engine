@@ -170,7 +170,7 @@ async def find_similar(
             extra_factory=extra_factory, extra_limit=extra_limit,
             filters=filters, explore=explore, user_context=user_context,
             sync_mode=sync_mode, layers=layers)
-        cache_key = build_cache_key(svc, req)
+        cache_key = await _hooks.cache_key(svc, build_cache_key(svc, req))
         prefetch = start_user_prefetch(svc, req)
 
     cache = await get_cache()

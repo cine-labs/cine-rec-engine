@@ -137,7 +137,7 @@ cine_rec_engine/
     spaces.py              # Embedding spaces: binding, the startup check, a layer table's queries
     storage.py             # layer tables and migrations; what startup asks of them
     jobs.py                # build jobs: their order, the watermark, the record of every run
-    storage.py             # layer tables and migrations
+    tokens.py              # what the layers add to the cache key; the data tokens it read
     runtime.py             # budgets, error isolation, breaker, metrics
     hooks.py               # how the pipeline calls the layers: one function per extension point
     remote.py              # RemoteLayer
@@ -733,7 +733,11 @@ cache keeps working after the upgrade.
 
 - `cache_token()` is called at most once every 60 seconds per layer and
   kept in memory, so a finished build job empties the cache of stale
-  results within a minute, with no query per request.
+  results within a minute, with no query per request. A read runs on the
+  request path under its own short budget: one that raises or is too
+  slow keeps the previous token and is logged — a token is freshness,
+  never a reason to fail or hold a request. A layer without the hook has
+  the empty token.
 - A result produced with a layer that failed or timed out in that
   request is *degraded* and is stored with a 60-second TTL instead of an
   hour, so the problem never sticks in the cache.

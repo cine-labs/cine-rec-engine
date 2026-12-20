@@ -12,6 +12,7 @@ from typing import Dict, List, NamedTuple, Optional
 from loguru import logger
 
 from .. import metrics as _metrics
+from ..layers import hooks as _hooks
 from .state import SimilarRequest, SimilarState
 
 
@@ -59,7 +60,10 @@ async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHi
 
 async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
     """Store the list as it left the reranker. A failed store is logged
-    and forgotten: the cache is an optimization, never a dependency."""
+    and forgotten: the cache is an optimization, never a dependency.
+
+    An hour, as ever — but a minute when a layer failed or was skipped
+    on the way: that list lacks the layer (`layers.hooks.cache_ttl`)."""
     if not cache:
         return
     try:
@@ -71,7 +75,7 @@ async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
                 "seed_ids": [s["id"] for s in st.seed_infos],
                 "raw_per_seed": st.raw_per_seed,
             },
-            ttl=svc.CACHE_TTL,
+            ttl=_hooks.cache_ttl(svc, st),
         )
         _metrics.observe_cache("store")
         logger.debug(f"Recommendation cache STORE: {st.req.tmdb_ids}")

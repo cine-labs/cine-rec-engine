@@ -59,6 +59,7 @@ from .config import LayerSettings, from_env
 from .features import FeatureSpace
 from .spaces import BoundSpace, check_all
 from .storage import register_tables_of, startup as migrations_startup
+from .tokens import TokenKey
 from .runtime import DEFAULT_REQUEST_BUDGET_MS, LayerRuntime, env_request_budget_ms
 
 __all__ = [
@@ -156,6 +157,8 @@ class LayerRegistry:
     # Bound, not bare: a `BoundSpace` also carries what the database said
     # about its column at startup.
     spaces: Tuple[BoundSpace, ...] = field(init=False, default=())
+    # What the layers add to the cache key; the data tokens it read stay here.
+    tokens: TokenKey = field(init=False)
     migrations: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     jobs: Tuple[Tuple[BoundLayer, Any], ...] = field(init=False, default=())
     # The Rerankers by stage, each in the order it runs them: `order`,
@@ -179,6 +182,7 @@ class LayerRegistry:
         self.spaces = tuple(
             BoundSpace.bind(bound, space)
             for bound in self.layers for space in getattr(bound, "spaces"))
+        self.tokens = TokenKey(self.layers)
         if self.features:
             # Built here, so a weights file's problems surface at startup.
             self._feature_space = FeatureSpace.build(self)

@@ -35,9 +35,12 @@ from .registry import DEFAULT_MAX_PER_SEED, MIN_CHANNEL_ORDER, layers_of
 from .runtime import LayerValueError, json_safe
 
 __all__ = [
+    "DEGRADED_CACHE_TTL",
     "RECALL_RATING_FLOOR",
     "RECALL_RESERVE",
     "as_recalled",
+    "cache_key",
+    "cache_ttl",
     "compute_features",
     "enrich_candidates",
     "enrich_seeds",
@@ -300,6 +303,37 @@ async def compute_features(svc: Any, st: Any) -> None:
             if totals[si][ci] and not gate_passes(seed, cand, genre_sets[ci]):
                 totals[si][ci] = 0.0
     st.ext_scores = totals
+
+
+# --- the cache (RFC §9) --------------------------------------------------------
+
+#: How long a list computed while a layer failed or was skipped is cached
+#: — the service's hour otherwise.
+DEGRADED_CACHE_TTL = 60
+
+
+async def cache_key(svc: Any, key: str) -> str:
+    """The request's cache key with what the layers add on: a digest of
+    each enabled layer's name, version, data token and settings, and the
+    extension weights. A layer's build, an upgrade, a changed weight or
+    config empties the cache of its results by itself. The key as it is
+    when no layer is enabled."""
+    registry = layers_of(svc)
+    if registry.empty:
+        return key
+    part = await registry.tokens.value(svc.pool, registry.feature_space.ext_weights)
+    return f"{key}:ly={part}"
+
+
+def cache_ttl(svc: Any, st: Any) -> int:
+    """How long a computed list is cached: the service's hour — unless a
+    layer failed or was skipped while it was computed. That list lacks
+    the layer, so it is kept a minute, and the problem never sticks in
+    the cache for an hour."""
+    run = getattr(st, "layer_run", None)
+    if run is not None and run.degraded:
+        return DEGRADED_CACHE_TTL
+    return svc.CACHE_TTL
 
 
 # --- an embedding space on a layer's own table ------------------------------

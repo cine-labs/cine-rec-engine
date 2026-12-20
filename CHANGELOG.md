@@ -119,6 +119,17 @@ versions follow [SemVer](https://semver.org/).
   successful run, so the next run sees what changed in between — `None`
   on a first run and with `--full`. A job that fails ends that layer's
   build there; two builds of one layer do not overlap.
+- The cache knows the layers (`cine_rec_engine/layers/tokens.py`): with
+  layers enabled the key keeps its `:v=3` and gains `:ly=<12 hex>` — a
+  digest of every enabled layer's name, version, data token and config,
+  and of the extension weights — so a layer's build, an upgrade or a
+  changed weight empties the cache of its results by itself. The token
+  is what a layer's `cache_token(pool)` returns, what its last build
+  wrote; it is read at most once a minute per layer and kept in memory,
+  and a read that fails or is slow keeps the previous one. A list that
+  was computed while a layer failed, timed out or was skipped is stored
+  for 60 seconds instead of an hour. With no layer enabled the key and
+  the TTL are what they were.
 
 ### Fixed
 - `/by-text` answered every text query from the first one's cache
