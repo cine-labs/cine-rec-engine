@@ -22,20 +22,14 @@ from .config import (
     MMR_ENABLED,
     MMR_LAMBDA,
 )
-from .queries import (
-    apply_recall_filters,
-    enrich_candidates_batch,
-    filters_fingerprint,
-)
 from .scoring import (
     canonical_genres,
-    optimize_candidate_selection,
-    semantic_overview_similarity_batch,
 )
 from .tmdb_recs import ensure_seeds_synced, start_background_sync
 from .similar.personalize import personalize, start_user_prefetch
 from .similar.cache_io import cache_lookup, cache_store
 from .similar.cache_io import reweight_from_raw as _reweight_from_raw  # noqa: F401 — the old name
+from .similar.enrich import enrich_pool, prefilter
 from .similar.recall import assemble_pool, recall_pool
 from .similar.seeds import attach_seed_cinematic, load_seed_infos
 from .similar.state import SimilarState
@@ -189,11 +183,7 @@ async def find_similar(
     cache_key = build_cache_key(svc, req)
     # stages read `req`; what is still inline below keeps the local names
     tmdb_ids = req.tmdb_ids
-    emb_column = req.emb_column
-    sem_cols = [emb_column] if emb_column else None
-    sem_wts = [1.0] if emb_column else None
     score_weights = req.score_weights
-    session_filters = req.session_filters
     resolved_sync_mode = req.sync_mode
     prefetch = start_user_prefetch(svc, req)
 
@@ -239,78 +229,14 @@ async def find_similar(
         logger.debug(f"Recommendation: no candidates for {tmdb_ids}")
         return []
     candidates = st.candidates
-    knn_sim_by_seed = st.seed_sim_by_seed
-    seen_ids = st.seen_ids
-    seed_id_set = set(tmdb_ids)
 
-    # 2b. Session filters at the recall boundary — before scoring and
-    # the limit cut, so limit semantics stay honest (RFC §3).
-    if session_filters:
-        candidates = await apply_recall_filters(
-            svc.pool, candidates, session_filters)
-        if not candidates:
-            logger.debug(
-                f"Recommendation: filters {filters_fingerprint(session_filters)}"
-                f" removed every candidate for {tmdb_ids}")
-            return []
+    if not await prefilter(svc, st):
+        return []
 
-    # 3. Merge all seed genres for pre-filtering
-    all_genres: list[str] = []
-    for s in seed_infos:
-        all_genres.extend(s["genres"])
-
-    # 4. Pre-filter candidates
-    candidates = optimize_candidate_selection(candidates, all_genres, target_count=150)
-
-    # 5. Batch-enrich candidates with director, cast, keywords
-    candidate_ids = [c["id"] for c in candidates]
-    enriched = await enrich_candidates_batch(
-        svc.pool, candidate_ids, media_types=[c["media_type"] for c in candidates]
-    )
-
-    # 5b. Precompute semantic overview similarity for every seed × candidate
-    # pair via pgvector — ONE batched cross-join query per blend column
-    # instead of one query per seed. `_score_candidate_vs_seed` is
-    # synchronous, so we fetch all similarities up-front and pass them
-    # in. Similarities already harvested from the KNN ranking results
-    # are kept (they are the same cosine, computed for free). Missing
-    # embeddings silently degrade to legacy bigram similarity.
-    seed_sim_by_seed: dict[int, dict[int, float]] = knn_sim_by_seed
-    if candidate_ids:
-        try:
-            batched = await semantic_overview_similarity_batch(
-                svc.pool,
-                [s["id"] for s in seed_infos],
-                candidate_ids,
-                columns=sem_cols,
-                weights=sem_wts,
-                seed_vectors=seed_vectors,
-            )
-        except Exception as e:
-            logger.debug(f"batched semantic similarity failed: {e}")
-            batched = {}
-        for sid, cmap in batched.items():
-            existing = seed_sim_by_seed.setdefault(sid, {})
-            for cid, sim in cmap.items():
-                existing.setdefault(cid, sim)
-
-    # 5b. Caller-injected candidates (e.g. user-vector ANN, §F.1):
-    # merged through the same dedup + seed guard as recall channels.
-    # The factory form resolves HERE — a cache hit returns before this
-    # point, so its ANN query never runs when the list is already
-    # cached. A factory failure degrades to no extras, like the eager
-    # path in recommend_for_user always has.
-    if extra_factory and not extra_candidates:
-        try:
-            extra_candidates = await extra_factory()
-        except Exception as e:
-            logger.debug(f"extra candidates factory failed: {e}")
-            extra_candidates = None
-    if extra_candidates:
-        for c in extra_candidates:
-            if c["id"] not in seen_ids and c["id"] not in seed_id_set:
-                seen_ids.add(c["id"])
-                candidates.append(c)
+    await enrich_pool(svc, st)
+    candidates = st.candidates
+    enriched = st.enriched
+    seed_sim_by_seed = st.seed_sim_by_seed
 
     # 6. Score each candidate vs ALL seeds, weighted average
     weights = _build_seed_weights(seed_infos, seed_weights)
