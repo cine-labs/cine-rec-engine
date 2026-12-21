@@ -155,14 +155,17 @@ pub async fn recommend_for_user(
     //    exploration/balance (the compute already balanced on rounded
     //    scores; the user pass RE-balances after filtering — exactly
     //    Python's double-balance shape)
-    let seed_id_set: HashSet<i64> = seeds.iter().map(|s| s.0).collect();
+    // the seeds' own titles: typed seeds, so each guards its own title
+    let seed_keys: HashSet<crate::similar::CandKey> = crate::similar::seed_guard_keys(
+        &seeds.iter().map(|(id, mt, _)| (*id, Some(mt.clone()))).collect::<Vec<_>>(),
+    );
     let merged = match &spec.frozen_exclusions {
         Some(frozen) => Some(frozen.iter().cloned().collect()),
         None => merged_exclusions(db, Some(HashSet::new()), Some(spec.user_id)).await?,
     };
-    let blocked = seed_saga_blocked(db, &seed_id_set)
+    let blocked = seed_saga_blocked(db, &seed_keys)
         .await?
-        .unwrap_or_else(|| seed_id_set.clone());
+        .unwrap_or_else(|| seed_keys.clone());
 
     let mut tilt_ctx = TiltContext {
         uvec: uvec.clone(),
@@ -189,7 +192,7 @@ pub async fn recommend_for_user(
         .collect();
 
     let filtered =
-        apply_user_filters(db, items, &merged.unwrap_or_default(), &seed_id_set, Some(blocked))
+        apply_user_filters(db, items, &merged.unwrap_or_default(), &seed_keys, Some(blocked))
             .await?;
     let tilted = apply_user_tilt(
         db,

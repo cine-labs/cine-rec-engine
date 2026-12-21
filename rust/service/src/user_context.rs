@@ -12,7 +12,7 @@ use cine_rec_db::recall2::fetch_embeddings_batch;
 use cine_rec_db::user_vector::ensure_user_vector;
 use cine_rec_db::watched::{get_user_dislikes, get_user_recommendation_exclusions};
 
-use crate::similar::{balance_by_media_type, ScoredItem};
+use crate::similar::{balance_by_media_type, CandKey, ScoredItem};
 
 /// `USER_TILT_ALPHA` (config.py) — the caller-owned constant, mirrored
 /// here as the deployment default.
@@ -156,14 +156,27 @@ pub fn insert_exploration(
 // ---------------------------------------------------------------------------
 
 /// `seed_saga_blocked` — the seeds plus every member of their
-/// collections; None on fetch failure (the caller falls back to the
-/// bare seed ids inside the filter pass — same degrade).
+/// collections, as (id, media_type) keys; None on fetch failure (the
+/// caller falls back to the seed keys inside the filter pass — same
+/// degrade). `seeds` is the request's guard (`seed_guard_keys`: a bare
+/// id is already both media). Sagas are movie collections, so only a
+/// movie seed looks one up — tv 155 never blocks movie 155's saga.
 pub async fn seed_saga_blocked(
     db: &Db,
-    seed_ids: &HashSet<i64>,
-) -> Result<Option<HashSet<i64>>, DbError> {
-    if seed_ids.is_empty() {
+    seeds: &HashSet<CandKey>,
+) -> Result<Option<HashSet<CandKey>>, DbError> {
+    if seeds.is_empty() {
         return Ok(Some(HashSet::new()));
+    }
+    let mut movie_seeds: Vec<i64> = seeds
+        .iter()
+        .filter(|(_, mt)| mt == "movie")
+        .map(|(id, _)| *id)
+        .collect();
+    movie_seeds.sort_unstable();
+    movie_seeds.dedup();
+    if movie_seeds.is_empty() {
+        return Ok(Some(seeds.clone()));
     }
     let sql = db.sql(
         "SELECT DISTINCT m2.id \
@@ -173,18 +186,18 @@ pub async fn seed_saga_blocked(
              SELECT s.collection_id FROM {t_tmdb_movies} s \
              WHERE s.id = ANY($1::bigint[]) AND s.collection_id > 0)",
     )?;
-    let mut sorted: Vec<i64> = seed_ids.iter().copied().collect();
-    sorted.sort_unstable();
     match db
-        .fetch(&sql, &[("ids", Bind::I64Array(sorted))])
+        .fetch(&sql, &[("ids", Bind::I64Array(movie_seeds))])
         .await
     {
         Ok(rows) => {
-            let mut out: HashSet<i64> = seed_ids.clone();
-            out.extend(
-                rows.iter()
-                    .map(|r| row::opt_i64(r, "id").ok().flatten().unwrap_or_default()),
-            );
+            let mut out: HashSet<CandKey> = seeds.clone();
+            out.extend(rows.iter().map(|r| {
+                (
+                    row::opt_i64(r, "id").ok().flatten().unwrap_or_default(),
+                    "movie".to_string(),
+                )
+            }));
             Ok(Some(out))
         }
         Err(_) => Ok(None),
@@ -311,21 +324,23 @@ pub async fn apply_exploration(
 /// `apply_user_filters` — watched filtering + saga advancement + the
 /// final seed guard, one merged pass. A saga slot advances to the
 /// collection's FIRST UNWATCHED member; a whole-watched saga drops its
-/// slot. Swap collisions dedup by (id, media_type).
+/// slot. Swap collisions dedup by (id, media_type). The seed guard and
+/// the block are (id, media_type) keys (`seed_guard_keys`), so a series
+/// is not dropped for sharing its TMDB id with a movie seed.
 pub async fn apply_user_filters(
     db: &Db,
     results: Vec<ScoredItem>,
     watched: &HashSet<(i64, String)>,
-    seed_ids: &HashSet<i64>,
-    blocked: Option<HashSet<i64>>,
+    seeds: &HashSet<CandKey>,
+    blocked: Option<HashSet<CandKey>>,
 ) -> Result<Vec<ScoredItem>, DbError> {
     // blocked: prefetched saga block, else computed here; None on
-    // fetch failure degrades to the bare seed ids
+    // fetch failure degrades to the seed keys
     let blocked = match blocked {
         Some(b) => b,
-        None => seed_saga_blocked(db, seed_ids)
+        None => seed_saga_blocked(db, seeds)
             .await?
-            .unwrap_or_else(|| seed_ids.clone()),
+            .unwrap_or_else(|| seeds.clone()),
     };
 
     // saga members (movie collections), release-date order
@@ -374,13 +389,15 @@ pub async fn apply_user_filters(
     let mut out: Vec<ScoredItem> = Vec::new();
     let mut seen_keys: HashSet<(i64, String)> = HashSet::new();
     for mut r in results {
-        if blocked.contains(&r.tmdb_id) {
+        let media = if r.media_type.is_empty() { "movie" } else { r.media_type.as_str() };
+        if blocked.contains(&(r.tmdb_id, media.to_string())) {
             continue;
         }
         let saga = members.get(&r.collection_id.unwrap_or(0));
         if let Some(saga) = saga {
             let target = saga.iter().find(|m| {
-                !blocked.contains(&m.id) && !watched.contains(&(m.id, "movie".to_string()))
+                let key = (m.id, "movie".to_string());
+                !blocked.contains(&key) && !watched.contains(&key)
             });
             let Some(target) = target else {
                 continue; // the user watched (or seeded) the entire saga
