@@ -35,6 +35,7 @@ import atexit
 import json
 import math
 import threading
+from collections import Counter
 from concurrent.futures import Future
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
@@ -447,8 +448,24 @@ class _RemoteReranker:
         if not isinstance(answer, list):
             raise LayerValueError("/rerank must answer a list of rows, not "
                                   + type(answer).__name__)
-        originals = {row["tmdb_id"]: row for row in rows}
-        return [{**originals.get(row.get("tmdb_id"), {}), **row} if isinstance(row, Mapping)
+
+        def key(row: Mapping) -> tuple:
+            return (row.get("tmdb_id"), row.get("media_type") or "movie")
+
+        # A row is its (tmdb_id, media_type): a movie and a series may share
+        # an id. An answer row that dropped its media_type still finds its
+        # original by the id, when only one row had that id.
+        originals = {key(row): row for row in rows}
+        id_counts = Counter(row.get("tmdb_id") for row in rows)
+        by_id = {row.get("tmdb_id"): row for row in rows
+                 if id_counts[row.get("tmdb_id")] == 1}
+
+        def original(row: Mapping) -> Mapping:
+            if row.get("media_type"):
+                return originals.get(key(row), {})
+            return by_id.get(row.get("tmdb_id"), {})
+
+        return [{**original(row), **row} if isinstance(row, Mapping)
                 else row  # not a row: the engine says so
                 for row in answer]
 

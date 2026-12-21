@@ -2,8 +2,10 @@
 merge that folds their rows into one candidate pool.
 
 The merge walks a seed-major × channel-minor matrix in the fixed channel
-order, so which row wins a duplicated id — and the `via` tag it carries
-— does not depend on which channels batch their query."""
+order, so which row wins a duplicated title — and the `via` tag it
+carries — does not depend on which channels batch their query. A title
+is (id, media_type): TMDB ids collide across media, and movie 155 and
+tv 155 are two candidates."""
 
 from __future__ import annotations
 
@@ -24,7 +26,7 @@ from ..queries import (
     generate_tmdb_rec_candidates,
     generate_tmdb_rec_candidates_batch,
 )
-from .state import SimilarRequest, SimilarState
+from .state import MediaKey, SimilarRequest, SimilarState, media_key, seed_guard
 
 
 class CoreChannel:
@@ -139,7 +141,7 @@ class _DirectorChannel(CoreChannel):
                 return_exceptions=True)
 
 
-# The merge order below: it decides who wins a duplicated id.
+# The merge order below: it decides who wins a duplicated title.
 CORE_CHANNELS: tuple = tuple(
     sorted((_GenreChannel(), _KnnChannel(), _TmdbRecsChannel(), _DirectorChannel()),
            key=lambda ch: ch.order))
@@ -162,11 +164,14 @@ async def recall_pool(svc, st: SimilarState) -> None:
 def assemble_pool(st: SimilarState) -> None:
     """Fold the channels' rows into `st.candidates`, and harvest the
     cosine the KNN ranking already computed into `st.seed_sim_by_seed`
-    (no need to redo it per pair)."""
-    seed_id_set = set(st.req.tmdb_ids)
-    seen_ids: set = set()
+    (no need to redo it per pair).
+
+    One row per (id, media_type), the first the walk meets; the seeds'
+    own titles (`seed_guard`) never enter."""
+    guarded = seed_guard(st.req)
+    seen_keys: set = set()
     candidates: List[dict] = []
-    knn_sim_by_seed: dict[int, dict[int, float]] = {}
+    knn_sim_by_seed: dict[int, dict[MediaKey, float]] = {}
     for si, seed in enumerate(st.seed_infos):
         for channel, rows_per_seed in zip(st.channel_names, st.channel_rows):
             res = rows_per_seed[si]
@@ -178,18 +183,15 @@ def assemble_pool(st: SimilarState) -> None:
                 continue
             _metrics.observe_channel(channel, len(res))
             if channel == "KNN" and res:
-                sims = {c["id"]: c["knn_similarity"] for c in res if c.get("knn_similarity")}
+                sims = {media_key(c): c["knn_similarity"]
+                        for c in res if c.get("knn_similarity")}
                 if sims:
                     knn_sim_by_seed[seed["id"]] = sims
             for c in res:
-                # TODO (tech-debt): the pool dedups by bare id — a
-                # movie/tv pair sharing a TMDB id collapses to whichever
-                # the channel returned first. The key should be
-                # (id, media_type), but changing it breaks parity with
-                # the Rust implementation; documented on both sides.
-                if c["id"] not in seen_ids and c["id"] not in seed_id_set:
-                    seen_ids.add(c["id"])
+                key = media_key(c)
+                if key not in seen_keys and key not in guarded:
+                    seen_keys.add(key)
                     candidates.append(c)
     st.candidates = candidates
-    st.seen_ids = seen_ids
+    st.seen_keys = seen_keys
     st.seed_sim_by_seed = knn_sim_by_seed

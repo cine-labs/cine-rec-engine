@@ -67,6 +67,20 @@ async def test_the_pass_runs_as_filters_then_tilt_then_the_cut():
     assert len(out) == 4
 
 
+async def test_a_seed_with_a_media_type_reaches_the_passes_as_its_key():
+    """The seed guard of the per-user passes is the recall's: a keyed seed
+    guards its own title, a bare id stays a bare id (both media)."""
+    svc = _Svc()
+    req = resolve_request([(155, "movie"), (1396, "tv")], limit=4, user_id=7,
+                          exclude=set(), user_context={})
+    prefetch = stage.start_user_prefetch(svc, req)
+
+    await stage.personalize(svc, req, prefetch, ROWS, 1.0)
+
+    assert svc.calls[1] == ["blocked", [(155, "movie"), (1396, "tv")]]
+    assert svc.calls[2][2] == [(155, "movie"), (1396, "tv")]
+
+
 async def test_a_context_exclusion_set_skips_the_lookup_and_joins_the_request_set():
     svc = _Svc()
     req = resolve_request(155, limit=4, user_id=7, exclude={(9, "movie")},

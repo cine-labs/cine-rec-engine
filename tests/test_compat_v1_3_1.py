@@ -22,8 +22,9 @@ What is covered, one test per promise:
   per-user passes, a compute and a cache hit each) give 1.3.1's rows in
   1.3.1's order with 1.3.1's scores, and 1.3.1's calls to the per-user
   passes; and no statement reads a layer's table. Three answers differ
-  on purpose — fixes in the 1.4.0 changelog — and their tests below pin
-  the difference to exactly what the fix says.
+  on purpose — fixes in the 1.4.0 changelog — and a fourth since 1.4.0
+  (a series that shares a movie's TMDB id is its own candidate); their
+  tests below pin the difference to exactly what the fix says.
 - The public Python surface: every public module of 1.3.1, and every
   function, class, method and constant such a module defines or lists
   in `__all__`, is still importable from where it was, and every
@@ -75,6 +76,10 @@ INTENDED = {
     ("user_context_without_exclude", 2),  # a cache hit explored, a compute did not
     ("cinematic_by_media_type", 1),       # a table shape 1.3.1 did not read
     ("cinematic_by_media_type", 2),
+    # Unreleased: candidates are (id, media_type) — the one case whose
+    # pool holds a movie and a series sharing an id
+    ("cross_media_keys", 1),
+    ("cross_media_keys", 2),
 }
 
 
@@ -195,6 +200,28 @@ async def test_cinematic_media_type_changes_only_that_table_shape(monkeypatch):
     new = await _both_runs(monkeypatch, "cinematic_id_only")
     for i in (0, 1):
         _same_rows(old[i]["results"], new[i]["results"], f"id-only run {i + 1}")
+
+
+@pytest.mark.skipif(RECORD, reason="checks intended changes after 1.3.1")
+async def test_a_series_sharing_a_movies_id_is_the_only_new_row(monkeypatch):
+    """Unreleased, Fixed: the pool dedups by (id, media_type), so movie 155
+    and tv 155 are two candidates. In `cross_media_keys` (seeds movie 27205
+    and tv 1396) tv 155 used to collapse into movie 155. Now it is one new
+    row; every other row is 1.3.1's, in 1.3.1's order with 1.3.1's score,
+    on the compute and on the cache hit."""
+    old = _recorded("cross_media_keys")
+    new = await _both_runs(monkeypatch, "cross_media_keys")
+    for i, where in ((0, "compute"), (1, "hit")):
+        keys = [(r["tmdb_id"], r["media_type"]) for r in new[i]["results"]]
+        assert keys.count((155, "tv")) == 1, where
+        assert keys.count((155, "movie")) == 1, where
+        assert (155, "tv") not in [(r["tmdb_id"], r["media_type"])
+                                   for r in old[i]["results"]], where
+        rest = [r for r in new[i]["results"]
+                if (r["tmdb_id"], r["media_type"]) != (155, "tv")]
+        _same_rows(old[i]["results"], rest, where)
+        for key in ("user_calls", "semantic_calls", "sync_calls", "factory_calls"):
+            assert old[i][key] == new[i][key], (where, key)
 
 
 # --- the public Python surface --------------------------------------------
