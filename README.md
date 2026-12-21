@@ -123,8 +123,8 @@ curl 'localhost:8000/v1/gorse/recommend/42?limit=12'   # Gorse adapter: ["155:mo
 curl 'localhost:8000/v1/page?user_id=42&rows=top_picks,because:155,discover,hidden_gems'
 curl 'localhost:8000/v1/by-text?q=like+Inception+but+darker'
 curl -X POST localhost:8000/v1/feedback -d '{"token":"<impression>","outcome":"watch","tmdb_id":111}'
-curl 'localhost:8000/health'
-curl 'localhost:8000/metrics'   # latency histogram, cache hit rate, channel coverage (Prometheus text)
+curl 'localhost:8000/health'    # DB readiness, and each enabled layer's status
+curl 'localhost:8000/metrics'   # latency (whole request and per stage), cache hit rate, channel coverage, layer hooks (Prometheus text)
 ```
 
 `/v1/*` are the only data paths — the bare pre-1.0 aliases (`/similar`,
@@ -342,6 +342,10 @@ published, and neither is hidden.
   up for exploration without burying the top-3.
 - **Degrades gracefully** — no embeddings? no TMDB rec cache? no Redis?
   Those channels switch off; the rest of the engine keeps working.
+- **Extensible by layers** — features, recall channels, data and
+  reranks join from outside the core, each under a budget and a circuit
+  breaker that switch it off rather than fail a request. None is
+  enabled by default ([Layers](#layers)).
 
 ## The published weights
 
@@ -422,8 +426,28 @@ CINE_REC_LAYER_PATHS=$PWD/examples/layers/same_language/same_language/layer.py:L
 [`examples/layers/same_language/`](examples/layers/same_language/) is
 the smallest layer there is, and `cine-rec layers new <name>` writes a
 project to start from, with the engine's contract as its tests.
-[docs/layers.md](docs/layers.md) has the rest; the layer API is
-[provisional](docs/stability.md#provisional-the-layer-api).
+
+```bash
+cine-rec layers list            # what this process can reach, and what CINE_REC_LAYERS turns on
+cine-rec layers check           # the startup validation, without a server
+cine-rec layers migrate [name]  # a layer's own tables, never the catalog's
+cine-rec layers build [name]    # its build jobs, in dependency order
+```
+
+A layer can also live behind an HTTP endpoint (`RemoteLayer`), with
+none of its code in the engine's process. `/health` lists each enabled
+layer as `ok` or `degraded`, `/metrics` counts every hook's outcome,
+`eval/tune_weights.py --layers` fits a layer's feature weights next to
+the core's, and `benchmarks/bench_e2e.py --layers` measures what each
+hook costs.
+
+[docs/layers.md](docs/layers.md) is how to enable, configure and write
+one; [docs/rfc-layers.md](docs/rfc-layers.md) is why it is shaped as it
+is. The layer API is
+[provisional](docs/stability.md#provisional-the-layer-api). With no
+layer enabled every answer is the one 1.3.1 gave, apart from the fixes
+in the [changelog](CHANGELOG.md) — `tests/test_compat_v1_3_1.py` checks
+it against values recorded from the v1.3.1 tag.
 
 ## Feeding it data
 
@@ -449,13 +473,15 @@ demo/               one-command demo: 830 bundled titles, no API key
 deploy/             self-host compose: env knobs + optional table map
 examples/gorse/     Gorse External Recommender compose + sync
 examples/layers/    a layer of one feature — the smallest there is
-eval/               pairwise/NDCG harness + the demo judgments
+eval/               pairwise/NDCG harness + the demo judgments + the public tuner
+benchmarks/         scoring hot loop, end-to-end and personalization benchmarks
 models/             embedding sidecar — YOUR encoders plug in here
 docs/schema.sql     canonical split schema (movies | tv) + engine views
 docs/user_data.sql  user layer: events, feedback, stats, vectors
 docs/data.md        one-call ingest, filters, rate limits, acceptance rule
 docs/personalization.md  w_i formulas, user vectors, recommend_for_user
 docs/layers.md      what a layer adds, how to enable one, how to write one
+docs/rfc-layers.md  the layers' design of record
 examples/           runnable snippets
 tests/              offline unit tests (no DB needed)
 ```
@@ -513,7 +539,7 @@ an embedding space for `find_similar` —
 
 ## Roadmap
 
-See [ROADMAP.md](ROADMAP.md) — history-based personalization shipped in 0.3–0.4; on-demand user vectors + the HTTP API/Docker service shipped in 0.10; next: controlled personalized item-to-item.
+See [ROADMAP.md](ROADMAP.md) — history-based personalization shipped in 0.3–0.4; on-demand user vectors + the HTTP API/Docker service in 0.10, then controlled personalized item-to-item; layers in 1.4. Every release is in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

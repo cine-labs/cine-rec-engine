@@ -53,6 +53,15 @@ and regression hardening (bigger judgments, local integration harness).
 - **Schema migrator** — versions the expected schema so upgrades are
   `engine.migrate(pool)`.
 
+## v1.4 — layers — ✅ SHIPPED (1.4.0)
+
+Features, recall channels, Enrichers, Rerankers and embedding spaces
+join the engine from outside the core, each under a budget and a
+circuit breaker, loaded only when `CINE_REC_LAYERS` names them; with
+none enabled the engine answers as 1.3.1 did. The API is provisional —
+how to use it is [docs/layers.md](docs/layers.md), why it is shaped as
+it is [docs/rfc-layers.md](docs/rfc-layers.md).
+
 ## Dropped — public learning loop
 
 The weight-fitting harness (trainer CLI over graded pairs) is out of
