@@ -192,7 +192,7 @@ def test_the_merge_is_seed_major_then_channel_minor_so_the_first_row_seen_wins()
     # id 1 keeps the genre tag it arrived with; id 3 keeps "knn"
     assert [(c["id"], c.get("via")) for c in st.candidates] == [
         (1, "genre"), (3, "knn"), (9, None), (2, None)]
-    assert st.seen_ids == {1, 3, 9, 2}
+    assert st.seen_keys == {(1, "movie"), (3, "movie"), (9, "movie"), (2, "movie")}
 
 
 def test_seeds_never_enter_their_own_pool():
@@ -200,7 +200,7 @@ def test_seeds_never_enter_their_own_pool():
                  tmdb_ids=(155, 27205))
 
     assert [c["id"] for c in st.candidates] == [5]
-    assert st.seen_ids == {5}
+    assert st.seen_keys == {(5, "movie")}
 
 
 def test_the_knn_cosine_is_harvested_per_seed_and_only_when_it_is_nonzero():
@@ -213,7 +213,66 @@ def test_the_knn_cosine_is_harvested_per_seed_and_only_when_it_is_nonzero():
         [[], []],
     ], seeds=(155, 27205))
 
-    assert st.seed_sim_by_seed == {155: {3: 0.8}}
+    assert st.seed_sim_by_seed == {155: {(3, "movie"): 0.8}}
+
+
+# --- (id, media_type): TMDB ids collide across media ---------------------------
+
+
+def _tv(i, **extra) -> dict:
+    return {"id": i, "media_type": "tv", **extra}
+
+
+def test_a_movie_and_a_series_sharing_an_id_are_two_candidates():
+    st = _pooled([
+        [[_row(42, via="genre"), _tv(42, via="genre")]],
+        [[_tv(42, via="knn"), _row(42, via="knn")]],
+        [[]],
+        [[]],
+    ])
+
+    # each title once, the first row the walk met
+    assert [(c["id"], c["media_type"], c["via"]) for c in st.candidates] == [
+        (42, "movie", "genre"), (42, "tv", "genre")]
+    assert st.seen_keys == {(42, "movie"), (42, "tv")}
+
+
+def test_a_seed_with_a_media_type_guards_only_its_own_title():
+    st = SimilarState(req=resolve_request([(155, "movie")]), seed_infos=_seeds(155))
+    st.channel_names = ("genre", "KNN", "TMDB-recs", "director")
+    st.channel_rows = [[[_row(155), _tv(155), _row(5)]], [[]], [[]], [[]]]
+    stage.assemble_pool(st)
+
+    # movie 155 is the seed; tv 155 is another title
+    assert [(c["id"], c["media_type"]) for c in st.candidates] == [(155, "tv"), (5, "movie")]
+
+
+def test_a_request_wide_media_type_types_its_bare_seeds():
+    st = SimilarState(req=resolve_request(155, media_type="tv"),
+                      seed_infos=[{"id": 155, "media_type": "tv", "genres": []}])
+    st.channel_names = ("genre", "KNN", "TMDB-recs", "director")
+    st.channel_rows = [[[_row(155), _tv(155)]], [[]], [[]], [[]]]
+    stage.assemble_pool(st)
+
+    assert [(c["id"], c["media_type"]) for c in st.candidates] == [(155, "movie")]
+
+
+def test_a_bare_seed_id_guards_the_id_in_both_media():
+    st = _pooled([[[_row(155), _tv(155), _row(5)]], [[]], [[]], [[]]])
+
+    # nothing says which medium the seed is: neither title comes back
+    assert [c["id"] for c in st.candidates] == [5]
+
+
+def test_the_knn_cosine_of_a_movie_does_not_reach_the_series_with_its_id():
+    st = _pooled([
+        [[]],
+        [[_row(42, knn_similarity=0.9), _tv(42, knn_similarity=0.3)]],
+        [[]],
+        [[]],
+    ])
+
+    assert st.seed_sim_by_seed == {155: {(42, "movie"): 0.9, (42, "tv"): 0.3}}
 
 
 def test_a_failed_lookup_is_a_channel_run_that_contributed_nothing():

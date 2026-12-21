@@ -25,8 +25,8 @@ def _state(candidates, seeds=(155,), **kwargs) -> SimilarState:
         req=resolve_request(list(seeds), **kwargs),
         seed_infos=[{"id": i, "media_type": "movie", "genres": ["Crime"]} for i in seeds],
         candidates=list(candidates),
-        seen_ids={c["id"] for c in candidates},
-        seed_sim_by_seed={155: {1: 0.9}},
+        seen_keys={(c["id"], c["media_type"]) for c in candidates},
+        seed_sim_by_seed={155: {(1, "movie"): 0.9}},
     )
 
 
@@ -149,7 +149,29 @@ async def test_measured_similarities_fill_the_harvested_ones_in_without_replacin
 
     await stage.enrich_pool(_Svc(), st)
 
-    assert st.seed_sim_by_seed == {155: {1: 0.9, 2: 0.4}, 27205: {2: 0.7}}
+    assert st.seed_sim_by_seed == {155: {(1, "movie"): 0.9, (2, "movie"): 0.4},
+                                   27205: {(2, "movie"): 0.7}}
+
+
+async def test_a_measured_similarity_by_bare_id_reaches_both_titles_with_that_id(
+        monkeypatch):
+    """The cosine queries answer by bare id; the movie and the series that
+    share it each get it under their own key, and the KNN harvest of one
+    of them is not replaced."""
+    calls = _fakes(monkeypatch, semantic_overview_similarity_batch=None)
+
+    async def semantic(pool, seed_ids, candidate_ids, **_kwargs):
+        calls.append(("semantic", list(candidate_ids)))
+        return {155: {42: 0.3}}
+
+    monkeypatch.setattr(stage, "semantic_overview_similarity_batch", semantic)
+    st = _state([_row(42), _row(42, "tv")])
+    st.seed_sim_by_seed = {155: {(42, "movie"): 0.9}}
+
+    await stage.enrich_pool(_Svc(), st)
+
+    assert ("semantic", [42]) in calls  # each id asked once
+    assert st.seed_sim_by_seed == {155: {(42, "movie"): 0.9, (42, "tv"): 0.3}}
 
 
 async def test_a_failing_measurement_leaves_the_harvested_similarities(monkeypatch):
@@ -161,7 +183,7 @@ async def test_a_failing_measurement_leaves_the_harvested_similarities(monkeypat
 
     await stage.enrich_pool(_Svc(), st)
 
-    assert st.seed_sim_by_seed == {155: {1: 0.9}}
+    assert st.seed_sim_by_seed == {155: {(1, "movie"): 0.9}}
 
 
 async def test_an_empty_pool_measures_nothing(monkeypatch):
@@ -195,7 +217,20 @@ async def test_outside_candidates_join_last_enriched_by_nobody_and_measured_by_n
     ]
     assert 7 not in st.enriched
     assert st.candidates[1] is EXTRAS[0]  # the caller's row, tags and cosine included
-    assert st.seen_ids == {1, 7, 8}
+    assert st.seen_keys == {(1, "movie"), (7, "movie"), (8, "tv")}
+
+
+async def test_an_outside_series_sharing_a_pool_movies_id_joins(monkeypatch):
+    _fakes(monkeypatch)
+    st = _state([_row(42)], seeds=[(155, "movie")],
+                extra_candidates=[_row(42), _row(42, "tv"), _row(155, "tv"), _row(155)])
+    st.seed_infos = [{"id": 155, "media_type": "movie", "genres": ["Crime"]}]
+
+    await stage.enrich_pool(_Svc(), st)
+
+    # movie 42 is in already and movie 155 is the seed; their series are new
+    assert [(c["id"], c["media_type"]) for c in st.candidates] == [
+        (42, "movie"), (42, "tv"), (155, "tv")]
 
 
 async def test_the_factory_runs_only_when_nothing_eager_was_given(monkeypatch):

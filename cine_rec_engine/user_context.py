@@ -15,6 +15,7 @@ from loguru import logger
 
 from . import db
 from .config import USER_TILT_ALPHA
+from .media_keys import guard_keys
 from .model_spaces import column_for
 from .queries import genre_names_for_ids, top_user_genre_ids
 
@@ -28,9 +29,18 @@ async def seed_saga_blocked(pool, seed_ids: set) -> Optional[set]:
     seed ids, never on the result list. Returns None on fetch failure
     so the caller falls back to computing it inside the pass, which
     degrades exactly the same way.
+
+    The seeds are ids or (id, media_type) keys (`media_keys.guard_keys`:
+    a bare id stands for both media); the answer is (id, media_type)
+    keys. Sagas are movie collections, so only a seed that can be a movie
+    looks one up — tv 155 never blocks movie 155's saga.
     """
     if not seed_ids:
         return set()
+    guarded = guard_keys(seed_ids)
+    movie_seeds = sorted({sid for sid, mt in guarded if mt == "movie"})
+    if not movie_seeds:
+        return guarded
     try:
         rows = await db.fetch(pool,
             """
@@ -43,9 +53,9 @@ async def seed_saga_blocked(pool, seed_ids: set) -> Optional[set]:
                       AND s.collection_id > 0
                 )
                 """,
-            sorted(seed_ids),
+            movie_seeds,
         )
-        return set(seed_ids) | {row["id"] for row in rows}
+        return guarded | {(row["id"], "movie") for row in rows}
     except Exception as e:
         logger.debug(f"seed-saga block fetch failed: {e}")
         return None
@@ -76,9 +86,15 @@ async def apply_user_filters(
       persona non grata TOGETHER WITH THEIR WHOLE SAGA: asking for
       Harry Potter 1 never yields HP2/HP3 — recommending the seed's
       own sequel is trivial, not discovery. Other sagas keep their
-      advancement. Bare seed ids are dropped too (the recall excludes
-      them, but the saga replacement re-introduces them).
+      advancement. The seed titles themselves are dropped too (the
+      recall excludes them, but the saga replacement re-introduces
+      them).
     - swap collisions between slots are deduped.
+
+    `seed_ids` and `blocked` hold ids or (id, media_type) keys
+    (`media_keys.guard_keys`): a key guards that one title, a bare id
+    the id in both media — so a series is not dropped for sharing its
+    TMDB id with a movie seed.
 
     Failures (members fetch) degrade to plain watched-filtering.
     """
@@ -96,6 +112,7 @@ async def apply_user_filters(
         blocked = set(seeds)
         if seeds:
             blocked = await seed_saga_blocked(pool, seeds) or set(seeds)
+    guarded = guard_keys(blocked)
 
     # Collect saga ids first; plain filter when there are none.
     coll_ids = sorted(
@@ -136,8 +153,8 @@ async def apply_user_filters(
     seen_ids: set = set()
     for r in results:
         # Final guard — the seeds and their whole sagas never return
-        # (bare id, matching the recall-level seed exclusion).
-        if r["tmdb_id"] in blocked:
+        # (by (id, media_type), matching the recall-level seed guard).
+        if (r["tmdb_id"], r.get("media_type") or "movie") in guarded:
             continue
         saga = members.get(r.get("collection_id") or 0) if members else None
         if saga:
@@ -145,7 +162,7 @@ async def apply_user_filters(
                 (
                     m
                     for m in saga
-                    if m["id"] not in blocked and (m["id"], "movie") not in watched
+                    if (m["id"], "movie") not in guarded and (m["id"], "movie") not in watched
                 ),
                 None,
             )

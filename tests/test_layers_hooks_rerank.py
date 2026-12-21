@@ -268,12 +268,21 @@ async def test_an_answer_outside_the_rows_it_was_handed_is_a_failure_of_shape(an
     assert stats()["reranker:odd"]["shape"] == 1 and st.layer_run.degraded
 
 
+def test_a_movie_and_a_series_sharing_an_id_are_two_rows_to_a_reranker():
+    handed = [row(42, 3.0), row(42, 2.0, media_type="tv")]
+
+    assert hooks.as_reranked(handed[::-1], handed) == handed[::-1]
+    assert hooks.as_reranked(handed[1:], handed) == handed[1:]  # dropping one is fine
+
+
 def test_as_reranked_names_what_is_wrong():
     handed = rows_of(3.0, 2.0)
     with pytest.raises(LayerValueError, match="which is not a row it was handed"):
         hooks.as_reranked(handed + [row(9, 9.0)], handed)
-    with pytest.raises(LayerValueError, match="tmdb_id 1 twice"):
+    with pytest.raises(LayerValueError, match=r"tmdb_id 1 \(movie\) twice"):
         hooks.as_reranked(handed + [handed[0]], handed)
+    with pytest.raises(LayerValueError, match=r"tmdb_id 1 \(tv\), which is not a row"):
+        hooks.as_reranked([dict(handed[0], media_type="tv"), handed[1]], handed)
     with pytest.raises(LayerValueError, match=r"left tmdb_id 1 with the score nan"):
         hooks.as_reranked([dict(handed[0], score=math.nan), handed[1]], handed)
     with pytest.raises(LayerValueError, match="got dict"):

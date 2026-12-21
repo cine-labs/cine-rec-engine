@@ -481,7 +481,8 @@ async def test_the_similarity_a_knn_row_carries_is_harvested(monkeypatch):
     await recall_pool(SimpleNamespace(pool=None), st)
     assemble_pool(st)
     assert st.channel_names[1] == "KNN" and st.channel_rows[1] == [[canned]]
-    assert st.candidates == [canned] and st.seed_sim_by_seed == {1: {4242: 0.95}}
+    assert st.candidates == [canned]
+    assert st.seed_sim_by_seed == {1: {(4242, "movie"): 0.95}}
 
 
 async def test_enrich_pool_takes_the_layers_cosine_and_keeps_what_knn_harvested(monkeypatch):
@@ -500,12 +501,13 @@ async def test_enrich_pool_takes_the_layers_cosine_and_keeps_what_knn_harvested(
     own_tables(monkeypatch, **{f"{LAYER}__{OWN}": OWN_TABLE})
     req = resolve_request([1], rec_model=f"{LAYER}.v", layers=await registry_with(own()))
     st = state_for(req, cands=((11, "movie"), (4242, "movie")))
-    st.seed_sim_by_seed = {1: {4242: 0.95}}  # what the KNN channel already knew
+    st.seed_sim_by_seed = {1: {(4242, "movie"): 0.95}}  # what the KNN channel already knew
 
     await stage_six.enrich_pool(SimpleNamespace(pool=None), st)
 
     assert seen == [([(1, "movie")], [(11, "movie"), (4242, "movie")])]
-    assert st.seed_sim_by_seed == {1: {4242: 0.95, 11: 0.4}}  # the harvested value stands
+    # the harvested value stands
+    assert st.seed_sim_by_seed == {1: {(4242, "movie"): 0.95, (11, "movie"): 0.4}}
 
 
 @pytest.fixture()

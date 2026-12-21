@@ -79,6 +79,11 @@ def key_of(row: dict) -> MediaKey:
     return (row["id"], row.get("media_type") or "movie")
 
 
+def _result_key(row: Mapping) -> MediaKey:
+    """A result row's (tmdb_id, media_type)."""
+    return (row.get("tmdb_id"), row.get("media_type") or "movie")  # type: ignore[return-value]
+
+
 def as_enriched(value: Any) -> Dict[MediaKey, Dict[str, Any]]:
     """An Enricher's answer as `{key: JSON mapping}`.
 
@@ -179,7 +184,7 @@ def _pair_inputs(st: Any, provider: Any) -> PairInputs:
     `feature_vector` call per pair, so they are built only for a provider
     that asked for them."""
     cands = st.candidates
-    overview = [[st.seed_sim_by_seed.get(seed["id"], {}).get(cand["id"], 0.0)
+    overview = [[st.seed_sim_by_seed.get(seed["id"], {}).get(key_of(cand), 0.0)
                  for cand in cands] for seed in st.seed_infos]
     core = None
     if getattr(provider, "needs_core_vector", False):
@@ -573,7 +578,7 @@ async def recall(svc: Any, st: Any) -> None:
     st.channel_rows += st.layer_channel_rows
     assemble_pool(st)
     # Which pool rows the layers brought — by object, since the merge keeps
-    # the first row it sees for an id, and that is the core's when both had it.
+    # the first row it sees for a title, and that is the core's when both had it.
     origin = {id(row): name
               for name, per_seed in zip(st.layer_channel_names, st.layer_channel_rows)
               for rows in per_seed for row in rows}
@@ -597,24 +602,24 @@ def reserve_intake(st: Any, pool: List[dict]) -> None:
     exempt = {f"{bound.name}.{channel.name}" for bound, channel in st.layers.channels
               if getattr(channel, "gate_exempt", False)}
     seed_genres = {genre for seed in st.seed_infos for genre in seed.get("genres") or ()}
-    kept = {row["id"] for row in st.candidates}
-    survivors = {row["id"]: row for row in pool}
+    kept = {key_of(row) for row in st.candidates}
+    survivors = {key_of(row): row for row in pool}
     for name, rows in st.layer_intake.items():
         gated = name not in exempt
         seats = RECALL_RESERVE
         for row in rows:
             if seats <= 0:
                 break
-            cid = row["id"]
-            if cid in kept or cid not in survivors:
+            key = key_of(row)
+            if key in kept or key not in survivors:
                 continue
             if (row.get("vote_average") or 0) < RECALL_RATING_FLOOR:
                 continue
             genres = row.get("genres") or ()
             if gated and seed_genres and genres and not (seed_genres & set(genres)):
                 continue
-            st.candidates.append(survivors[cid])
-            kept.add(cid)
+            st.candidates.append(survivors[key])
+            kept.add(key)
             seats -= 1
 
 
@@ -633,18 +638,22 @@ def as_reranked(value: Any, handed: List[dict]) -> List[dict]:
         raise LayerValueError(
             "a reranker must return a list of the rows it was handed, got"
             f" {type(rows).__name__}")
-    ids = {row["tmdb_id"] for row in handed}
+    # A row is its (tmdb_id, media_type): a movie and a series that share
+    # a TMDB id are two rows.
+    keys = {_result_key(row) for row in handed}
     seen: Set[Any] = set()
     for row in rows:
         if not isinstance(row, Mapping):
             raise LayerValueError(f"a reranker returned {row!r}: not a row")
         cid = row.get("tmdb_id")
-        if cid not in ids:
+        key = _result_key(row)
+        if key not in keys:
             raise LayerValueError(
-                f"a reranker returned tmdb_id {cid!r}, which is not a row it was handed")
-        if cid in seen:
-            raise LayerValueError(f"a reranker returned tmdb_id {cid!r} twice")
-        seen.add(cid)
+                f"a reranker returned tmdb_id {cid!r} ({key[1]}),"
+                " which is not a row it was handed")
+        if key in seen:
+            raise LayerValueError(f"a reranker returned tmdb_id {cid!r} ({key[1]}) twice")
+        seen.add(key)
         score = row.get("score")
         if isinstance(score, bool) or not isinstance(score, (int, float)) \
                 or not math.isfinite(score):

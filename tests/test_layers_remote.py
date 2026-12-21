@@ -309,6 +309,19 @@ def test_a_reranker_sends_json_rows_and_gets_them_back_over_their_own(links):
     assert back[1]["buffer"] == buffer  # what could not cross the wire is still on the row
 
 
+def test_a_movie_and_a_series_sharing_an_id_come_back_over_their_own_rows(links):
+    layer, _endpoint = links()
+    (reranker,) = layer.rerankers()
+    film, series = memoryview(b"m"), memoryview(b"t")
+    rows = [{"tmdb_id": 42, "score": 1.0, "media_type": "movie", "buffer": film},
+            {"tmdb_id": 42, "score": 2.0, "media_type": "tv", "buffer": series}]
+
+    back = reranker.rerank(None, rows)
+
+    assert [(row["media_type"], row["buffer"]) for row in back] == [
+        ("tv", series), ("movie", film)]
+
+
 async def test_a_status_that_is_not_success_fails_the_call(links):
     layer, endpoint = links()
     endpoint.status["/enrich"] = 503

@@ -13,7 +13,7 @@ from typing import List
 
 from ..layers.hooks import row_facts
 from .shaping import build_seed_weights
-from .state import SimilarState
+from .state import MediaKey, SimilarState, media_key
 
 
 def score_candidates(st: SimilarState) -> None:
@@ -44,7 +44,7 @@ def score_candidates(st: SimilarState) -> None:
 
     enriched = st.enriched
     seed_sim_by_seed = st.seed_sim_by_seed
-    raw_per_seed: dict[int, dict[int, float]] = {}
+    raw_per_seed: dict[MediaKey, dict[int, float]] = {}
     results: List[dict] = []
     # Per-entity profiles built ONCE (not once per pair) + the request's
     # weights as a list — the pair loop below is pure set ops + math.
@@ -53,6 +53,7 @@ def score_candidates(st: SimilarState) -> None:
         else _svc.HEURISTIC_ACTIVE_LIST
     for ci, cand in enumerate(st.candidates):
         cid = cand["id"]
+        ckey = media_key(cand)
         cand_data = enriched.get(cid, {})
         cand_genres = cand.get("genres", [])
         cp = _svc._entity_profile(cand, cand_data, genres_override=cand_genres)
@@ -61,7 +62,7 @@ def score_candidates(st: SimilarState) -> None:
         seed_score_map: dict[int, float] = {}
         weighted_scores: list[float] = []
         for si, ((seed, w), sp) in enumerate(zip(zip(seed_infos, weights), seed_profiles)):
-            overview_sim = seed_sim_by_seed.get(seed["id"], {}).get(cid, 0.0)
+            overview_sim = seed_sim_by_seed.get(seed["id"], {}).get(ckey, 0.0)
             # `score`, not `s`: a seed is a dict — one name, one type
             # keeps checkers honest.
             score = _svc._score_pair_fast(
@@ -80,7 +81,7 @@ def score_candidates(st: SimilarState) -> None:
         if not ((cand.get("title_en") or "").strip() or (cand.get("title") or "").strip()):
             continue
 
-        raw_per_seed[cid] = seed_score_map
+        raw_per_seed[ckey] = seed_score_map
         avg_score = sum(weighted_scores) / total_weight if total_weight > 0 else 0
 
         row = {

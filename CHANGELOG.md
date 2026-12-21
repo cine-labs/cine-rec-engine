@@ -6,6 +6,25 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A movie and a series that share a TMDB id are two candidates. The
+  recall merge, the caller's extra candidates and the seed guard keyed a
+  title by its bare id, so tv 155 collapsed into movie 155 (whichever a
+  channel returned first), and a seed's id kept the other medium's title
+  out of its results. Candidates are now keyed by (id, media_type)
+  through the whole pipeline, in Python and in the Rust service: the
+  pool and its dedup, the KNN and cosine similarities, the per-seed
+  scores, the per-user pass (seed guard and saga block) and the layer
+  rerankers. A seed given with its media type (`(155, "movie")`, or a
+  request-wide `media_type`) guards that one title; a bare seed id still
+  guards the id in both media. Outside a collision every answer is
+  1.4.0's; `tests/test_compat_v1_3_1.py` pins the one recorded case that
+  changes (a new row: tv 155).
+- The cache stores the per-seed scores keyed `"<id>:<media_type>"`, so
+  re-weighting a cached list by `seed_weights` keeps a movie and a
+  series that share an id apart. The cache format version is now 4:
+  entries written before are not read.
+
 ## [1.4.0] — 2026-12-21
 
 Layers: features, recall channels, Enrichers, Rerankers and embedding

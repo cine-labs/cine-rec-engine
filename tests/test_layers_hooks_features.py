@@ -119,7 +119,7 @@ async def test_one_provider_over_the_whole_matrix_once():
              rows(1, genre="Comedy", first_id=2)[0],         # Comedy, no via: the gate says no
              rows(1, genre="Comedy", via="tmdb", first_id=3)[0]]      # Comedy, exempt
     st = await state_with(StubLayer(LAYER, features=(provider(2.0, 0.0, hook=watch),)), cands=cands)
-    st.seed_sim_by_seed = {101: {1: 0.25}}
+    st.seed_sim_by_seed = {101: {(1, "movie"): 0.25}}
     await hooks.compute_features(NO_POOL, st)
 
     assert st.ext_scores == [[1.0, 0.0, 1.0], [1.0, 0.0, 1.0]]
@@ -298,7 +298,7 @@ async def test_what_a_provider_is_handed_when_it_asks_for_the_core_vectors(monke
             return [[[1.0] for _ in cands] for _ in seeds]
 
     st = await state_with(StubLayer(LAYER, features=(Hungry(),)), cands=rows(2))
-    st.seed_sim_by_seed = {102: {1: 0.5}}
+    st.seed_sim_by_seed = {102: {(1, "movie"): 0.5}}
     await hooks.compute_features(NO_POOL, st)
     assert [len(row) for row in seen["core"]] == [2, 2]  # (seeds, candidates, 28)
     assert all(len(cell) == 28 for row in seen["core"] for cell in row)

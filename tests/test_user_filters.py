@@ -225,3 +225,49 @@ class TestPrefetchedBlocked:
         )
         assert [r["tmdb_id"] for r in out] == [11]
         assert pool.calls  # the internal fetch ran
+
+
+class TestSeedGuardByMediaType:
+    """TMDB ids collide across media: a seed given as (id, media_type)
+    guards that one title, a bare seed id guards the id in both media."""
+
+    async def test_a_keyed_seed_lets_the_series_sharing_its_id_through(self):
+        rec = _service(_SagaPool())
+        out = await rec._apply_user_filters(
+            [_res(155, "movie"), _res(155, "tv"), _res(11)], set(),
+            seed_ids={(155, "movie")},
+        )
+        assert [(r["tmdb_id"], r["media_type"]) for r in out] == [(155, "tv"), (11, "movie")]
+
+    async def test_a_bare_seed_id_guards_both_media(self):
+        rec = _service(_SagaPool())
+        out = await rec._apply_user_filters(
+            [_res(155, "movie"), _res(155, "tv"), _res(11)], set(), seed_ids={155},
+        )
+        assert [r["tmdb_id"] for r in out] == [11]
+
+    async def test_a_series_seed_looks_up_no_movie_saga(self):
+        # tv 155 has no collection; movie 155's saga must stay recommendable
+        pool = _SagaPool(blocked_rows=[{"id": 12}])
+        rec = _service(pool)
+        out = await rec._apply_user_filters(
+            [_res(12), _res(155, "movie")], set(), seed_ids={(155, "tv")},
+        )
+        assert [(r["tmdb_id"], r["media_type"]) for r in out] == [(12, "movie"), (155, "movie")]
+        assert pool.calls == []  # no saga query for a series seed
+
+    async def test_a_movie_seeds_saga_blocks_movies_only(self):
+        pool = _SagaPool(blocked_rows=[{"id": 12}])
+        rec = _service(pool)
+        out = await rec._apply_user_filters(
+            [_res(12), _res(12, "tv"), _res(155, "tv")], set(), seed_ids={(155, "movie")},
+        )
+        assert [(r["tmdb_id"], r["media_type"]) for r in out] == [(12, "tv"), (155, "tv")]
+
+    async def test_the_saga_block_answers_in_keys(self):
+        from cine_rec_engine.user_context import seed_saga_blocked
+
+        pool = _SagaPool(blocked_rows=[{"id": 12}])
+        assert await seed_saga_blocked(pool, {(155, "movie"), (7, "tv")}) == {
+            (155, "movie"), (7, "tv"), (12, "movie")}
+        assert await seed_saga_blocked(_SagaPool(), {(7, "tv")}) == {(7, "tv")}

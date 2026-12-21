@@ -9,7 +9,7 @@ from typing import Any, List, Optional
 
 from ..layers import hooks as _hooks
 from . import seam
-from .state import SimilarRequest
+from .state import SimilarRequest, seed_guard_ids
 
 
 def start_user_prefetch(svc, req: SimilarRequest) -> dict:
@@ -26,7 +26,7 @@ def start_user_prefetch(svc, req: SimilarRequest) -> dict:
             prefetch["merged"] = asyncio.ensure_future(
                 svc._merged_exclusions(req.exclude, req.user_id))
         prefetch["blocked"] = asyncio.ensure_future(
-            svc._seed_saga_blocked(set(req.tmdb_ids)))
+            svc._seed_saga_blocked(seed_guard_ids(req)))
     return prefetch
 
 
@@ -61,7 +61,7 @@ async def personalize(
             await prefetch["blocked"]
             if "blocked" in prefetch else None)
         result = await svc._apply_user_filters(
-            result, merged, set(req.tmdb_ids), blocked=blocked,
+            result, merged, seed_guard_ids(req), blocked=blocked,
         )
         tilt_ctx = req.user_context if isinstance(req.user_context, dict) else {}
         if req.user_id is not None:

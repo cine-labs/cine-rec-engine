@@ -256,7 +256,8 @@ async def test_the_extension_is_added_to_the_core_score_pair_by_pair(monkeypatch
     # cand 2: seed 155 gives 1 − 1 = 0 (not kept for that seed); seed 27205 gives
     #         1 → the average still divides by both seeds: 0.5
     assert [(r["tmdb_id"], r["score"]) for r in st.results] == [(1, 1.5), (2, 0.5)]
-    assert st.raw_per_seed == {1: {155: 2.0, 27205: 1.0}, 2: {27205: 1.0}}
+    assert st.raw_per_seed == {(1, "movie"): {155: 2.0, 27205: 1.0},
+                               (2, "movie"): {27205: 1.0}}
 
 
 async def test_seed_weights_apply_to_the_whole_score(monkeypatch):

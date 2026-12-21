@@ -62,7 +62,8 @@ def test_every_candidate_is_scored_against_every_seed(monkeypatch):
         (155, 2, 0.0, HEURISTIC), (27205, 2, 0.0, HEURISTIC),
     ]
     assert [r["score"] for r in st.results] == [2.0, 2.0]
-    assert st.raw_per_seed == {1: {155: 2.0, 27205: 2.0}, 2: {155: 2.0, 27205: 2.0}}
+    assert st.raw_per_seed == {(1, "movie"): {155: 2.0, 27205: 2.0},
+                               (2, "movie"): {155: 2.0, 27205: 2.0}}
 
 
 def test_seed_weights_are_influence_and_the_average_is_weighted_by_it(monkeypatch):
@@ -84,7 +85,7 @@ def test_a_candidate_that_scores_zero_against_one_seed_keeps_the_other(monkeypat
 
     stage.score_candidates(st)
 
-    assert st.raw_per_seed == {1: {155: 4.0}, 2: {155: 4.0}}
+    assert st.raw_per_seed == {(1, "movie"): {155: 4.0}, (2, "movie"): {155: 4.0}}
 
 
 def test_a_candidate_that_scores_zero_against_every_seed_is_dropped(monkeypatch):
@@ -94,7 +95,7 @@ def test_a_candidate_that_scores_zero_against_every_seed_is_dropped(monkeypatch)
     stage.score_candidates(st)
 
     assert [r["tmdb_id"] for r in st.results] == [1]
-    assert st.raw_per_seed == {1: {155: 1.0}}
+    assert st.raw_per_seed == {(1, "movie"): {155: 1.0}}
 
 
 @pytest.mark.parametrize("titleless", [
@@ -141,12 +142,26 @@ def test_a_candidate_without_enrichment_still_scores(monkeypatch):
 def test_the_measured_similarity_reaches_the_scorer(monkeypatch):
     calls = _scorer(monkeypatch, lambda seed, cand: 1.0)
     st = _state([_cand(1), _cand(2)], seeds=(155, 27205))
-    st.seed_sim_by_seed = {155: {1: 0.8}, 27205: {2: 0.6}}
+    st.seed_sim_by_seed = {155: {(1, "movie"): 0.8}, 27205: {(2, "movie"): 0.6}}
 
     stage.score_candidates(st)
 
     assert calls == [(155, 1, 0.8, HEURISTIC), (27205, 1, 0.0, HEURISTIC),
                      (155, 2, 0.0, HEURISTIC), (27205, 2, 0.6, HEURISTIC)]
+
+
+def test_a_movie_and_a_series_sharing_an_id_keep_their_own_similarity_and_scores(
+        monkeypatch):
+    calls = _scorer(monkeypatch, lambda seed, cand: 3.0 if cand["media_type"] == "tv" else 2.0)
+    st = _state([_cand(42), _cand(42, media_type="tv")])
+    st.seed_sim_by_seed = {155: {(42, "movie"): 0.8, (42, "tv"): 0.1}}
+
+    stage.score_candidates(st)
+
+    assert calls == [(155, 42, 0.8, HEURISTIC), (155, 42, 0.1, HEURISTIC)]
+    assert [(r["tmdb_id"], r["media_type"], r["score"]) for r in st.results] == [
+        (42, "movie", 2.0), (42, "tv", 3.0)]
+    assert st.raw_per_seed == {(42, "movie"): {155: 2.0}, (42, "tv"): {155: 3.0}}
 
 
 def test_a_solo_model_hands_the_scorer_the_request_weights(monkeypatch):

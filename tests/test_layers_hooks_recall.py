@@ -146,7 +146,7 @@ async def test_a_channel_becomes_a_column_after_the_cores(monkeypatch):
     assert row["via"] == f"ext:{CHANNEL}"  # gate_exempt is the stub's default
     assert row["ext"] == {LAYER: {"recall_score": 1.0}}
     assert keys(st.layer_intake[CHANNEL]) == [(204, "movie")]
-    assert st.seen_ids == {201, 204}
+    assert st.seen_keys == {(201, "movie"), (204, "movie")}
     assert metrics.snapshot()["channels"][CHANNEL] == {
         "coverage": 1.0, "contributed": 1, "total": 1}
 
