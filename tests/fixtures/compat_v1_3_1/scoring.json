@@ -1,0 +1,142 @@
+{
+ "feature_names": [
+  "cosine_sim",
+  "keyword_sim",
+  "cast_sim",
+  "genre_priority_sum",
+  "director_match",
+  "director_channel",
+  "writer_match",
+  "tmdb_rec_decay",
+  "shared_collection",
+  "shared_network",
+  "style_match",
+  "company_sim",
+  "year_le5",
+  "year_le10",
+  "year_gt25",
+  "votes_gt15k",
+  "low_votes_high_rating",
+  "rating_bonus",
+  "pop_action_leak",
+  "composer_match",
+  "dp_match",
+  "medium_mismatch",
+  "narrative_match",
+  "tone_compatibility",
+  "emotional_arc_match",
+  "pacing_match",
+  "audience_compatibility",
+  "heuristic_score"
+ ],
+ "golden_vectors_sha256": "28420293feb900aaeada24d8dd579b36e6152b78927c0dc10014c5ab24fc1f8d",
+ "heuristic_weights": {
+  "audience_compatibility": 4.0,
+  "cast_sim": 4.0,
+  "company_sim": 0.75,
+  "composer_match": 0.0,
+  "cosine_sim": 10.0,
+  "director_channel": 3.0,
+  "director_match": 3.0,
+  "dp_match": 0.0,
+  "emotional_arc_match": 4.0,
+  "genre_priority_sum": 0.5,
+  "heuristic_score": 0.0,
+  "keyword_sim": 3.0,
+  "low_votes_high_rating": 1.5,
+  "medium_mismatch": -2.0,
+  "narrative_match": 1.5,
+  "pacing_match": 2.0,
+  "pop_action_leak": 0.0,
+  "rating_bonus": 1.0,
+  "shared_collection": 4.0,
+  "shared_network": 2.0,
+  "style_match": 3.0,
+  "tmdb_rec_decay": 3.5,
+  "tone_compatibility": 5.0,
+  "votes_gt15k": -1.0,
+  "writer_match": 3.5,
+  "year_gt25": -1.0,
+  "year_le10": 0.5,
+  "year_le5": 1.5
+ },
+ "logical_tables": [
+  "media_episodes",
+  "title_ratings",
+  "tmdb_cast",
+  "tmdb_cinematic",
+  "tmdb_crew",
+  "tmdb_genres",
+  "tmdb_keywords",
+  "tmdb_media",
+  "tmdb_media_companies",
+  "tmdb_media_genres",
+  "tmdb_media_keywords",
+  "tmdb_media_networks",
+  "tmdb_movie_cast",
+  "tmdb_movie_companies",
+  "tmdb_movie_crew",
+  "tmdb_movie_genres",
+  "tmdb_movie_genres_map",
+  "tmdb_movie_keywords",
+  "tmdb_movie_recommendations",
+  "tmdb_movies",
+  "tmdb_networks",
+  "tmdb_people",
+  "tmdb_production_companies",
+  "tmdb_recommendations",
+  "tmdb_tv",
+  "tmdb_tv_cast",
+  "tmdb_tv_companies",
+  "tmdb_tv_crew",
+  "tmdb_tv_genres",
+  "tmdb_tv_genres_map",
+  "tmdb_tv_keywords",
+  "tmdb_tv_networks_map",
+  "tmdb_tv_recommendations",
+  "user_feedback",
+  "user_genre_stats",
+  "user_searches",
+  "user_stats",
+  "user_title_stats",
+  "user_vectors",
+  "user_watch_events",
+  "user_watches"
+ ],
+ "rec_models": {
+  "bge": {
+   "column": "embedding_bge",
+   "cosine_weight": 10.0
+  },
+  "e5_enrich": {
+   "column": "embedding_e5_enrich",
+   "cosine_weight": 10.0
+  },
+  "ensemble": {
+   "column": null,
+   "cosine_weight": null
+  },
+  "minilm": {
+   "column": "embedding_minilm",
+   "cosine_weight": 10.0
+  },
+  "minilm_tuned": {
+   "column": "embedding_minilm_tuned",
+   "cosine_weight": 10.0
+  },
+  "mpnet": {
+   "column": "embedding_mpnet",
+   "cosine_weight": 10.0
+  },
+  "mpnet_enrich": {
+   "column": "embedding_mpnet_enrich",
+   "cosine_weight": 10.0
+  },
+  "original": {
+   "column": "embedding",
+   "cosine_weight": 10.0
+  }
+ },
+ "version": "1.3.1",
+ "weights_json_sha256": "0d0b267bb380c872163704fcb7ade64e67f350c6e9a13c2789a40027dfa5d8f7"
+}
