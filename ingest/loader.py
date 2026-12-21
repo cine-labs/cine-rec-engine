@@ -63,7 +63,8 @@ def crew_jobs() -> FrozenSet[str]:
     """The crew jobs a title keeps: `CREW_JOBS` and what
     `CINE_REC_CREW_JOBS_EXTRA` adds, comma-separated, read each time."""
     extra = os.getenv(ENV_CREW_JOBS_EXTRA, "")
-    return CREW_JOBS | frozenset(job.strip() for job in extra.split(",") if job.strip())
+    extras = frozenset(job.strip() for job in extra.split(",") if job.strip())
+    return frozenset(CREW_JOBS) | extras
 
 
 @dataclass
@@ -100,7 +101,7 @@ def keep_crew(crew: Iterable[dict],
               jobs: Optional[Iterable[str]] = None) -> List[Tuple[int, str, Optional[str]]]:
     """Whitelisted jobs only → (person_id, job, department): `crew_jobs()`
     unless the caller says which."""
-    allowed = crew_jobs() if jobs is None else jobs
+    allowed: FrozenSet[str] = crew_jobs() if jobs is None else frozenset(jobs)
     return [
         (int(c["id"]), str(c["job"]), c.get("department"))
         for c in crew
