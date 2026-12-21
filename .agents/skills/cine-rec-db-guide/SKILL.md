@@ -1,11 +1,11 @@
 ---
 name: cine-rec-db-guide
-description: Use this skill for anything database-related — the three write-disjoint layers, the split catalog schema, the user-data tables, compatibility views, and how to spin a local/throwaway Postgres for testing
+description: Use this skill for anything database-related — the write-disjoint layers, the split catalog schema, the user-data tables, compatibility views, and how to spin a local/throwaway Postgres for testing
 ---
 
 # cine-rec-engine — Database Guide
 
-## Three layers that never mix writes
+## Three layers that never mix writes — and a fourth
 
 1. **Catalog** (`docs/schema.sql`) — the TMDB mirror. Written ONLY by
    `ingest/`. Movies and TV are separate fact tables (ids collide across
@@ -16,6 +16,9 @@ description: Use this skill for anything database-related — the three write-di
 3. **User derived** — `user_title_stats`, `user_stats`,
    `user_genre_stats`, `user_vectors`. Written ONLY by
    `user_stats.py` / `user_vector.py` (recomputable from layer 2).
+4. **A layer's storage** (`ext_<layer>` by default) — written ONLY by the
+   layer's own migrations and jobs (`cine-rec layers migrate` / `build`),
+   and read-only on the request path. A layer never writes to 1–3.
 
 ## Catalog quick map (17 tables + views)
 
@@ -23,9 +26,13 @@ description: Use this skill for anything database-related — the three write-di
 - Dimensions: `tmdb_people`, `tmdb_keywords`,
   `tmdb_production_companies`, `tmdb_networks`, per-medium genre lists
   (`tmdb_movie_genres` / `tmdb_tv_genres` — TMDB's lists differ).
-- Bridges per medium: genres_map, keywords, companies, cast (top-5,
-  PK includes cast_order), crew (whitelist: Director/Creator/Writer/
-  Original Music Composer/Director of Photography), tv networks.
+- Bridges per medium: genres_map, keywords, companies, cast (top-5 by
+  default — `CINE_REC_CAST_TOP_N` for a layer that needs more; PK
+  includes cast_order), crew (whitelist: Director/Creator/Writer/
+  Original Music Composer/Director of Photography, plus whatever
+  `CINE_REC_CREW_JOBS_EXTRA` lists), tv networks. The scorer reads the
+  first 5 cast and only its own jobs, so a deeper ingest changes no
+  score.
 - Behavioral graph: `tmdb_movie_recommendations`, `tmdb_tv_recommendations`
   + the shared physical `tmdb_recommendations` (the engine upserts into
   it on demand — a view can't take ON CONFLICT).
