@@ -18,16 +18,16 @@ versions follow [SemVer](https://semver.org/).
   (`RecommendationService(layers=[...])`, `layers.register()`) and from
   files (`CINE_REC_LAYER_PATHS`). `initialize` validates every enabled
   layer and stops on one that was enabled explicitly and fails;
-  `CINE_REC_LAYERS_STRICT=0` warns and skips it instead. So far a layer
-  loads and its `setup` runs — the pipeline does not call its components
-  yet; they join one kind at a time in the steps that follow.
+  `CINE_REC_LAYERS_STRICT=0` warns and skips it instead.
 - Layer hooks run under budgets, with a circuit breaker per layer and
   hook (`cine_rec_engine/layers/runtime.py`). `/metrics` counts every
   hook's outcome per layer (`cine_rec_layer_calls_total`,
   `cine_rec_layer_ms_sum`); `CINE_REC_LAYERS_BUDGET_MS` sets what the
-  layers may take together per request (default 40). On the request path
-  a layer's database access is read-only: `ctx.pool` and `ctx.fetch` run
-  each statement in a READ ONLY transaction with a statement timeout.
+  layers may take together per request (default 40) — the time the hooks
+  themselves take, never the engine's own work between them. On the
+  request path a layer's database access is read-only: `ctx.pool` and
+  `ctx.fetch` run each statement in a READ ONLY transaction with a
+  statement timeout.
 - `FeatureSpace` (`cine_rec_engine/layers/features.py`): the 28 core
   features plus those of the enabled layers, in a fixed order — the layer
   order in `CINE_REC_LAYERS`, then the spec order inside each layer. The
@@ -54,7 +54,7 @@ versions follow [SemVer](https://semver.org/).
   number per pair. `PairInputs` hands a provider the overview similarity
   per pair and, when it sets `needs_core_vector`, the 28 core values;
   `PairwiseFeature` builds a provider from one function per pair. A
-  layer whose feature weights are all 0 is not computed: it cannot
+  provider whose feature weights are all 0 is not computed: it cannot
   change a score.
 - Recall channels run in stage 4, in parallel with the engine's four
   (`RecallChannel.recall(seeds)`): one list per seed of keys — a
@@ -226,14 +226,6 @@ versions follow [SemVer](https://semver.org/).
   needs the pgvector codec to write the demo's embeddings, and the
   container did not install it. The demo seeds its 830 titles and runs to
   the end again.
-- The layers' request budget was charged for the engine's own time. The
-  clock ran from a request's first layer hook, and the core spends 50 ms
-  and more between the seeds' Enrichers and the candidates' — so after a
-  real recall every later hook (candidate Enrichers, FeatureProviders,
-  Rerankers) was skipped as `budget`, and a layer with a seed-side
-  Enricher or a recall channel never scored outside the tests. The
-  budget (`CINE_REC_LAYERS_BUDGET_MS`, 40 ms) now counts what the hooks
-  take, and nothing else.
 - `eval/tune_weights.py` split its rows by seed against the wrong
   triplets whenever a judgment named a title the catalog lacks: a
   dropped row's triplet stayed in the list the rows were zipped with,
@@ -243,17 +235,14 @@ versions follow [SemVer](https://semver.org/).
   seeding left the schema behind. It runs under a `__main__` guard and
   cleans up whatever happens.
 - `/by-text` answered every text query from the first one's cache
-- A layer whose every feature weight is 0 still ran its providers
-  when another enabled layer had a weight: only the all-zero case was
-  skipped. Each provider is skipped on its own now.
+  entry: the virtual seed has the same id for every query, and the key
+  did not carry the query. The key now digests the query and, with an
+  encoder, its embedding.
 - `explain` looked a seed and its candidates up by id alone, so a movie
   and a series sharing an id could read each other's crew. The lookup
   takes the media type, as the pipeline's own enrichment does; a seed
   the catalog lacks under that type falls back to what it has under the
   id, as before.
-  entry: the virtual seed has the same id for every query, and the key
-  did not carry the query. The key now digests the query and, with an
-  encoder, its embedding.
 - Redis mode stored nothing. `get_cache()` handed the engine the raw
   client, which has no `set_nx`, takes no `ttl` and rejects dict values,
   so every write failed inside the callers' `try/except`. A JSON adapter
