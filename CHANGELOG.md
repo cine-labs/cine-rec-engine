@@ -215,6 +215,11 @@ versions follow [SemVer](https://semver.org/).
   `CINE_REC_LAYERS=same_language`, with the package installed or
   `CINE_REC_LAYER_PATHS` pointing at its file. The demo's compose file
   shows the run.
+- Documentation for all of it: `docs/layers.md` (what a layer adds, how
+  to enable and configure one, its budgets, how to write one), the layer
+  API as provisional in the stability policy, the ten-stage pipeline and
+  the fourth write-disjoint layer on the architecture page, and the
+  `CINE_REC_LAYERS*` variables in the README's table.
 
 ### Fixed
 - `docker compose run --rm demo` stopped at the seed: `demo/seed.py`
