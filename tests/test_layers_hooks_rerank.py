@@ -46,7 +46,16 @@ def rows_of(*scores) -> list:
 PLAIN = [(1, 3.0), (2, 2.0), (3, 1.0)]  # what every state below starts from
 
 
-async def state_with(*layers, limit=None) -> SimilarState:
+def still() -> float:
+    """A clock that never moves: no budget runs out and no deadline
+    passes, whatever the runner is doing between two calls."""
+    return 0.0
+
+
+async def state_with(*layers, limit=None, clock=still) -> SimilarState:
+    """The state stage 8 sees. Its layers run on a clock that stands
+    still, so a pause on a loaded runner cannot skip a hook for lack of
+    budget; the tests about real limits pass `clock=time.monotonic`."""
     st = SimilarState(
         req=resolve_request([155], limit=limit),
         seed_infos=[{"id": 155, "media_type": "movie", "genres": ["Crime"],
@@ -55,6 +64,7 @@ async def state_with(*layers, limit=None) -> SimilarState:
     )
     st.results = rows_of(3.0, 2.0, 1.0)
     st.layers = await reg.build_registry(None, list(layers))
+    st.layers.runtime.clock = clock
     return st
 
 
@@ -299,7 +309,7 @@ async def test_a_reranker_that_overruns_is_abandoned(offload, outcome):
 
     reranker = Rerank("slow", order=250, hook=slow)
     reranker.offload = offload
-    st = await state_with(layer(reranker))
+    st = await state_with(layer(reranker), clock=time.monotonic)
     await hooks.rerank(SimpleNamespace(pool=None), st)
     assert as_list(st) == PLAIN and stats()["reranker:slow"][outcome] == 1
     if offload:
