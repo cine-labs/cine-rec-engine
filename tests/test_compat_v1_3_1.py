@@ -28,8 +28,9 @@ What is covered, one test per promise:
   function, class, method and constant such a module defines or lists
   in `__all__`, is still importable from where it was, and every
   signature still accepts every call 1.3.1's accepted (same positions,
-  same defaults; a new parameter always has a default). A name a module
-  only imported for its own use is the other module's surface.
+  same defaults; a new parameter always has a default). Every name a
+  module made importable, the ones it only imported included
+  (`from cine_rec_engine.find_similar import MMR_LAMBDA`), still is.
 - The scoring contract: FEATURE_NAMES, HEURISTIC_WEIGHTS, the bundled
   weights.json, the golden feature vectors, the embedding spaces of
   REC_MODELS and the logical table names, as 1.3.1 had them.
@@ -281,6 +282,38 @@ def _module_surface(name: str) -> dict:
             continue
         out[attr] = _describe(obj, name)
     return out
+
+
+def _importable(name: str) -> list[str]:
+    """Every public name `from <module> import X` reaches in the engine's
+    modules, imported ones included: a caller cannot tell which a module
+    defined and which it only imported. Names from outside the package
+    (typing, logging, …) are left out."""
+    mod = importlib.import_module(name)
+    exported = set(getattr(mod, "__all__", ()))
+    out = []
+    for attr, obj in vars(mod).items():
+        if (attr.startswith("_") and attr not in exported) or inspect.ismodule(obj):
+            continue
+        if inspect.isclass(obj) or inspect.isfunction(obj) or inspect.isbuiltin(obj):
+            if not str(getattr(obj, "__module__", "")).startswith("cine_rec_engine"):
+                continue
+        elif not (attr.isupper() or attr in exported):
+            continue
+        out.append(attr)
+    return sorted(out)
+
+
+def test_every_importable_name_as_in_1_3_1():
+    """`from cine_rec_engine.find_similar import MMR_LAMBDA` worked in
+    1.3.1, though the module only imported it from config. It still
+    works: what a module made importable stays importable."""
+    old, _ = _check_or_record(
+        "importable", {name: _importable(name) for name in _public_modules()})
+    missing = [f"{module_name}.{attr}" for module_name, names in old.items()
+               for attr in names
+               if not hasattr(importlib.import_module(module_name), attr)]
+    assert not missing, missing
 
 
 def _api_surface() -> dict:
