@@ -6,6 +6,12 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.1] — 2026-12-21
+
+A patch release: a movie and a series that share a TMDB id are no
+longer merged into one candidate, and importing the package no longer
+writes to the log. Outside an id collision every answer is 1.4.0's.
+
 ### Fixed
 - A movie and a series that share a TMDB id are two candidates. The
   recall merge, the caller's extra candidates and the seed guard keyed a
@@ -24,6 +30,14 @@ versions follow [SemVer](https://semver.org/).
   re-weighting a cached list by `seed_weights` keeps a movie and a
   series that share an id apart. The cache format version is now 4:
   entries written before are not read.
+- Importing the package writes nothing to the log. When the Rust
+  scoring extension was not active, `import cine_rec_engine` logged
+  "rust scoring not active" at INFO, and loguru's default sink printed
+  it to the caller's stderr. The reason is now kept in
+  `cine_rec_engine.service.SCORING_RS_REASON`, and the server logs the
+  scoring backend once, at INFO, when it starts
+  (`scoring_backend()`). `tests/test_import_quiet.py` imports every
+  module in a fresh interpreter and checks that no record is written.
 
 ## [1.4.0] — 2026-12-21
 
