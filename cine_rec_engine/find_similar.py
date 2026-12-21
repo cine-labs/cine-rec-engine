@@ -38,6 +38,41 @@ from .similar.shaping import (  # noqa: F401 — the old names, importable from 
 )
 from .tmdb_recs import ensure_seeds_synced, start_background_sync
 
+# Names this module imported for its own use up to 1.3.1, so
+# `from cine_rec_engine.find_similar import MMR_LAMBDA` worked: they stay
+# importable from here (tests/test_compat_v1_3_1.py). They are the same
+# objects as in their own modules; replacing one HERE changes nothing in
+# the pipeline, whose stages import them where they live.
+from .config import (
+    AUTEUR_DECAY_FACTORS as AUTEUR_DECAY_FACTORS,
+    EMBEDDING_COLUMN as EMBEDDING_COLUMN,
+    EXPLORE_SHARE as EXPLORE_SHARE,
+    GENRE_MISMATCH_AUTEUR_FACTOR as GENRE_MISMATCH_AUTEUR_FACTOR,
+    KNN_CANDIDATES_PER_SEED as KNN_CANDIDATES_PER_SEED,
+    MMR_ENABLED as MMR_ENABLED,
+    MMR_LAMBDA as MMR_LAMBDA,
+    SYNC_MODE as SYNC_MODE,
+)
+from .model_spaces import REC_MODELS as REC_MODELS, normalize_model as normalize_model
+from .queries import (
+    apply_recall_filters as apply_recall_filters,
+    enrich_candidates_batch as enrich_candidates_batch,
+    filters_fingerprint as filters_fingerprint,
+    generate_candidates as generate_candidates,
+    generate_director_candidates as generate_director_candidates,
+    generate_director_candidates_batch as generate_director_candidates_batch,
+    generate_knn_candidates as generate_knn_candidates,
+    generate_tmdb_rec_candidates as generate_tmdb_rec_candidates,
+    generate_tmdb_rec_candidates_batch as generate_tmdb_rec_candidates_batch,
+    get_movie_info_batch as get_movie_info_batch,
+    normalize_filters as normalize_filters,
+)
+from .scoring import (
+    canonical_genres as canonical_genres,
+    optimize_candidate_selection as optimize_candidate_selection,
+    semantic_overview_similarity_batch as semantic_overview_similarity_batch,
+)
+
 
 async def _dispatch_seed_sync(pool, seeds: List[Tuple[int, str]], mode: str) -> None:
     """Step 1.5: route the on-demand TMDB sync per sync mode.

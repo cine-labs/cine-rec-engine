@@ -230,12 +230,14 @@ the v1.3.1 tag.
   the fourth write-disjoint layer on the architecture page, and the
   `CINE_REC_LAYERS*` variables in the README's table.
 - A backward-compatibility suite against 1.3.1
-  (`tests/test_compat_v1_3_1.py`, 35 tests), every expected value
+  (`tests/test_compat_v1_3_1.py`, 36 tests), every expected value
   recorded by the same file running on the v1.3.1 tag: the 24
   `find_similar` snapshot cases give 1.3.1's rows, order and scores on a
   compute and on a cache hit, and read no layer table; every public
   module, function, class, method and constant of 1.3.1 is still
-  importable and accepts every call it did; `FEATURE_NAMES`,
+  importable and accepts every call it did, and so is every name a
+  module only imported (`from cine_rec_engine.find_similar import
+  MMR_LAMBDA`); `FEATURE_NAMES`,
   `HEURISTIC_WEIGHTS`, `weights.json`, the golden vectors and the
   `REC_MODELS` spaces are unchanged; every environment variable 1.3.1
   read is still read, with the same defaults; every HTTP route and query
@@ -285,8 +287,11 @@ the v1.3.1 tag.
   behaves as before. The Rust service keeps the id-only lookup.
 - `find_similar` is split into stage modules under
   `cine_rec_engine.similar` (`similar/pipeline.py` holds the flow).
-  `cine_rec_engine.find_similar` keeps every name it exported, and the
-  result lists are unchanged.
+  `cine_rec_engine.find_similar` keeps every name it exported — its own
+  and the 24 it imported from `config`, `model_spaces`, `queries` and
+  `scoring` — and the result lists are unchanged. Replacing one of the
+  imported names on that module no longer reaches the pipeline: the
+  stages import them where they live.
 
 ## [1.3.1] — 2026-11-10
 
