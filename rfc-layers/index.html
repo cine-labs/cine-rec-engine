@@ -1,0 +1,2868 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Content-based movie & series recommendations over your own PostgreSQL TMDB mirror">
+      
+      
+      
+        <link rel="canonical" href="https://cine-labs.github.io/cine-rec-engine/rfc-layers/">
+      
+      
+        <link rel="prev" href="../layers/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Layers (RFC) - cine-rec-engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#rfc-layers-injected-extension-points-and-the-find_similar-pipeline" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="cine-rec-engine" class="md-header__button md-logo" aria-label="cine-rec-engine" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            cine-rec-engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Layers (RFC)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cine-labs/cine-rec-engine" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cine-labs/cine-rec-engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="cine-rec-engine" class="md-nav__button md-logo" aria-label="cine-rec-engine" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    cine-rec-engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cine-labs/cine-rec-engine" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cine-labs/cine-rec-engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../personalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Personalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rfc-next-evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Next evolution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layers (RFC)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layers (RFC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Today
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The pipeline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-the-layer-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. The layer API
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. The layer API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#featureprovider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FeatureProvider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recallchannel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RecallChannel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enricher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enricher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reranker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reranker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#embeddingspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EmbeddingSpace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storage-migrations-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage, migrations, jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-layer-over-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A layer over HTTP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-registration-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Registration and configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-features-and-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Features and weights
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Features and weights">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scoring
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#weight-precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight precedence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-weights-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The weights file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The why
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-storage-and-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Storage and schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-rust-and-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Rust and parity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-cache-and-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Cache and performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-tests-template-versioning-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Tests, template, versioning, security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-decomposing-find_similar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Decomposing find_similar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-worked-example-person_dna" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Worked example: person_dna
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-amendments-to-the-original-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Amendments to the original spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-fixed-alongside-and-one-open-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Fixed alongside, and one open decision
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-settled-against-the-first-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. Settled against the first layer
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="/demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live demo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#1-today" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Today
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-principles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Principles
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-the-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. The pipeline
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-the-layer-api" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. The layer API
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. The layer API">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#featureprovider" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        FeatureProvider
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recallchannel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RecallChannel
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#enricher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enricher
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#reranker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reranker
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#embeddingspace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        EmbeddingSpace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#storage-migrations-jobs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Storage, migrations, jobs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-layer-over-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A layer over HTTP
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-registration-and-configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Registration and configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-features-and-weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Features and weights
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="6. Features and weights">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scoring" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scoring
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#weight-precedence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight precedence
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-weights-file" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The weights file
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The why
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-storage-and-schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Storage and schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-rust-and-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Rust and parity
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-cache-and-performance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Cache and performance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#10-tests-template-versioning-security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        10. Tests, template, versioning, security
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#11-decomposing-find_similar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        11. Decomposing find_similar
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#12-worked-example-person_dna" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        12. Worked example: person_dna
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#13-amendments-to-the-original-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        13. Amendments to the original spec
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#14-fixed-alongside-and-one-open-decision" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        14. Fixed alongside, and one open decision
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#15-settled-against-the-first-layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        15. Settled against the first layer
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="rfc-layers-injected-extension-points-and-the-find_similar-pipeline">RFC — Layers: injected extension points and the find_similar pipeline</h1>
+<p>Status: proposed (2026-12-20) · scope: next minor · the implementation
+guide ships with the code as <code>docs/layers.md</code>.</p>
+<h2 id="summary">Summary</h2>
+<p><code>find_similar</code> becomes a pipeline of nine stages with defined extension
+points, and next to the 28 fixed core features there is a separate
+<strong>extension vector</strong> that layers fill. The core, the golden files and
+the Rust extension do not move, so all of this is buildable without
+breaking an existing test.</p>
+<p>Five kinds of components cover every layer you might want to add:</p>
+<ul>
+<li><strong>FeatureProvider</strong> — a new per-pair (seed, candidate) feature, for
+  example "similar directing style".</li>
+<li><strong>RecallChannel</strong> — a new source of candidates, for example "directors
+  with a similar profile".</li>
+<li><strong>Enricher</strong> — extra data for seeds or candidates before scoring, one
+  query for the whole list.</li>
+<li><strong>Reranker</strong> — an ordering or diversity pass after scoring, for
+  example a penalty on a lead actor that returns too often.</li>
+<li><strong>EmbeddingSpace</strong> — a new vector space; the generalization of
+  <code>REC_MODELS</code>.</li>
+</ul>
+<p>Decisions, adopted as the original spec recommended:</p>
+<ol>
+<li><strong>How an external feature enters the score.</strong> Outside the core:
+   <code>score = core + Σ wᵢ·fᵢ</code>. Widening the 28 features themselves would
+   force a Rust port and a golden regeneration for every addition.</li>
+<li><strong>How much to trust a layer.</strong> A layer runs in-process as plain
+   Python with no sandbox, but is loaded only when its name is on an
+   explicit list (<code>CINE_REC_LAYERS</code>). A layer that belongs to someone
+   else runs behind <code>RemoteLayer</code> (HTTP, no code on your side).</li>
+<li><strong>How much person data to store.</strong> The profile matrices need more
+   than 5 cast members and 5 crew jobs per title, so the ingest gets two
+   knobs: <code>CINE_REC_CAST_TOP_N</code> (default 5) and
+   <code>CINE_REC_CREW_JOBS_EXTRA</code>. The core cuts to 5 on every path, in
+   Python and in Rust, so today's scores do not change.</li>
+</ol>
+<p>Standing principles every part inherits: <strong>zero-cron</strong>, <strong>seed-primary
+personalization</strong>, <strong>user-agnostic shared cache</strong>, <strong>degrade, never
+fail</strong>, and <strong>published weights only</strong> — a layer never becomes a reason
+to publish tuning data or methodology.</p>
+<h2 id="1-today">1. Today</h2>
+<p>The engine already has seams, each limited to changing parameters —
+none lets you add logic.</p>
+<table>
+<thead>
+<tr>
+<th>Seam</th>
+<th>Where</th>
+<th>You can</th>
+<th>You cannot</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Embedding spaces</td>
+<td><code>model_spaces.REC_MODELS</code></td>
+<td>register a <code>vector</code> column on <code>tmdb_media</code> and a cosine weight</td>
+<td>a space that is not on the catalog tables, or a space of people</td>
+</tr>
+<tr>
+<td>Weights file</td>
+<td><code>CINE_REC_WEIGHTS</code> + <code>CINE_REC_SCORER=learned</code></td>
+<td>change the weight of any of the 28 features</td>
+<td>add a feature: <code>_load_learned_weights</code> drops every name outside <code>FEATURE_NAMES</code></td>
+</tr>
+<tr>
+<td>Outside candidates</td>
+<td><code>extra_candidates</code> / <code>extra_factory</code></td>
+<td>inject candidate rows into the pool, with <code>via</code> to bypass the genre gate</td>
+<td>a channel the engine knows, measures and merges on its own; only the caller can pass them</td>
+</tr>
+<tr>
+<td>Private table</td>
+<td><code>tmdb_cinematic</code></td>
+<td>fill the 5 reserved features (narrative, pacing, arc)</td>
+<td>anything beyond the fixed columns</td>
+</tr>
+<tr>
+<td>Table map</td>
+<td><code>tables.py</code>, <code>CINE_REC_SCHEMA_MAP</code></td>
+<td>map a logical name to a physical one</td>
+<td>a new logical table: <code>LOGICAL_TABLES</code> is a fixed frozenset</td>
+</tr>
+</tbody>
+</table>
+<p>What locks the engine:</p>
+<ul>
+<li><code>FEATURE_NAMES</code> and <code>HEURISTIC_WEIGHTS</code> are fixed in <code>service.py</code>;
+  <code>_py_score_pair_fast</code> is a dot product with hard indices <code>w[0]</code>…<code>w[27]</code>.</li>
+<li>The optional Rust extension replaces the hot loop at runtime
+  (<code>_scoring_accel.install</code> rebinds <code>_entity_profile</code>, <code>_score_pair_fast</code>
+  and <code>feature_vector</code>; Python ≥ 3.12 only). A feature inside that loop
+  is a Rust port.</li>
+<li>Two parity locks. <code>tests/golden_feature_vectors.json</code> pins
+  <code>feature_vector</code> exactly and the fast path to ≤ 1 ULP. <code>rust/service</code>
+  is a full port of the compute path, checked against Python in CI
+  (<code>tests/integration/test_service_rs_parity.py</code>); runtime Python never
+  calls it.</li>
+<li><code>find_similar</code> is one function of 753 lines, with nine numbered steps
+  and two recall channels as nested functions.</li>
+<li><code>eval/tune_weights.py</code> builds 22-dimensional rows from the bundled
+  <code>feature_names</code>; <code>explain.py</code> zips <code>FEATURE_NAMES</code> with the vector.</li>
+<li>The ingest keeps 5 cast members (<code>CAST_TOP_N</code>) and 5 crew jobs
+  (<code>CREW_JOBS</code>); <code>tmdb_people</code> carries only <code>id</code> and <code>name</code>.</li>
+</ul>
+<h2 id="2-principles">2. Principles</h2>
+<ol>
+<li><strong>The core does not move.</strong> The 28 features, <code>HEURISTIC_WEIGHTS</code>, the
+   golden files and the Rust extension stay exactly as they are. A layer
+   never touches them.</li>
+<li><strong>Extension vector.</strong> Every (seed, candidate) pair has a core vector
+   of 28 values and an extension vector of variable length that the
+   layers fill. The score is <code>core(w_core) + Σ w_ext·f_ext</code>.</li>
+<li><strong>Degrade, never fail — for layers too.</strong> A layer that raises,
+   overruns its budget or misses a table switches only itself off, is
+   logged and counted, and the request continues.</li>
+<li><strong>Every key is <code>(id, media_type)</code>.</strong> Every layer-facing type uses
+   <code>MediaKey</code>, so the TMDB id collision never repeats in new code.</li>
+<li><strong>No global state.</strong> Everything a request needs travels in one
+   object (<code>SimilarState</code>), not in the locals of a giant function.</li>
+<li><strong>Whatever can be turned on can be turned off.</strong> A layer loads only
+   when it is on the explicit list, and every layer enters the cache key
+   with its version.</li>
+</ol>
+<h2 id="3-the-pipeline">3. The pipeline</h2>
+<p>Each stage is a small async function that takes a <code>SimilarState</code> and
+updates it. Where the table says <em>extension point</em>, the layers run too.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Stage</th>
+<th>What it does</th>
+<th>Extension point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>resolve</strong></td>
+<td>normalize seeds, media types, the 20-seed cap, validation of filters / explore / sync mode, cache key</td>
+<td>—</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>cache_lookup</strong></td>
+<td>on a hit, jump straight to stage 9</td>
+<td>—</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>load_seeds</strong></td>
+<td>seed info, cinematic tags, TMDB sync</td>
+<td>Enricher, <code>scope="seed"</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>recall</strong></td>
+<td>the four core channels plus every layer channel, in parallel; then the merge and dedup in a fixed order</td>
+<td>RecallChannel; the KNN channel reads a selected EmbeddingSpace on the layer's own table</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>prefilter</strong></td>
+<td>session filters and <code>optimize_candidate_selection</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>enrich</strong></td>
+<td><code>enrich_candidates_batch</code>, semantic similarity, outside candidates</td>
+<td>Enricher, <code>scope="candidate"</code>; EmbeddingSpace</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>score</strong></td>
+<td>the core score (Python or Rust) plus the extension vector</td>
+<td>FeatureProvider</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>rerank</strong></td>
+<td>same-story dedup, auteur decay, genre-mismatch decay, MMR; then rounding and the cache store</td>
+<td>Reranker, <code>stage="pre_cache"</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>personalize</strong></td>
+<td>watched filter, tilt, exploration or media-type balance, noise</td>
+<td>Reranker, <code>stage="post_cache"</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code>cine_rec_engine/
+  find_similar.py          # shim: re-exports the old names, find_similar calls the pipeline
+  similar/
+    state.py               # SimilarRequest (frozen input), SimilarState (mutable state)
+    resolve.py             # stage 1 + build_cache_key
+    cache_io.py            # stages 2 and the store, incl. _reweight_from_raw
+    seeds.py               # stage 3
+    recall.py              # the four core RecallChannels + assemble_pool
+    enrich.py              # stages 5–6
+    score.py               # stage 7: the scoring loop, core + extension
+    rerank.py              # stage 8: dedup, auteur, genre, MMR as Reranker stages
+    personalize.py         # stage 9: one function for both paths
+    shaping.py             # pure list shaping: balance, noise, seed weights
+    seam.py                # call-time lookups of the names tests and benchmarks patch
+    pipeline.py            # find_similar itself
+  layers/
+    api.py                 # the protocols and dataclasses
+    registry.py            # loading: entry points, env, code, paths
+    config.py              # the JSON config file
+    features.py            # FeatureSpace: names, weights, labels
+    spaces.py              # Embedding spaces: binding, the startup check, a layer table's queries
+    storage.py             # layer tables and migrations; what startup asks of them
+    jobs.py                # build jobs: their order, the watermark, the record of every run
+    tokens.py              # what the layers add to the cache key; the data tokens it read
+    runtime.py             # budgets, error isolation, breaker, metrics
+    hooks.py               # how the pipeline calls the layers: one function per extension point
+    remote.py              # RemoteLayer
+    testing.py             # the contract test kit
+</code></pre></div>
+<p><code>find_similar.py</code> stays as a shim: <code>service.py</code>, <code>user_context.py</code>,
+<code>bench_e2e</code> and the tests import names from it, and the tests patch
+<code>_get_cache</code>, <code>_dispatch_seed_sync</code>, <code>_balance_by_media_type</code>,
+<code>_apply_noise</code>, <code>_mmr_order</code> and <code>_dedup_same_story</code> there. The pipeline
+resolves those names through the shim at call time.</p>
+<h2 id="4-the-layer-api">4. The layer API</h2>
+<p>A layer is one <code>Layer</code> object that returns any combination of the five
+component kinds. The interfaces are <code>typing.Protocol</code>s, so a layer does
+not inherit from an engine class. <code>LayerBase</code> implements every method
+as empty; a layer with one feature writes only <code>features()</code>.</p>
+<div class="highlight"><pre><span></span><code><span class="n">MediaKey</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">int</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>        <span class="c1"># (tmdb_id, media_type) — always both</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">LayerContext</span><span class="p">:</span>
+    <span class="n">pool</span><span class="p">:</span> <span class="n">asyncpg</span><span class="o">.</span><span class="n">Pool</span>
+    <span class="n">request</span><span class="p">:</span> <span class="n">SimilarRequest</span>       <span class="c1"># seeds, filters, model_key — read-only</span>
+    <span class="n">config</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>     <span class="c1"># the layer's "config" object from the config file</span>
+    <span class="n">cache</span><span class="p">:</span> <span class="n">CacheClient</span> <span class="o">|</span> <span class="kc">None</span>
+    <span class="n">deadline</span><span class="p">:</span> <span class="nb">float</span>               <span class="c1"># time.monotonic() by which the hook must finish</span>
+    <span class="n">table</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[[</span><span class="nb">str</span><span class="p">],</span> <span class="nb">str</span><span class="p">]</span>   <span class="c1"># logical name -&gt; physical name</span>
+    <span class="n">fetch</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Awaitable</span><span class="p">[</span><span class="nb">list</span><span class="p">]]</span>   <span class="c1"># read-only, statement_timeout-bounded</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Entity</span><span class="p">:</span>                     <span class="c1"># one side of a pair (seed or candidate)</span>
+    <span class="n">key</span><span class="p">:</span> <span class="n">MediaKey</span>
+    <span class="n">info</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span>       <span class="c1"># the core's fields (genres, cast_ids, ...) — read-only</span>
+    <span class="n">ext</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]</span>   <span class="c1"># ext[layer_name]: what the Enrichers wrote</span>
+    <span class="n">via</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span>               <span class="c1"># the channel that recalled the candidate</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Layer</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>                     <span class="c1"># unique, ^[a-z][a-z_]*$</span>
+    <span class="n">version</span><span class="p">:</span> <span class="nb">str</span>                  <span class="c1"># semver — enters the cache key</span>
+    <span class="n">api_version</span><span class="p">:</span> <span class="nb">int</span>              <span class="c1"># the layer API the layer was written against (1)</span>
+    <span class="n">reads_user_data</span><span class="p">:</span> <span class="nb">bool</span>         <span class="c1"># default False: user_id is None in the context</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">features</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">FeatureProvider</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">channels</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">RecallChannel</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">enrichers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Enricher</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rerankers</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Reranker</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">spaces</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">EmbeddingSpace</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">migrations</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Migration</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">jobs</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Job</span><span class="p">]:</span> <span class="o">...</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">setup</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pool</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>   <span class="c1"># once, at initialize</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">cache_token</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">pool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span> <span class="o">...</span>      <span class="c1"># data version, e.g. max(updated_at)</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">describe</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seed</span><span class="p">:</span> <span class="n">Entity</span><span class="p">,</span> <span class="n">cand</span><span class="p">:</span> <span class="n">Entity</span><span class="p">,</span>     <span class="c1"># optional: a line for the why</span>
+                 <span class="n">feature</span><span class="p">:</span> <span class="n">FeatureSpec</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">:</span> <span class="o">...</span>
+</code></pre></div>
+<p><code>describe</code> is optional like <code>tables()</code>, and for the same reason: a layer
+written without it stays a <code>Layer</code>. When a list or a pair is explained
+and one of the layer's features is among the reasons, the engine asks
+the layer what it has to say about it for that pair, and shows the line
+in place of the feature's label — "same directing themes: revenge,
+heist". <code>None</code> or an empty line keeps the label; so does a failure.</p>
+<p><code>ctx.pool</code> is not the service's pool. It is a read-only facade with the
+same <code>fetch</code>, <code>fetchrow</code> and <code>fetchval</code> an asyncpg pool has, so a layer
+written against a pool works unchanged — every query still runs inside
+a read-only transaction with a statement timeout (section 7).</p>
+<p><strong>Names.</strong> A layer name is lower-case letters and underscores, without
+digits: its tables become <code>{t_&lt;layer&gt;__&lt;table&gt;}</code> placeholders, and the
+placeholder grammar (<code>\{t_([a-z_]+)\}</code>, mirrored byte for byte by the
+Rust table map) admits nothing else. Component names (features,
+channels, rerankers) may contain digits.</p>
+<h3 id="featureprovider">FeatureProvider</h3>
+<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">FeatureSpec</span><span class="p">:</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>                 <span class="c1"># local, e.g. "director_style"; full name "person_dna.director_style"</span>
+    <span class="n">label</span><span class="p">:</span> <span class="nb">str</span>                <span class="c1"># for the why: "similar directing style"</span>
+    <span class="n">default_weight</span><span class="p">:</span> <span class="nb">float</span>     <span class="c1"># the weight when no weights file says otherwise</span>
+    <span class="n">boring</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>      <span class="c1"># hidden from the why, like the core's near-constant features</span>
+    <span class="n">lo</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="o">-</span><span class="mf">1.0</span>          <span class="c1"># declared range: out-of-range values are clipped, NaN becomes 0</span>
+    <span class="n">hi</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">1.0</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">FeatureProvider</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="n">specs</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">FeatureSpec</span><span class="p">]</span>
+    <span class="n">requires</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>          <span class="c1"># ext keys it reads, e.g. {"person_dna.director_vec"}</span>
+    <span class="n">needs_core_vector</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>   <span class="c1"># the engine also passes the 28 core values (expensive)</span>
+    <span class="n">offload</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>             <span class="c1"># run compute_batch in a worker thread</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">compute_batch</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">seeds</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Entity</span><span class="p">],</span> <span class="n">cands</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Entity</span><span class="p">],</span>
+                      <span class="n">pair</span><span class="p">:</span> <span class="n">PairInputs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Array</span><span class="p">:</span> <span class="o">...</span>    <span class="c1"># shape (S, C, len(specs))</span>
+</code></pre></div>
+<ul>
+<li>The interface is per matrix, not per pair, because this is the hot
+  part: 20 seeds × up to 300 candidates. <code>Array</code> is a nested list or an
+  ndarray — the engine's own math is pure Python, numpy stays a
+  dependency of the layer that wants it. <code>PairwiseFeature</code> is a
+  convenience wrapper for <code>compute(seed, cand) -&gt; list[float]</code>.</li>
+<li><code>PairInputs</code> carries <code>overview_sim</code> for every pair (already computed
+  in stage 6) and the core vector when <code>needs_core_vector</code> is set.</li>
+<li>The core's genre gate applies to the extension as well: a pair the
+  core gate rejects gets no extension features.</li>
+</ul>
+<h3 id="recallchannel">RecallChannel</h3>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">RecallChannel</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>                 <span class="c1"># full name: "&lt;layer&gt;.&lt;name&gt;"</span>
+    <span class="n">gate_exempt</span><span class="p">:</span> <span class="nb">bool</span>         <span class="c1"># True = the candidates bypass the genre gate</span>
+    <span class="n">order</span><span class="p">:</span> <span class="nb">int</span>                <span class="c1"># position in the merge; the core channels are 0–3, layers start at 100</span>
+    <span class="n">max_per_seed</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">60</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">recall</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LayerContext</span><span class="p">,</span>
+                     <span class="n">seeds</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Entity</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">Sequence</span><span class="p">[</span><span class="n">Recalled</span><span class="p">]]:</span> <span class="o">...</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Recalled</span><span class="p">:</span>
+    <span class="n">key</span><span class="p">:</span> <span class="n">MediaKey</span>
+    <span class="n">score</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>    <span class="c1"># kept in ext[layer]["recall_score"] for FeatureProviders</span>
+</code></pre></div>
+<ul>
+<li>A channel returns one list per seed, in the order of <code>seeds</code>. An item
+  is a <code>Recalled</code>, a <code>(key, score)</code> pair, or a bare key. Anything else —
+  another count of lists, something that is not a list, a key that is
+  not a pair, a score that is not a finite number — is a failure of
+  shape (<code>as_recalled</code> raises <code>LayerValueError</code>): the channel adds
+  nothing and is counted under <code>channel:&lt;name&gt;</code>.</li>
+<li>At most <code>max_per_seed</code> items are read per seed, the seeds themselves
+  are dropped, and a key recalled by several seeds is one row carrying
+  its best score.</li>
+<li>A channel returns keys only. The engine completes the rows (title,
+  genres, votes, …) with one query, <code>hydrate_candidates</code>, for every
+  channel at once, so a layer never needs the shape of <code>tmdb_media</code>.
+  Hydrated rows that do not exist in the catalog are dropped. Should
+  that query fail, it is the engine's own failure: nothing is added and
+  the layer is not blamed.</li>
+<li>The channels run in parallel with the core's four. Their columns join
+  the merge after the core's, by <code>order</code> and then by registry order, and
+  the core's row wins an id that both recalled. Each appears under its
+  full name in the <code>channels</code> section of the metrics.</li>
+<li><code>via</code> for a layer candidate is <code>"ext:&lt;layer&gt;.&lt;name&gt;"</code> when
+  <code>gate_exempt</code>, else <code>None</code>. The prefix avoids a collision with
+  <code>"tmdb"</code>, <code>"director"</code> and <code>"writer"</code>, which have a meaning to the core.</li>
+<li><strong>Reserved intake.</strong> The core's prefilter keeps at most 105
+  via-tagged rows, and layer rows arrive last in that list. <code>prefilter</code>
+  therefore runs the core selection on the core rows unchanged and then
+  appends, per layer channel, up to <code>recall_reserve</code> rows (default 30,
+  <code>RECALL_RESERVE</code>) that pass the rating floor — and, for a channel
+  that is not <code>gate_exempt</code>, the genre gate, since the scorer would
+  answer 0 for the others. With no layer channel the result is
+  identical to today.</li>
+</ul>
+<h3 id="enricher">Enricher</h3>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Enricher</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">scope</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"seed"</span><span class="p">,</span> <span class="s2">"candidate"</span><span class="p">,</span> <span class="s2">"both"</span><span class="p">]</span>
+    <span class="n">provides</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>      <span class="c1"># the keys it writes to ext[layer]</span>
+    <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">enrich</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LayerContext</span><span class="p">,</span>
+                     <span class="n">keys</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="n">MediaKey</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Mapping</span><span class="p">[</span><span class="n">MediaKey</span><span class="p">,</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]]:</span> <span class="o">...</span>
+</code></pre></div>
+<p>One call per request with all the keys together. A seed Enricher runs in
+stage 3. A candidate Enricher runs in stage 6 over the <strong>final</strong> pool —
+after the outside candidates are merged — so a candidate that arrived
+late still gets its data.</p>
+<h3 id="reranker">Reranker</h3>
+<div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Reranker</span><span class="p">(</span><span class="n">Protocol</span><span class="p">):</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">stage</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"pre_cache"</span><span class="p">,</span> <span class="s2">"post_cache"</span><span class="p">]</span>
+    <span class="n">order</span><span class="p">:</span> <span class="nb">int</span>                      <span class="c1"># where it runs among the engine's steps</span>
+    <span class="n">replaces</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>     <span class="c1"># an engine step it stands in for</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">rerank</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ctx</span><span class="p">:</span> <span class="n">LayerContext</span><span class="p">,</span> <span class="n">rows</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ResultRow</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="n">ResultRow</span><span class="p">]:</span> <span class="o">...</span>
+</code></pre></div>
+<ul>
+<li>May change scores, reorder and drop rows. May not add a row that was
+  not in the list: it has no core score and no <code>raw_per_seed</code> entry.</li>
+<li>It is handed copies of the rows, and the list it returns replaces
+  them; editing the rows in place and returning them, or returning
+  <code>None</code>, counts the same. A row that was not handed, a row twice over,
+  or a score that is not a finite number is a failure of shape: the
+  list stays as it was, edits included.</li>
+<li><code>pre_cache</code> runs in stage 8, among the engine's own steps, by
+  <code>order</code> — <code>CORE_RERANK_PARTS</code>: dedup 100, auteur decay 200, genre
+  mismatch 300, MMR 400. Equal orders keep the engine's step first,
+  then the registry's order. Its result is stored in the shared cache,
+  so it must be deterministic and must not depend on the user.</li>
+<li><code>post_cache</code> runs in stage 9: after the user's own pass (the watched
+  filter and the tilt) and before the limit is applied, so the limit
+  keeps its meaning — on every request a cache hit answers too, since
+  what it does is never stored. It sees the user only when the layer
+  declares <code>reads_user_data</code>.</li>
+<li>To stand in for an engine step (another MMR, for example) a
+  <code>pre_cache</code> reranker declares <code>replaces="core.mmr"</code>: that step does
+  not run and the reranker takes its place, whatever its own <code>order</code>.
+  Only <code>pre_cache</code> can replace. The engine refuses a <code>replaces</code> that
+  names no engine step, and two layers that replace the same step.</li>
+<li>One limit, older than the layers: a cache hit that is re-weighted
+  (<code>seed_weights</code> given) recomputes every score from the raw per-seed
+  ones, and what stage 8 multiplied in is not in them — the engine's
+  decays and a reranker's alike.</li>
+</ul>
+<h3 id="embeddingspace">EmbeddingSpace</h3>
+<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">EmbeddingSpace</span><span class="p">:</span>
+    <span class="n">key</span><span class="p">:</span> <span class="nb">str</span>                         <span class="c1"># registered as "&lt;layer&gt;.&lt;key&gt;" in the layer space registry</span>
+    <span class="n">column</span><span class="p">:</span> <span class="nb">str</span>
+    <span class="n">table</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"tmdb_media"</span>        <span class="c1"># logical name; the layer's own table is allowed</span>
+    <span class="n">key_columns</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"id"</span><span class="p">,</span> <span class="s2">"media_type"</span><span class="p">)</span>
+    <span class="n">cosine_weight</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="mf">10.0</span>
+    <span class="n">dim</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>           <span class="c1"># checked against the column at setup</span>
+</code></pre></div>
+<p>The generalization of <code>REC_MODELS</code>, with one deliberate difference: a
+layer space is <strong>not</strong> registered in <code>REC_MODELS</code>. <code>REC_MODELS</code> keys are
+selectable through <code>/set_model</code> and <code>vector_space=</code>, and the user-vector
+path resolves those keys to columns on the catalog tables — a space that
+lives in a layer table would break it. Layer spaces sit in the layer
+registry under their full name, and <code>find_similar</code> is what takes one:
+<code>rec_model="&lt;layer&gt;.&lt;key&gt;"</code> over HTTP as <code>GET /v1/similar?model=&lt;layer&gt;.&lt;key&gt;</code>.
+The user-vector row (<code>/v1/recommend</code>, <code>recommend_for_user</code>) does not
+take a layer space: it builds its vector from the catalog's own columns,
+and answers 400 when asked for one.</p>
+<p>Selected, a space does what a registered model does. The KNN channel
+recalls in it, the cosine feature is computed in it, and
+<code>cosine_weight</code> is that feature's weight — <code>None</code> leaves it unscored
+(recall runs, the feature counts 0). The request's cache key carries
+the space's name. A space that startup switched off is not selected:
+the engine's own space answers, as it does for an unknown name.</p>
+<p>Where the column lives decides who reads it:</p>
+<ul>
+<li><strong>On the catalog</strong> — <code>table</code> is <code>tmdb_media</code>, <code>tmdb_movies</code> or
+  <code>tmdb_tv</code> — the engine's own queries read it under its column, exactly
+  as they read a registered model's. <code>generate_knn_candidates</code> and
+  <code>semantic_overview_similarity_batch</code> do not change. The cosine query
+  unions both fact tables, so the column has to be on both.</li>
+<li><strong>On any other table, the layer's own included</strong>, keyed by
+  <code>key_columns</code> — the two queries in <code>layers/spaces.py</code> read it: the
+  titles nearest to a seed, and the cosine of every (seed, candidate)
+  pair. They return keys and similarities; the rows come from the
+  catalog through <code>hydrate_candidates</code>, so the layer's table needs
+  nothing but its key and its vectors. A seed is read from that table
+  too: a vector given in <code>seed_vectors</code> (the by-text seed) is not
+  consulted there.</li>
+</ul>
+<p>A space of people (a director embedding, for example) is not an
+EmbeddingSpace: it is internal layer data that the layer's
+FeatureProvider reads.</p>
+<h3 id="storage-migrations-jobs">Storage, migrations, jobs</h3>
+<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Migration</span><span class="p">:</span>
+    <span class="nb">id</span><span class="p">:</span> <span class="nb">str</span>                       <span class="c1"># "0001_init", lexicographic order</span>
+    <span class="n">sql</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Callable</span><span class="p">[[</span><span class="n">asyncpg</span><span class="o">.</span><span class="n">Connection</span><span class="p">],</span> <span class="n">Awaitable</span><span class="p">[</span><span class="kc">None</span><span class="p">]]</span>
+
+<span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">Job</span><span class="p">:</span>
+    <span class="n">name</span><span class="p">:</span> <span class="nb">str</span>                     <span class="c1"># "build_profiles"</span>
+    <span class="n">run</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Awaitable</span><span class="p">[</span><span class="n">JobReport</span><span class="p">]]</span>
+    <span class="n">depends_on</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>   <span class="c1"># jobs of the same layer that run first</span>
+</code></pre></div>
+<p>The engine calls <code>run(pool, since, config)</code>: the real pool — a job is
+the only place a layer writes — the time of the previous successful run
+(<code>None</code> on a full build) and the layer's <code>config</code> object.</p>
+<h3 id="a-layer-over-http">A layer over HTTP</h3>
+<p><code>RemoteLayer(url, manifest)</code> is an endpoint as a layer: no code of it
+runs in the engine's process. <code>manifest</code> is what the endpoint serves —
+its Enrichers, recall channels, FeatureProviders and Rerankers, each
+with the attributes the registry checks — as an object or as the path of
+a JSON file; <code>RemoteLayer.discover(url)</code> asks the endpoint for it.</p>
+<table>
+<thead>
+<tr>
+<th>Request</th>
+<th>Body</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET {base}/manifest</code></td>
+<td>—</td>
+<td>the manifest</td>
+</tr>
+<tr>
+<td><code>GET {base}/token</code></td>
+<td>—</td>
+<td><code>{"token": "…"}</code>; 404 when it has none</td>
+</tr>
+<tr>
+<td><code>POST {base}/enrich</code></td>
+<td><code>{"enricher": name, "keys": [[tmdb_id, media_type], …]}</code></td>
+<td>one payload or <code>null</code> per key</td>
+</tr>
+<tr>
+<td><code>POST {base}/recall</code></td>
+<td><code>{"channel": name, "seeds": [[tmdb_id, media_type], …]}</code></td>
+<td>per seed, a list of <code>[tmdb_id, media_type, score?]</code></td>
+</tr>
+<tr>
+<td><code>POST {base}/features</code></td>
+<td><code>{"provider": index, "seeds": [entity], "cands": [entity], "overview_sim": [[…]], "core_vectors": [[…]] or null}</code></td>
+<td><code>[seed][candidate][spec]</code></td>
+</tr>
+<tr>
+<td><code>POST {base}/rerank</code></td>
+<td><code>{"reranker": name, "rows": [row, …]}</code></td>
+<td>the rows, reranked</td>
+</tr>
+</tbody>
+</table>
+<p>An <code>entity</code> is <code>{"key", "ext", "via", "info"}</code>; <code>info</code> holds only the
+fields of the core's row that the provider declares in the manifest's
+<code>info</code> — a provider reads what it says it reads.</p>
+<p>Every call runs under the same budget and breaker as a local layer's,
+and one the engine gives up on is taken off the wire too. What the
+endpoint answers is checked as a local layer's answer would be: a wrong
+shape is a failure of shape, a status that is not success a failure. The
+token enters the cache key like any layer's.</p>
+<p>At <code>setup</code> the endpoint is asked for its manifest and compared with the
+engine's copy: one that serves another layer — another version, another
+feature in another order — fails the layer, since its answers would be
+read wrong. An endpoint that cannot be reached at all does not: the
+layer loads, and its hooks fail and recover behind the breaker.</p>
+<p>Nothing else crosses the wire: no SQL, no request context, no user — a
+remote layer is never shown one. Tables, migrations, jobs and embedding
+spaces are the endpoint's own business, and <code>describe</code> is not offered. A
+token is sent as a bearer token; neither it nor custom headers are
+logged.</p>
+<h2 id="5-registration-and-configuration">5. Registration and configuration</h2>
+<p>A layer is installed as an ordinary pip package and declared through an
+entry point, but it loads only if its name is in <code>CINE_REC_LAYERS</code>.
+Anyone can publish a layer without touching this repo, and installing
+one runs no code.</p>
+<p>Three ways to register:</p>
+<ol>
+<li><strong>A package</strong> (the normal way):
+   <div class="highlight"><pre><span></span><code><span class="k">[project.entry-points.</span><span class="s2">"cine_rec_engine.layers"</span><span class="k">]</span>
+<span class="n">person_dna</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cine_rec_person_dna:LAYER"</span>
+</code></pre></div></li>
+<li><strong>From code.</strong> <code>RecommendationService(layers=[MyLayer()])</code>, or
+   <code>layers.register(MyLayer())</code> before <code>initialize</code>. For notebooks,
+   tests and embedders that use the engine as a library.</li>
+<li><strong>A local file.</strong> <code>CINE_REC_LAYER_PATHS=/opt/layers/mood.py:LAYER</code>,
+   for development and for private layers. The file makes the layer
+   <em>available</em>; its name still has to be in <code>CINE_REC_LAYERS</code>, so one
+   switch decides what is on. A file wins over an installed package of
+   the same name — it is the development override.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CINE_REC_LAYERS</code></td>
+<td>comma-separated layer names to enable; the order breaks merge ties; <code>*</code> loads everything installed and is for development only</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_CONFIG</code></td>
+<td>path to the JSON config file</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYER_PATHS</code></td>
+<td>comma-separated <code>path.py:NAME</code> entries; each layer still needs its name in <code>CINE_REC_LAYERS</code></td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_STRICT</code></td>
+<td><code>1</code> (default): an explicitly enabled layer that fails validation stops startup; <code>0</code>: warn and skip the layer</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_AUTO_MIGRATE</code></td>
+<td><code>1</code>: run pending layer migrations at startup</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_BUDGET_MS</code></td>
+<td>total layer budget per request (default 40)</td>
+</tr>
+</tbody>
+</table>
+<p>The config file is JSON, like <code>CINE_REC_SCHEMA_MAP</code> (Python 3.10, the
+package floor, has no <code>tomllib</code>). Each layer gets its own section:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"person_dna"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"timeout_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"weights"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"director_style"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"cast_persona"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"min_credits"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"db_role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cine_rec_layer_person_dna"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p><code>weights</code> here are the deployment default. A learned weights file
+(<code>CINE_REC_WEIGHTS</code>) overrides them.</p>
+<p><strong>Without a request.</strong> The offline tools — the public tuner, the
+benchmark — build the registry a server builds, with its validation, and
+pass two things of their own:
+<code>build_registry(..., default_settings=…, request_budget_ms=…)</code> stands
+in for a layer the config file says nothing about, and for what the
+layers may take together, so that a fit or a measurement is never cut
+short for being slow. The tuner keeps a server's strictness; the
+benchmark runs as under <code>CINE_REC_LAYERS_STRICT=0</code>, since one layer must
+not stop the measurement of the rest.</p>
+<p><strong>Validation at startup.</strong> The registry is built in
+<code>RecommendationService.initialize</code>, never at import — the module-level
+weight globals are computed before anything can know which features
+exist. Startup checks:</p>
+<ul>
+<li>layer, feature and channel names are unique and well-formed;</li>
+<li><code>api_version</code> is supported;</li>
+<li>every key in <code>requires</code> has an Enricher that provides it;</li>
+<li>no two layers replace the same core component;</li>
+<li>the layer's migrations have run (section 7).</li>
+</ul>
+<p>An embedding space is checked against the database at the same moment
+and is the one thing that does <strong>not</strong> fail a layer: a space whose table
+or column is missing, whose column is not a <code>vector</code>, or whose dimension
+differs from the declared one is switched off with a warning. The layer
+loads, and a request that selects the space gets the engine's own.
+<code>person_dna</code> declares its <code>crew</code> space unconditionally while the column
+exists only when its build wrote it (section 15).</p>
+<p>A layer that was enabled explicitly and fails validation stops startup,
+exactly like a wrong table map in <code>init_db.check_schema</code>.
+<code>CINE_REC_LAYERS_STRICT=0</code> turns that into a warning and skips the
+layer. A runtime error never stops a request.</p>
+<p>Enabled <em>explicitly</em> means: given in code, or named in
+<code>CINE_REC_LAYERS</code>. A layer that came in through <code>*</code> is never explicit —
+its failure is a warning even in strict mode, and <code>*</code> must not be able
+to stop a startup. A name in <code>CINE_REC_LAYERS</code> that matches no installed
+layer counts as a failed explicit layer. A config file that cannot be
+read is always fatal, whatever the strictness, like a wrong table map.
+When one layer is dropped, the rest are checked again: a feature that
+needed that layer's Enricher is reported too.</p>
+<p><strong>CLI and HTTP.</strong></p>
+<ul>
+<li><code>cine-rec layers list [--all] [--json]</code> — what is installed, what is
+  enabled, version and status. No database is opened, and a layer that
+  is not enabled is not imported — installed is not enabled — unless
+  <code>--all</code> asks to see the rest too. The exit code is 1 when an enabled
+  layer cannot stand on its own.</li>
+<li><code>cine-rec layers check [--json]</code> — the startup validation, without a
+  server: discovery, each layer's <code>setup</code>, and the migrations' verdict.
+  Unlike a server in strict mode it does not stop at the first layer
+  that cannot load: every one is reported with why, and the exit code
+  is 1 when one was skipped.</li>
+<li><code>cine-rec layers migrate [name]</code> and <code>cine-rec layers drop &lt;name&gt;</code>
+  (<code>--yes</code> required).</li>
+<li><code>cine-rec layers build &lt;name&gt; [--full]</code> — runs the layer's jobs in
+  dependency order.</li>
+<li><code>cine-rec layers explain &lt;seed&gt; &lt;cand&gt;</code> — one pair, feature by
+  feature: the core's 28 and the layers', each with its value, weight
+  and what it adds. A title is an id, or <code>id:tv</code>. <code>--json</code> prints the
+  report; <code>--all</code> lists the core's features that add nothing too.</li>
+<li><code>cine-rec layers new &lt;name&gt;</code> — a project template.</li>
+<li><code>/health</code> lists the layers and their status: each loaded one is <code>ok</code>,
+  or <code>degraded</code> with the hooks a breaker has switched off, and each one
+  skipped at startup appears with why. A layer never changes the
+  probe's status code — it degrades the answers, not the service.
+  <code>/metrics</code> adds, per layer and hook, the calls by outcome and their
+  time, <code>cine_rec_layer_loaded</code> for each loaded layer and
+  <code>cine_rec_layer_circuit_open</code> for each hook switched off right now,
+  next to the existing channel coverage.</li>
+</ul>
+<h2 id="6-features-and-weights">6. Features and weights</h2>
+<p>The feature space becomes an object, <code>FeatureSpace</code>, built at startup
+from the 28 core names plus the extension names of the enabled layers.
+<code>FEATURE_NAMES</code> stays as it is and describes only the core.</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="k">class</span><span class="w"> </span><span class="nc">FeatureSpace</span><span class="p">:</span>
+    <span class="n">core_names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>        <span class="c1"># FEATURE_NAMES, 28, never changes</span>
+    <span class="n">ext_names</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>         <span class="c1"># "person_dna.director_style", ... in a fixed order</span>
+    <span class="n">core_weights</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>          <span class="c1"># exactly today's HEURISTIC_ACTIVE_LIST</span>
+    <span class="n">ext_weights</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">float</span><span class="p">]</span>
+    <span class="n">labels</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span>          <span class="c1"># FEATURE_LABELS + the FeatureSpec labels</span>
+    <span class="n">boring</span><span class="p">:</span> <span class="nb">frozenset</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span>             <span class="c1"># the core's near-constant features + boring specs</span>
+    <span class="n">providers</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">BoundProvider</span><span class="p">,</span> <span class="o">...</span><span class="p">]</span>   <span class="c1"># provider + its index range in the extension</span>
+</code></pre></div>
+<p>The order of <code>ext_names</code> follows the layer order in <code>CINE_REC_LAYERS</code>,
+then the spec order inside each layer. The order is part of the
+contract: a weights file and a layer's own golden file depend on it.
+Offline callers of the scoring functions get a module-level core-only
+<code>FeatureSpace</code>, so <code>_score_candidate_vs_seed</code> and the evaluation tools
+keep working without a service instance.</p>
+<h3 id="scoring">Scoring</h3>
+<div class="highlight"><pre><span></span><code>score(s, c) = core(s, c) + Σ_j w_ext_j · f_ext_j(s, c)
+</code></pre></div>
+<ul>
+<li><code>core</code> is what <code>_score_pair_fast</code> returns today, in Python or in Rust,
+  unchanged.</li>
+<li>The genre gate is evaluated once in Python before scoring
+  (<code>gate_passes</code>, the same logic as the core scorer). A pair that fails
+  the gate gets no extension. Without this, "failed the gate" and "core
+  score 0" are indistinguishable — both return <code>0.0</code>.</li>
+<li><code>score &gt; 0</code> stays, on the full score. <code>raw_per_seed</code> keeps the full
+  score, so <code>_reweight_from_raw</code> keeps working on a cache hit.</li>
+<li>The stage takes the extension as one number per pair —
+  <code>SimilarState.ext_scores</code>, shape (seeds, candidates): the features
+  in range, times their weights, summed, and 0 where the genre gate said
+  no. <code>layers.hooks.compute_features</code> builds it right before the loop,
+  so the hot loop itself adds one float. Without it the stage does not
+  change at all, not even the order of its float operations.</li>
+<li>When every extension weight is 0 the providers do not run: the sum is
+  0 whatever they would return, and a layer at its default weights costs
+  nothing. Nor does a provider whose <code>requires</code> no entity carries — an
+  Enricher that failed leaves its features at 0, which is what it would
+  compute from nothing.</li>
+<li>With no layers the extension is empty and the addition never runs:
+  the float operation order is identical to today.</li>
+</ul>
+<h3 id="weight-precedence">Weight precedence</h3>
+<p>For every extension feature, highest first:</p>
+<ol>
+<li>the learned weights file (<code>CINE_REC_WEIGHTS</code> with
+   <code>CINE_REC_SCORER=learned</code>);</li>
+<li>the layer's <code>weights</code> in the config file;</li>
+<li><code>FeatureSpec.default_weight</code>.</li>
+</ol>
+<p>Core weights continue exactly as today, including <code>REC_ENSEMBLE_CONFIG</code>
+and the per-request model's <code>cosine_weight</code>.</p>
+<h3 id="the-weights-file">The weights file</h3>
+<ul>
+<li><code>weights</code> and <code>feature_names</code> accept dotted names:
+   <code>"person_dna.director_style": 2.1</code>.</li>
+<li>A new <code>"layers": {"person_dna": "1.2.0"}</code> field records the layer
+  versions the file was fitted against. A different version at runtime
+  logs a warning and still applies the weights.</li>
+<li>The core's part of the file is read where it always was, at import of
+  <code>service</code>, and loads exactly as today for a file without dotted names —
+  the <code>weights.json</code> compatibility rule in <code>docs/stability.md</code>. The
+  layers' part is read when the registry is built, which is the first
+  moment the extension names are known: a dotted name no enabled layer
+  provides is dropped with a warning, and so is a weight that is not a
+  finite number.</li>
+<li><code>eval/tune_weights.py</code> grows a <code>--layers</code> flag (default: whatever
+  <code>CINE_REC_LAYERS</code> says), runs the layer Enrichers over the judgment
+  file's titles, appends the extension features to every row, and writes
+  the full names plus the <code>layers</code> field. The tool stays generic: your
+  judgments and your fitted numbers stay out of this repo. As settled
+  when it was built:</li>
+<li><code>--no-layers</code> fits the core alone, whatever the environment
+    enables. <code>--tune-blend</code> and layers take separate runs: one fits the
+    core's blend, the other the layers' features.</li>
+<li>The layers load as a server loads them — the same validation, the
+    same strictness — but without a budget: a fit is not a request, and
+    nothing is cut short for being slow.</li>
+<li>The extension is computed through the pipeline's own hooks, for
+    every seed × candidate pair the judgments name, with the genre gate
+    applied: a pair it refuses gets nothing from the layers, as in a
+    score.</li>
+<li>The layers' features start at weight 0, after the public 22, and
+    the report sets the fit beside the core fitted alone on the same
+    split — "the layers: +0.03" is what they are worth on those
+    judgments.</li>
+<li>A layer that brings no feature changes nothing, and the report says
+    so. One that cannot load ends the run as it would end a server's
+    start. A hook that fails while the features are computed is a
+    warning: its pairs carry zeros, and no weight is fitted from zeros.
+    So is a layer whose features are 0 on every pair — what a layer is
+    before its build ran, or without the key its Enricher provides.</li>
+</ul>
+<h3 id="the-why">The why</h3>
+<ul>
+<li><code>explain_features</code> and <code>explain_contributions</code> take a <code>FeatureSpace</code>
+  (optional; without one, the core alone) and zip its <code>names</code> against
+  <code>core_vec + ext_vec</code>. Labels and the "boring" list come from the
+  space; <code>explain.weights_of(space)</code> is every feature's weight by name —
+  the core's as <code>ACTIVE_WEIGHTS</code> has them, the extension's from the
+  space. The picks are the features that add most, the core's and the
+  layers' together.</li>
+<li><code>explain_results(pool, results, seed, layers=None)</code> runs the layer
+  Enrichers over the seed and the results and computes the extension for
+  each pair with the providers — one call per Enricher and per provider
+  over the whole list, as the pipeline does, each under its budget.
+  <code>RecommendationService.explain_results</code> passes its registry; the
+  module-level three-argument call keeps working and is the core alone.</li>
+<li>A layer whose every weight is 0 is not computed for a result list: a
+  zero is never among the picks. For one pair it is.</li>
+<li>The extension enters the why as it entered the score: a pair the genre
+  gate refused gets nothing from the layers.</li>
+<li>The HTTP response's <code>why</code> gains the layer contributions, keyed by the
+  full name — an additive field, not a breaking change. The label of a
+  layer's feature is its <code>FeatureSpec.label</code>, or the line its layer's
+  <code>describe</code> wrote for that pair.</li>
+<li><code>explain_pair(pool, seed, cand, layers=None)</code> is one pair, feature by
+  feature: the two titles, whether the genre gate let the pair through,
+  what the core's features add up to and what the layers' do, and every
+  feature with its value, weight and contribution, the largest first. It
+  computes a layer at weight 0 like any other — this is where a layer
+  being fitted is looked at. <code>cine-rec layers explain</code> prints it
+  (<code>format_pair</code>), leaving out the core's features that add nothing
+  unless asked for all of them.</li>
+</ul>
+<h2 id="7-storage-and-schema">7. Storage and schema</h2>
+<p>Each layer owns its tables in its own Postgres schema, with its own
+migrations, and reads them on the request path only. The heavy
+computation happens outside the request, in build jobs.</p>
+<p><strong>A fourth, layer-derived data layer.</strong> The three write-disjoint layers
+of <code>AGENTS.md</code> stay; a layer's tables are a fourth:</p>
+<ul>
+<li>A layer reads the catalog and its own tables. A layer that needs user
+  data declares <code>reads_user_data=True</code>.</li>
+<li>A layer writes only its own tables, and only from a build job.</li>
+<li>On the request path <code>ctx.fetch</code> — and <code>ctx.pool</code>, the read-only
+  facade a layer is handed — runs each statement in its own READ ONLY
+  transaction with a <code>statement_timeout</code> set from the hook's budget, and
+  returns rows as dicts: a layer cannot write during a request, not even
+  by mistake.</li>
+</ul>
+<p><strong>Table names.</strong></p>
+<ul>
+<li>A layer names its tables with <code>tables()</code>: the local names it uses for
+  them. The engine registers each before the layer's <code>setup</code> runs
+  (<code>tables.register_layer_tables</code>); a layer without <code>tables()</code> has none
+  the engine knows about, and its SQL addresses them as it always did.</li>
+<li>Default schema: <code>ext_&lt;layer&gt;</code>, e.g. <code>ext_person_dna.director_profile</code>.</li>
+<li>Each becomes the logical name <code>&lt;layer&gt;__&lt;table&gt;</code>, next to the fixed
+  core <code>LOGICAL_TABLES</code> — which stays the engine's own.</li>
+<li>The SQL placeholder is <code>{t_&lt;layer&gt;__&lt;table&gt;}</code> (double underscore), in a
+  migration, in <code>setup</code>, and on the request path: <code>ctx.fetch</code> and
+  <code>ctx.pool</code> resolve it as every engine statement's.</li>
+<li>The tables can be remapped in <code>CINE_REC_SCHEMA_MAP</code> — or
+  <code>CINE_REC_TABLE_&lt;LAYER&gt;__&lt;TABLE&gt;</code> — like the core tables. The map may
+  name a layer's table before any layer is registered, so one map serves
+  every layer a deployment might enable, and <code>check_schema</code> verifies a
+  mapped one the same way as a core table's.</li>
+</ul>
+<p><strong>Migrations.</strong></p>
+<ul>
+<li>One tracker table for all layers:
+  <code>cine_rec_layer_migrations(layer, migration_id, checksum, applied_at)</code>.</li>
+<li>Each migration runs in one transaction and is recorded as it commits.
+  A string runs as a statement batch with no arguments; a callable gets
+  the connection. They run in the lexicographic order of their ids, under
+  one advisory lock, so two processes bringing up one deployment cannot
+  apply the same step.</li>
+<li>The checksum is the SHA-256 of the SQL — of a callable's source. A
+  migration that ran with another checksum is refused and nothing is
+  applied for that layer: put back the SQL that ran and add a new
+  migration for the change.</li>
+<li><code>cine-rec layers migrate</code> runs them, for the enabled layers. At
+  startup the engine only checks: a layer with a migration that has not
+  run, or one that changed since, is a layer that failed to load — which
+  stops startup when the layer was enabled explicitly. With
+  <code>CINE_REC_LAYERS_AUTO_MIGRATE=1</code> startup applies them instead.</li>
+<li><code>cine-rec layers drop &lt;name&gt; --yes</code> removes a layer's declared tables
+  and its record, where the map put them. The layer's default schema
+  goes only when nothing is left in it: what a layer kept without
+  declaring it is not the engine's to remove.</li>
+</ul>
+<p><strong>Build jobs.</strong></p>
+<ul>
+<li><code>Layer.jobs()</code> returns the jobs; <code>cine-rec layers build [name]
+  [--full] [--job NAME]</code> runs them in dependency order — each as soon as
+  what it depends on has run, and in the layer's declared order wherever
+  that leaves a choice.</li>
+<li><code>run(pool, since, config)</code> gets the real pool (a job is the one place
+  a layer writes, and its tables are reachable there by placeholder),
+  the layer's <code>config</code> from the config file, and <code>since</code>: the watermark
+  of what the job has already seen. It is the <strong>start</strong> of the job's own
+  last successful run — a start, not an end, so rows that changed while
+  it ran are seen again. <code>None</code> on a first run and with <code>--full</code>. What a
+  job depends on does not move it: those run first in the same build,
+  and its own last start already covers everything it has not seen.</li>
+<li>Every run is recorded in <code>cine_rec_layer_jobs</code> — layer, job, started,
+  finished, <code>ok</code>, and what the job reported (or raised). A job that
+  fails ends the build there: what depends on it would be built on
+  nothing. Two builds of one layer do not overlap.</li>
+<li>Scheduling stays outside the engine (cron, a systemd timer, or right
+  after <code>ingest refresh</code>), exactly like the ingest works today.
+  Incremental updates follow <code>updated_at</code>, which the catalog fact tables
+  already carry.</li>
+<li>At the end of a successful job the layer updates the value that
+  <code>cache_token()</code> returns, so stale results leave the cache on their own.</li>
+</ul>
+<h2 id="8-rust-and-parity">8. Rust and parity</h2>
+<p>Layers run in Python only; the Rust extension keeps computing the core.</p>
+<p><strong><code>_scoring_rs</code></strong> (active at runtime) does not change. It still receives
+28 weights and returns a core score.</p>
+<ul>
+<li>Never append extension weights to <code>HEURISTIC_ACTIVE_LIST</code>:
+  <code>_scoring_accel</code> caches the scorer by the identity of that list
+  object, and <code>PairScorer</code> requires exactly 28 entries.</li>
+<li>Stage 7 first computes <code>ext_scores</code> — one (S, C) matrix per request —
+  and the existing loop then adds <code>ext_scores[si][ci]</code> to the core score.</li>
+<li>With no layers the addition never runs.</li>
+<li>A layer that needs compiled speed ships its own pyo3 extension inside
+  <code>compute_batch</code>. The engine does not need to know.</li>
+</ul>
+<p><strong><code>rust/service</code></strong> (CI only) is a port of the compute path.</p>
+<ul>
+<li>Its stage functions are <code>recall_pool</code>, <code>assemble_pool</code>,
+  <code>optimize_candidate_selection</code>, <code>enrich_pool</code>, <code>score_candidates</code>
+  (which covers the scoring, the dedup and the auteur decays),
+  <code>dedup_same_story</code>, <code>mmr_order</code> and <code>balance_by_media_type</code>. The
+  Python stages take those names where the boundary is one-to-one.</li>
+<li><code>test_service_rs_parity.py</code> always runs with <code>CINE_REC_LAYERS</code> empty,
+  and its fixture asserts that.</li>
+<li>If <code>rust/service</code> ever becomes the runtime path, it must refuse to run
+  with a layer enabled and fall back to Python.</li>
+</ul>
+<p><strong>What is not done.</strong> No feature is added to the 28 core features to
+support layers. A feature that proves itself as a layer can join the
+core deliberately in a minor release, with a regenerated golden file in
+the same commit, as <code>AGENTS.md</code> requires.</p>
+<h2 id="9-cache-and-performance">9. Cache and performance</h2>
+<p>Every enabled layer enters the cache key, and every layer gets a time
+budget beyond which it is skipped.</p>
+<p><strong>The cache key</strong> keeps its <code>:v=3</code> and gains one part, only when layers
+are enabled: <code>:ly=&lt;hash&gt;</code>, 12 hex characters of a SHA-1 over each
+layer's name, version, <code>cache_token()</code>, extension weights and config
+hash. Without layers the key is identical to today, and the existing
+cache keeps working after the upgrade.</p>
+<ul>
+<li><code>cache_token()</code> is called at most once every 60 seconds per layer and
+  kept in memory, so a finished build job empties the cache of stale
+  results within a minute, with no query per request. A read runs on the
+  request path under its own short budget: one that raises or is too
+  slow keeps the previous token and is logged — a token is freshness,
+  never a reason to fail or hold a request. A layer without the hook has
+  the empty token.</li>
+<li>A result produced with a layer that failed or timed out in that
+  request is <em>degraded</em> and is stored with a 60-second TTL instead of an
+  hour, so the problem never sticks in the cache.</li>
+<li>The stored payload keeps its shape. Whatever a layer adds to a result
+  row goes under <code>row["ext"][layer]</code> — except a key that a
+  FeatureProvider <code>requires</code>: that is scoring input, and it reaches the
+  scoring and nothing else, not the result list and not the cache.
+  <strong>The cache is JSON</strong>: everything a
+  layer writes there, and every <code>Recalled.score</code>, goes through a JSON
+  round trip at runtime; a value that does not survive it is a layer
+  error, not a silent string.</li>
+</ul>
+<p><strong>Budgets</strong> (defaults; <code>docs/performance.md</code> has the baseline — 47 ms
+for a cold single-seed request, 74 ms for five seeds — calibrate
+against <code>benchmarks/</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Layer stage</th>
+<th>Default</th>
+<th>On overrun</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RecallChannel</td>
+<td>30 ms per channel</td>
+<td>the channel is skipped for this request; the others continue</td>
+</tr>
+<tr>
+<td>Enricher</td>
+<td>20 ms per call</td>
+<td>its keys are missing; features that depend on them score 0</td>
+</tr>
+<tr>
+<td>FeatureProvider</td>
+<td>10 ms per <code>compute_batch</code></td>
+<td>its features score 0 for every pair</td>
+</tr>
+<tr>
+<td>Reranker</td>
+<td>5 ms</td>
+<td>the list stays as it was before it</td>
+</tr>
+<tr>
+<td>All layers together</td>
+<td>40 ms of hook time per request</td>
+<td>layers that have not run yet are skipped</td>
+</tr>
+</tbody>
+</table>
+<p><strong>How a budget is enforced.</strong></p>
+<ul>
+<li>Async hooks (channel recall, Enrichers, setup, jobs) run under
+  <code>asyncio.wait_for</code> with their budget.</li>
+<li><code>compute_batch</code> and <code>rerank</code> are synchronous and cannot be
+  interrupted. With <code>offload=True</code> the hook runs in a worker thread
+  under <code>wait_for</code>, and a late result is discarded. Without offload the
+  budget is measured after the fact: an overrun zeroes the output and
+  counts as a failure. The contract test kit checks the budget at test
+  time, where it can be enforced.</li>
+<li>A layer that fails five times in a row, or more than 20% of at least
+  20 calls within five minutes, is switched off for five minutes (a
+  circuit breaker per layer and hook). After the five minutes one call
+  is a trial: a failed trial reopens the breaker, a successful one
+  closes it. A skipped hook is neither a success nor a failure.</li>
+<li>The request's budget is what the layers' hooks take together — not
+  time on the wall. A hook that ran is charged what it took; the core's
+  own work between two hooks is not charged, and a cache hit or a
+  request that needs no layer work pays nothing. (A clock running from
+  the first hook was tried first: the core recalls for 50 ms and more
+  between the seeds' Enrichers and the candidates', and every hook after
+  it — candidate Enrichers, FeatureProviders, Rerankers — came out
+  <code>budget</code>, so on a real catalog a layer with a seed-side Enricher or a
+  recall channel never scored.)</li>
+<li>A hook that was skipped — open breaker, nothing left of the budget —
+  marks the answer degraded like a failure does: the result lacks a
+  layer, so it is not kept for an hour.</li>
+</ul>
+<p>Per-layer <code>timeout_ms</code> in the config file and
+<code>CINE_REC_LAYERS_BUDGET_MS</code> override the defaults — that is where "no
+hard ceiling" holds: a heavy layer gets a bigger budget.</p>
+<p><strong>Measuring.</strong></p>
+<ul>
+<li><code>pipeline.py</code> times every stage into a histogram in <code>/metrics</code>, with
+  or without layers, so the cost of the decomposition itself is visible.</li>
+<li><code>benchmarks/bench_e2e.py</code> takes <code>--layers NAMES</code> (or follows
+  <code>CINE_REC_LAYERS</code>) and reports the stage timings. Its database is
+  one-shot, so there the layers' migrations are applied with the schema
+  and their tables are dropped with it; <code>--build-layers</code> runs their jobs
+  once, in full, first. The report says which layer loaded (<code>LAYERS:</code>)
+  and what each hook cost, with the calls that timed out or were skipped
+  for the request's budget (<code>LAYER HOOKS:</code>). A layer that cannot load is
+  skipped with its reason — the bench runs as under
+  <code>CINE_REC_LAYERS_STRICT=0</code> — and the exit code is 1, so the numbers
+  are never silently without a layer.</li>
+<li><code>/metrics</code> reports, per layer and hook, <code>cine_rec_layer_calls_total</code>
+  with <code>outcome="ok|error|timeout|overrun|shape|budget|open"</code> and
+  <code>cine_rec_layer_ms_sum</code>; <code>cine_rec_layer_loaded</code> per loaded layer and
+  <code>cine_rec_layer_circuit_open</code> per hook a breaker has switched off.</li>
+</ul>
+<h2 id="10-tests-template-versioning-security">10. Tests, template, versioning, security</h2>
+<p><strong>Engine-side tests.</strong></p>
+<ol>
+<li><strong>Zero layers.</strong> The same request with an empty registry and with a
+   <code>NoopLayer</code> (a zero-weight feature, a channel that returns empty
+   lists, a Reranker that returns the list unchanged) must return an
+   identical result.</li>
+<li><strong>Faults.</strong> Fake layers that raise, overrun, return NaN, return a
+   wrong shape or add a row in a Reranker: the result is identical to
+   the no-layer result, and the error metrics go up.</li>
+<li><strong>The snapshot of the decomposition</strong> — section 11.</li>
+</ol>
+<p><strong>The contract kit.</strong> <code>cine_rec_engine.layers.testing</code> gives a layer
+author a base class:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">cine_rec_engine.layers.testing</span><span class="w"> </span><span class="kn">import</span> <span class="n">LayerContract</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">cine_rec_person_dna</span><span class="w"> </span><span class="kn">import</span> <span class="n">LAYER</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">TestPersonDna</span><span class="p">(</span><span class="n">LayerContract</span><span class="p">):</span>
+    <span class="n">layer</span> <span class="o">=</span> <span class="n">LAYER</span>
+    <span class="n">fixtures</span> <span class="o">=</span> <span class="s2">"demo"</span>           <span class="c1"># or "synthetic", the default, without a database</span>
+    <span class="n">budget_ms</span> <span class="o">=</span> <span class="mi">10</span>              <span class="c1"># what compute_batch may take over the whole matrix</span>
+    <span class="n">golden</span> <span class="o">=</span> <span class="s2">"golden_ext.json"</span>  <span class="c1"># the layer's own record of its extension vectors, or None</span>
+</code></pre></div>
+<p>It checks that names are well-formed and unique, that every <code>requires</code>
+key is provided, that <code>compute_batch</code> returns the declared shape, in its
+declared range (before the engine would clip it), and the same answer
+twice, that a channel returns a list per seed with <code>(id, media_type)</code>
+keys, that an Enricher answers only the keys it was asked for, that a
+Reranker adds no row and a <code>pre_cache</code> one gives the same answer with a
+user on the request, that the migrations apply and apply again as
+nothing (with a database), and that <code>compute_batch</code> stays inside its
+budget on 20 seeds × 150 candidates — the best of three calls. A check
+with nothing to check is skipped and says so. A hook that reaches for
+the database in a run that has none skips its check the same way.</p>
+<p>With <code>fixtures = "demo"</code> the titles are the catalog's best-rated ones,
+read through a <code>pool</code> fixture the layer's suite may replace with a
+database of its own. <code>synthetic</code> needs nothing: the titles are made up,
+so a layer can keep a golden file of its extension vectors there, in the
+format of <code>tests/golden_feature_vectors.json</code> (<code>golden</code>), rewritten with
+<code>CINE_REC_LAYER_GOLDEN_REGEN=1</code>.</p>
+<p>Every check is also a plain function — <code>check_well_formed</code>,
+<code>check_enricher</code>, <code>check_channels</code>, <code>check_providers</code>, <code>check_budget</code>,
+<code>check_rerankers</code>, <code>check_pre_cache_rerankers_see_no_user</code>,
+<code>check_migrations</code>, <code>check_golden</code> — for a suite that would rather call
+one.</p>
+<p><strong>Template.</strong> <code>cine-rec layers new &lt;name&gt; [--dir DIR]</code> writes a project:
+a <code>pyproject.toml</code> with the entry point, <code>&lt;name&gt;/layer.py</code> on
+<code>LayerBase</code> with one feature that reads the titles themselves,
+<code>&lt;name&gt;/migrations/0001_init.sql</code> with a table of the layer's own,
+<code>tests/test_contract.py</code> on the kit, and a README with the steps. It
+installs nothing and runs nothing. <code>examples/layers/same_language/</code> is
+the smallest layer that changes a score, as a whole project: one feature
+read off the titles, the contract kit as its tests, and nothing to
+migrate or build. It is not copied from the template — the template is
+a starting point with a table of its own in place; the example is the
+least there is. (<code>person_dna</code> is not duplicated here: it lives in its
+own repository, <code>cine-rec-person-dna</code>.)</p>
+<p><strong>Versioning.</strong> <code>cine_rec_engine.layers.API_VERSION = 1</code>; a layer whose
+<code>api_version</code> is unsupported does not load. <code>layers.api</code> joins the
+public API list in <code>docs/stability.md</code> as <strong>provisional</strong>: a breaking
+change raises <code>API_VERSION</code>, and the engine supports 1 and 2 for two
+minor releases, per the existing deprecation policy. A layer's own
+version enters the cache key and the weights file.</p>
+<p><strong>Security.</strong> A layer that runs in-process is fully trusted code: it
+sees the pool, the environment and the whole memory. Nothing can be
+hidden from it, so the security is in what you enable.</p>
+<ul>
+<li><strong>Explicit list only.</strong> Nothing installed loads on its own; <code>*</code> logs a
+  warning at every startup.</li>
+<li><strong>Database rights.</strong> A layer can declare <code>db_role</code> in the config file;
+  <code>ctx.fetch</code> runs <code>SET LOCAL ROLE</code> before each query, and the role gets
+  SELECT on the catalog and the layer's schema only. That protects
+  against mistakes, not against hostile code.</li>
+<li><strong>User data.</strong> With <code>reads_user_data=False</code> (the default) the layer's
+  context carries <code>user_id=None</code>, so a layer never sees users without
+  declaring that it will.</li>
+<li><strong>Someone else's layer.</strong> <code>RemoteLayer</code> turns an HTTP endpoint into a
+  layer: JSON in the request, a timeout, and no code running on your
+  side (section 4, "A layer over HTTP"). It is the right shape for a
+  layer that someone else runs.</li>
+<li><strong>Installing.</strong> In <code>deploy/</code>, install layers with
+  <code>pip install --require-hashes</code>, so a version cannot be swapped
+  silently.</li>
+</ul>
+<h2 id="11-decomposing-find_similar">11. Decomposing find_similar</h2>
+<p>The decomposition comes first, in steps that each leave the behavior
+unchanged; the layers are added after it. The first step is a safety
+net, because today no offline test locks the full output of
+<code>find_similar</code>.</p>
+<p>Line numbers refer to <code>find_similar.py</code> at <code>3a53902</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Lines today</th>
+<th>What it is</th>
+<th>New function</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>184–242</td>
+<td>per-user model, filters, explore, sync mode, seed normalization, the 20-seed cap</td>
+<td><code>resolve_request</code></td>
+<td><code>resolve.py</code></td>
+</tr>
+<tr>
+<td>244–269</td>
+<td>the cache key</td>
+<td><code>build_cache_key</code></td>
+<td><code>resolve.py</code></td>
+</tr>
+<tr>
+<td>270–284</td>
+<td>the per-user prefetch</td>
+<td><code>start_user_prefetch</code></td>
+<td><code>personalize.py</code></td>
+</tr>
+<tr>
+<td>286–353</td>
+<td>cache hit, the re-weight and the per-user pass</td>
+<td><code>cache_lookup</code> + <code>personalize</code></td>
+<td><code>cache_io.py</code></td>
+</tr>
+<tr>
+<td>357–386</td>
+<td>seed info</td>
+<td><code>load_seed_infos</code></td>
+<td><code>seeds.py</code></td>
+</tr>
+<tr>
+<td>388–410</td>
+<td>seed cinematic tags</td>
+<td><code>attach_seed_cinematic</code></td>
+<td><code>seeds.py</code></td>
+</tr>
+<tr>
+<td>416–423</td>
+<td>TMDB sync</td>
+<td><code>_dispatch_seed_sync</code> (stays, tests patch it)</td>
+<td>shim</td>
+</tr>
+<tr>
+<td>425–554</td>
+<td>the four recall channels and the merge</td>
+<td><code>recall_pool</code> + <code>assemble_pool</code></td>
+<td><code>recall.py</code></td>
+</tr>
+<tr>
+<td>556–573</td>
+<td>session filters and the prefilter</td>
+<td><code>prefilter</code></td>
+<td><code>enrich.py</code></td>
+</tr>
+<tr>
+<td>575–623</td>
+<td>enrich, semantic similarity, outside candidates</td>
+<td><code>enrich_pool</code></td>
+<td><code>enrich.py</code></td>
+</tr>
+<tr>
+<td>625–690</td>
+<td>the scoring loop</td>
+<td><code>score_candidates</code></td>
+<td><code>score.py</code></td>
+</tr>
+<tr>
+<td>692–755</td>
+<td>dedup, auteur decay, genre-mismatch decay, MMR</td>
+<td>four Reranker stages</td>
+<td><code>rerank.py</code></td>
+</tr>
+<tr>
+<td>756–784</td>
+<td>rounding, log, cache store</td>
+<td><code>cache_store</code></td>
+<td><code>cache_io.py</code></td>
+</tr>
+<tr>
+<td>786–823</td>
+<td>per-user pass, balance, noise</td>
+<td><code>personalize</code></td>
+<td><code>personalize.py</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">find_similar</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">tmdb_id</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">]:</span>
+    <span class="k">await</span> <span class="n">svc</span><span class="o">.</span><span class="n">_ensure_initialized</span><span class="p">()</span>
+    <span class="n">req</span> <span class="o">=</span> <span class="n">resolve_request</span><span class="p">(</span><span class="n">tmdb_id</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>              <span class="c1"># ValueError on bad input, as today</span>
+    <span class="n">key</span> <span class="o">=</span> <span class="n">build_cache_key</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span>                   <span class="c1"># gains the layers with the registry</span>
+    <span class="n">prefetch</span> <span class="o">=</span> <span class="n">start_user_prefetch</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span>
+
+    <span class="n">cache</span> <span class="o">=</span> <span class="k">await</span> <span class="n">get_cache</span><span class="p">()</span>                         <span class="c1"># the seam: tests replace _get_cache</span>
+    <span class="k">if</span> <span class="n">cache</span><span class="p">:</span>
+        <span class="n">hit</span> <span class="o">=</span> <span class="k">await</span> <span class="n">cache_lookup</span><span class="p">(</span><span class="n">cache</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">req</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">hit</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="k">return</span> <span class="k">await</span> <span class="n">personalize</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">req</span><span class="p">,</span> <span class="n">prefetch</span><span class="p">,</span> <span class="n">hit</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">hit</span><span class="o">.</span><span class="n">movie_ratio</span><span class="p">)</span>
+
+    <span class="n">st</span> <span class="o">=</span> <span class="n">SimilarState</span><span class="p">(</span><span class="n">req</span><span class="o">=</span><span class="n">req</span><span class="p">,</span> <span class="n">cache</span><span class="o">=</span><span class="n">cache</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="k">await</span> <span class="n">load_seed_infos</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">st</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">await</span> <span class="n">attach_seed_cinematic</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">seed_infos</span><span class="p">)</span>   <span class="c1"># then the TMDB sync, via the seam</span>
+    <span class="k">await</span> <span class="n">recall_pool</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">st</span><span class="p">)</span>                        <span class="c1"># core channels; layer channels join here</span>
+    <span class="n">assemble_pool</span><span class="p">(</span><span class="n">st</span><span class="p">)</span>                                 <span class="c1"># seed-major merge, dedup, knn_sim harvest</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">st</span><span class="o">.</span><span class="n">candidates</span> <span class="ow">or</span> <span class="ow">not</span> <span class="k">await</span> <span class="n">prefilter</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">st</span><span class="p">):</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="k">await</span> <span class="n">enrich_pool</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">st</span><span class="p">)</span>
+    <span class="n">score_candidates</span><span class="p">(</span><span class="n">st</span><span class="p">)</span>
+    <span class="n">rerank</span><span class="p">(</span><span class="n">st</span><span class="p">)</span>                                        <span class="c1"># layer Rerankers join by stage</span>
+    <span class="n">finalize_scores</span><span class="p">(</span><span class="n">st</span><span class="p">)</span>                               <span class="c1"># round to 3 decimals + log</span>
+    <span class="k">await</span> <span class="n">cache_store</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">cache</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">st</span><span class="p">)</span>
+    <span class="k">return</span> <span class="k">await</span> <span class="n">personalize</span><span class="p">(</span><span class="n">svc</span><span class="p">,</span> <span class="n">req</span><span class="p">,</span> <span class="n">prefetch</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">results</span><span class="p">,</span> <span class="n">st</span><span class="o">.</span><span class="n">movie_ratio</span><span class="p">)</span>
+</code></pre></div>
+<p>Every stage above runs under <code>_Timed</code>, its wall time into the
+<code>cine_rec_stage_*</code> histogram in <code>/metrics</code>.</p>
+<p><strong>Order of work.</strong></p>
+<ol>
+<li><strong>Safety net.</strong> <code>tests/test_find_similar_snapshot.py</code> runs the real
+   function against a fake query layer with frozen rows and stores the
+   output as JSON. The matrix: one seed, five seeds, cross-media,
+   <code>seed_weights</code>, filters, a solo model, <code>extra_candidates</code>, <code>limit</code>
+   with MMR, a user with <code>exclude</code>, <code>randomness &gt; 0</code> with a fixed seed.
+   Every case runs twice, to cover the cache-hit path too. The same
+   matrix runs against the demo database under <code>pytest -m integration</code>.</li>
+<li><strong>State objects.</strong> <code>SimilarRequest</code> and <code>SimilarState</code>; lines
+   184–269 move into <code>resolve_request</code> and <code>build_cache_key</code>.</li>
+<li><strong>One <code>personalize</code>.</strong> The two copies of the per-user pass become
+   one. They differ in one thing — see below.</li>
+<li><strong><code>cache_io</code>.</strong> <code>cache_lookup</code>, <code>cache_store</code> and <code>_reweight_from_raw</code>.</li>
+<li><strong>Seeds.</strong> Lines 357–423.</li>
+<li><strong>Recall.</strong> The four channels become <code>CoreChannel</code> objects with
+   <code>order</code> 0–3, genre / KNN / TMDB-recs / director. The batch-to-per-seed
+   fallback stays inside the class. The merge stays seed-major ×
+   channel-minor: it decides who wins the dedup.</li>
+<li><strong>Prefilter and enrich.</strong> Lines 556–623.</li>
+<li><strong>Score.</strong> Lines 625–690. <code>gate_passes</code> lands here as a separate
+   function, still unused.</li>
+<li><strong>Rerank.</strong> Steps 7–7d become the four Reranker stages; each
+   re-sorts by itself, as today.</li>
+<li><strong>The orchestrator.</strong> <code>pipeline.py</code> takes <code>find_similar</code>;
+    <code>find_similar.py</code> stays the shim.</li>
+</ol>
+<p>After every step: the snapshot is identical, the offline suite is green,
+and <code>bench_e2e</code> shows no rise. Only after step 10 does the empty layer
+registry land, and then the extension points one at a time: Enricher,
+FeatureProvider, RecallChannel, Reranker, EmbeddingSpace.</p>
+<p><strong>The difference between the hit path and the compute path.</strong> On a
+cache hit, <code>tilt_ctx</code> used to come from <code>user_context</code> even when
+<code>exclude</code> was <code>None</code>; on the compute path it was <code>{}</code> then. So a call
+with a <code>user_id</code> and a <code>user_context</code> that carries affinities but no
+<code>exclude</code> got exploration only when the answer came from the cache.
+Every in-repo caller passes <code>exclude=set()</code> with a <code>user_id</code>, so
+nothing here felt it; an external caller could. The decomposition
+adopts the compute-path behavior — no pass, no exploration, without an
+exclusion set — in its own commit, with a CHANGELOG line and a snapshot
+case that first recorded the difference and then recorded its removal.</p>
+<p><strong>Cinematic tags.</strong> Both cinematic lookups (seeds and candidates)
+matched on <code>media_id</code> alone, against invariant 4 in <code>AGENTS.md</code>. The
+private <code>tmdb_cinematic</code> table has no <code>media_type</code> in its contract, so
+the fix is conditional. Both lookups go through one function,
+<code>queries.fetch_cinematic_tags</code>: when the table carries <code>media_type</code> and
+the caller knows each title's medium, the match is on
+<code>(media_id, media_type)</code>; otherwise the old behavior stays. Whether the
+column exists is probed once per process and table (<code>pg_attribute</code>; a
+missing table counts as "no"). <code>rust/db</code> keeps the id-only lookup, so a
+table with the column is outside parity coverage until the port follows
+— no shipped schema has it.</p>
+<h2 id="12-worked-example-person_dna">12. Worked example: <code>person_dna</code></h2>
+<p><code>person_dna</code> builds five vectors for every director, actor and crew
+member that describe their profile, and adds 6 features, one recall
+channel and one Reranker to the engine. It is a separate package; the
+engine knows it only through <code>CINE_REC_LAYERS=person_dna</code>.</p>
+<p><strong>The five matrices.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Matrix</th>
+<th>From</th>
+<th>How</th>
+<th>Dim</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Genres</td>
+<td>the genres of all credits</td>
+<td>weighted counts (cast: <code>1/(1+cast_order)</code>), TF-IDF, L2</td>
+<td>number of canonical genres</td>
+</tr>
+<tr>
+<td>Topics</td>
+<td>keywords</td>
+<td>TF-IDF over person × keyword, then NMF</td>
+<td>32</td>
+</tr>
+<tr>
+<td>Style axes</td>
+<td>fields that already exist</td>
+<td>normalized means (below)</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Overviews</td>
+<td>the active embedding column on the catalog</td>
+<td>the mean of the credits' overview vectors, normalized</td>
+<td>the column's dim</td>
+</tr>
+<tr>
+<td>Collaborations</td>
+<td>cast + crew of the same title</td>
+<td>person × title, then truncated SVD</td>
+<td>64</td>
+</tr>
+</tbody>
+</table>
+<p>The nine style axes, each averaged over the credits and z-scored against
+everyone in the same role: darkness (share of dark genres), audience
+(share of youth genres), rating (a Bayesian mean of <code>vote_average</code>),
+popularity (mean of <code>log(vote_count)</code>), franchises (share of titles in
+a collection), television (share of tv credits), internationality
+(share of titles not in the person's most common language), pacing
+(mean z-score of runtime against the title's genre; movies only), and
+style consistency (1 minus the spread of the title topic vectors).
+People with fewer than three credits get a profile only when
+<code>config.min_credits</code> allows it; otherwise their features score 0 — a
+profile built on two titles is noise.</p>
+<p><strong>Tables</strong> (schema <code>ext_person_dna</code>): <code>person_profile(person_id, role,
+n_credits, genre_vec, topic_vec, style_vec, overview_vec, collab_vec)</code>,
+<code>title_dna(media_id, media_type, director_vec, cast_vec, crew_vec,
+collab_vec, dir_overview, lead_ids)</code> — the pre-aggregated row per title
+and the only table read on the request path — and <code>topic_terms</code> for the
+why.</p>
+<p><strong>Jobs:</strong> <code>export_credits</code> (one query into sparse matrices), <code>fit_topics</code>
+(NMF over person × keyword), <code>build_profiles</code> (the five matrices per
+(person, role), written with COPY), <code>build_title_dna</code> (the aggregation
+per title, then the cache token update). numpy, scipy and scikit-learn
+are dependencies of the layer's package, not of the engine; the request
+path needs numpy at most.</p>
+<p><strong>Components.</strong></p>
+<ul>
+<li><strong>Enricher <code>title_dna</code></strong> (<code>scope="both"</code>): one query with
+  <code>unnest($1::bigint[], $2::text[])</code>, written to <code>ext["person_dna"]</code>.</li>
+<li><strong>FeatureProvider</strong> with 6 features, all matrix products of (S × d)
+  by (d × C): <code>director_dna</code> (cosine of the directors' vectors),
+  <code>director_style</code> (1 minus the normalized distance over the 9 axes),
+  <code>cast_persona</code> (cosine of the cast vectors), <code>crew_signature</code> (cosine
+  of the crew vectors), <code>collab_circle</code> (cosine of the collaboration
+  vectors), <code>auteur_overview</code> (cosine of the directors' overview
+  vectors).</li>
+<li><strong>RecallChannel <code>kindred_directors</code></strong> (<code>gate_exempt=True</code>, <code>order=100</code>,
+  up to 40 per seed): for every director of a seed, the 10 nearest
+  directors by <code>topic_vec</code> (an HNSW index), and their notable titles —
+  candidates no core channel finds.</li>
+<li><strong>Reranker <code>lead_actor_decay</code></strong> (<code>pre_cache</code>, <code>order=250</code>): the third
+  and later title with the same lead actor decays.</li>
+<li><strong>Optional <code>describe(seed, cand, feature)</code></strong>: a why-text such as
+  "same directing themes: revenge, heist, betrayal", from <code>topic_terms</code>.</li>
+</ul>
+<p><strong>Weights.</strong> Every feature starts at <code>default_weight = 0</code>: the layer
+runs, shows up in <code>layers explain</code>, and changes no order. Fit the
+weights with the public tuner on your own judgments, and keep a layer
+whose features do not improve them at zero. Feedback outcomes
+(<code>POST /v1/feedback</code>) are a source of judgments that needs no manual
+labeling. None of the fitted numbers, judgments or comparisons belong in
+this repo.</p>
+<p><strong>Ingest knobs.</strong> <code>CINE_REC_CAST_TOP_N</code> (default 5) and
+<code>CINE_REC_CREW_JOBS_EXTRA</code> (a comma-separated list; for the layer:
+Screenplay, Novel, Story, Editor, Producer, Casting, Production Design)
+in <code>ingest/loader.py</code>. The core scores do not change: every query that
+feeds <code>cast_sim</code> limits to 5 by <code>cast_order</code> (<code>get_movie_info_batch</code>,
+<code>enrich_candidates_batch</code>, <code>rust/db/src/info.rs</code>), and <code>writer_match</code>
+reads only <code>job = 'Writer'</code>. Both knobs are read as each title is
+ingested, and a depth that is not a positive whole number is a warning
+and the default. The cost is more rows in the cast and crew tables, with
+no extra API calls (the credits already arrive complete) and a one-time
+refresh of existing titles. One query reads a title's whole cast before
+cutting to 5 in code — the candidates' (<code>enrich_candidates_batch</code>, and
+the Rust service's) — so a deeper cast costs it: about 2.8 ms at depth 5
+and 5.5 ms at depth 20 for 150 candidates, on the synthetic catalog.
+Cutting in SQL was measured and left alone: a per-title <code>LATERAL</code> top-5
+is slower at any depth, and badly so over the view <code>{t_tmdb_cast}</code>
+resolves to (48 ms at depth 20); a window function gained no more than
+the run-to-run noise. Person details
+(<code>/person/{id}</code>) are an optional job of the layer, on the existing token
+bucket; the matrices do not need them.</p>
+<h2 id="13-amendments-to-the-original-spec">13. Amendments to the original spec</h2>
+<p>The spec this RFC implements was written from a code reading; a second
+review against the code found these gaps and slips. Each is corrected
+above.</p>
+<ol>
+<li><strong>Layer recall channels were dropped before scoring.</strong> The core
+   prefilter keeps 105 via-tagged rows and layer rows arrive last, so
+   with two or more seeds a layer channel contributed nothing. Hence the
+   reserved intake (section 4, RecallChannel).</li>
+<li><strong>Time budgets for synchronous hooks were not enforceable.</strong>
+   <code>asyncio.wait_for</code> cannot interrupt <code>compute_batch</code> or <code>rerank</code>.
+   Hence the offload rule and the after-the-fact measurement (section 9).</li>
+<li><strong>Stage 6 order.</strong> Outside candidates merge after the core enrichment
+   and the semantic similarity, so layer candidate Enrichers must run
+   over the final pool or every late candidate scores zero (section 4,
+   Enricher). The core's own order for those candidates is unchanged —
+   see section 14.</li>
+<li><strong><code>EmbeddingSpace</code> in <code>REC_MODELS</code> broke the user-vector path.</strong>
+   Hence the separate registry (section 4, EmbeddingSpace).</li>
+<li><strong>The cache is JSON.</strong> Layer outputs are normalized through a
+   round trip at runtime (section 9).</li>
+<li><strong>Layer names with digits never resolved.</strong> The placeholder grammar
+   has no digits and is mirrored in Rust, so layer names have no digits
+   (section 4).</li>
+<li><strong><code>explain_results</code> had no access to the registry</strong>, and the offline
+   scoring callers had no <code>FeatureSpace</code>: hence the optional parameters
+   and the module-level core-only space (section 6).</li>
+<li><strong>The snapshot needs a tolerance.</strong> <code>sum()</code> over floats changed in
+   Python 3.12 and CI runs 3.10–3.13, once with the Rust extension
+   active, so the snapshot compares the order exactly and the scores
+   within <code>1e-9</code>.</li>
+<li><strong>The config file is JSON, not TOML</strong>: Python 3.10 has no <code>tomllib</code>
+   and the existing config files are JSON.</li>
+<li><strong>Facts corrected.</strong> The dark/light/youth genre sets live in
+    <code>scoring.py</code>, not <code>config.py</code>. Rust's <code>score_candidates</code> covers
+    steps 6–8 including the dedup and the auteur decays, so the
+    one-to-one naming holds only where the boundary is the same.
+    <code>optimize_candidate_selection</code> returns up to 300 candidates, not<ol>
+<li><code>AUTEUR_DECAY_FACTORS</code> is <code>(1.0, 1.0, 1.0)</code> — the auteur decay
+is off by default, so a layer decay modelled on it is a bigger
+intervention than it looks. <code>tmdb_cinematic</code> has no <code>media_type</code> in
+its contract, and the candidate-side lookup has the same id-only
+match as the seed-side one.</li>
+</ol>
+</li>
+</ol>
+<h2 id="14-fixed-alongside-and-one-open-decision">14. Fixed alongside, and one open decision</h2>
+<p><strong>Fixed alongside the decomposition.</strong> Each one is a behavior change in
+its own commit, with a regression test.</p>
+<ul>
+<li><code>_reweight_from_raw</code> returned an empty list on a cache hit: both cache
+  backends are JSON, so the int keys of <code>raw_per_seed</code> came back as
+  strings. Keys are normalized on read.</li>
+<li>Redis mode never stored anything: <code>get_cache()</code> returned the raw
+  client, which has no <code>set_nx</code>, takes no <code>ttl</code> and rejects dict values,
+  and every write failed inside the callers' <code>try/except</code>. A JSON
+  adapter with the engine's cache surface now sits in front of the
+  client.</li>
+<li><code>/by-text</code> queries shared one cache entry. The virtual seed has the
+  same id (0) for every query, and the key held only the <em>count</em> of the
+  extra candidates — so for the whole TTL, every text query after the
+  first was answered from that one's list. The key now carries a digest
+  of the caller-supplied seed: the query and, with an encoder, its
+  embedding.</li>
+</ul>
+<p><strong>Found by the live twin, left as they are.</strong> The offline snapshot
+models both, so the decomposition cannot change them by accident.</p>
+<ul>
+<li><em>The KNN channel returns rows for a seed with no stored vector.</em> The
+  seed's vector comes from a subquery inside the statement; when the
+  seed has none, every distance is NULL, the <code>ORDER BY</code> has nothing to
+  sort by, and up to <code>limit</code> rows arrive in the scan's order — tagged
+  <code>via="knn"</code>, so exempt from the genre gate, with the cosine read as</li>
+<li><code>generate_knn_candidates</code> documents an empty list for this case.
+  <code>/by-text</code>'s virtual seed always hits it; a catalog title whose
+  embedding is missing hits it too. The same statement serves the Rust
+  port (<code>rust/db/src/recall.rs</code>).</li>
+<li><em><code>/by-text</code> answers, but barely by the query.</em> The virtual seed has
+  no genres, no TMDB recommendations and no director, so everything the
+  other three channels return for it is empty. What reaches the scorer
+  is the unordered KNN rows above — enriched, and with an encoder given
+  the semantic similarity to the query's embedding — plus the real
+  recall (the encoder's nearest rows, or the popular slice without an
+  encoder), which arrives as outside candidates: no enrichment, no
+  semantic cosine. On the demo catalog without an encoder, three
+  unrelated queries returned the same titles in nearly the same order,
+  each computed on its own.</li>
+</ul>
+<p><strong>Open — needs the owner's decision.</strong> Merge outside candidates before
+the core enrichment and the semantic similarity, harvest their
+<code>knn_similarity</code>, and let the KNN arm return nothing for a seed with no
+vector. Then the user-vector ANN candidates of <code>recommend_for_user</code> and
+the anchor candidates of <code>/by-text</code> score on their real cosine, with
+enrichment, and <code>/by-text</code> stops depending on rows no channel ranked.
+The empty-pool check has to move after the merge, or <code>/by-text</code> returns
+nothing. It is a ranking change for both paths and for every seed that
+lacks an embedding; it needs a matching change in <code>rust/service</code> and
+<code>rust/db</code>, regenerated parity fixtures and a snapshot update. Until it
+is decided, the core order stays as it is and only the layer Enrichers
+cover the final pool.</p>
+<h2 id="15-settled-against-the-first-layer">15. Settled against the first layer</h2>
+<p>The <code>person_dna</code> layer was written against this RFC before the engine
+had the seam. Loading it for the first time settled four points in its
+favor — the layer does not change, the engine does:</p>
+<ul>
+<li><strong><code>Job</code> is a dataclass.</strong> The RFC had a method, <code>run(self, pool,
+  since)</code>; the layer builds <code>Job(name="build", run=build_job)</code>. The
+  engine calls <code>run(pool, since, config)</code>.</li>
+<li><strong><code>ctx.pool</code> is read-only too.</strong> The layer's Enricher and channel read
+  through <code>ctx.pool</code>, not <code>ctx.fetch</code>, so the guarantee of section 7 has
+  to cover the pool a layer is handed, or it protects nothing.</li>
+<li><strong>A FeatureProvider has no name.</strong> It is known by its specs — the
+  RFC's interface has none either — and validation asks for none.</li>
+<li><strong>A file is not a switch of its own.</strong> <code>CINE_REC_LAYER_PATHS</code> makes a
+  layer available; <code>CINE_REC_LAYERS</code> alone decides what is on.</li>
+<li><strong>A zero-weight layer is not computed.</strong> Every <code>person_dna</code> feature
+  starts at weight 0. Running its providers would spend the budget, and
+  a failing one would mark answers degraded, for a sum that is 0 by
+  construction. <code>layers explain</code> computes a vector on demand instead.</li>
+<li><strong>Scoring input stays off the rows.</strong> The layer's Enricher writes five
+  vectors per title. Carried onto the result rows they would multiply
+  the cached payload for data only the scoring reads. A key a
+  FeatureProvider declares in <code>requires</code> is therefore scoring input —
+  it reaches <code>compute_batch</code> and nothing else — and everything else a
+  layer writes goes on the row, where its Reranker finds <code>lead_ids</code>.</li>
+<li><strong>The layers' weights are read twice, deliberately.</strong> The core's part
+  of a weights file is read at import, as it always was; the layers' part
+  cannot be, because no layer is known at import. It is read when the
+  registry is built, and a mismatch with the recorded layer versions is a
+  warning, not a refusal.</li>
+<li><strong>Its migrations are the engine's to run.</strong> The layer's own CLI
+  creates its schema; under the layer API that is
+  <code>cine-rec layers migrate</code>, which also records what ran. Until it has,
+  an explicitly enabled layer does not start — by the rule above, since
+  the alternative is serving from tables that are not there.</li>
+<li><strong>An optional column is a switched-off space, not a failed layer.</strong>
+  The layer declares its <code>crew</code> space unconditionally, but
+  <code>embedding_crew</code> exists only when its build ran with
+  <code>--embedding-column</code>. A missing column therefore switches the space
+  off, with a warning at startup; the layer itself loads.</li>
+<li><strong>A Reranker may edit in place.</strong> The layer's <code>lead_actor_decay</code>
+  multiplies <code>row["score"]</code> on the rows it was handed, sorts them and
+  returns the same list. The engine therefore hands every reranker
+  copies and adopts the list that comes back — <code>None</code> included, as "the
+  rows as I left them" — so the contract holds for both styles, and a
+  reranker that fails after editing has touched nothing.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
