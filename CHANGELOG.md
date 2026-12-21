@@ -6,6 +6,15 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.4.0] — 2026-12-21
+
+Layers: features, recall channels, Enrichers, Rerankers and embedding
+spaces can join the engine from outside it (provisional API,
+`docs/layers.md`). With no layer enabled every answer is 1.3.1's,
+apart from what Fixed and Changed list below;
+`tests/test_compat_v1_3_1.py` checks it against values recorded from
+the v1.3.1 tag.
+
 ### Added
 - `/metrics` reports one latency histogram per `find_similar` stage
   (`cine_rec_stage_runs_total`, `cine_rec_stage_ms_sum`,
@@ -220,6 +229,20 @@ versions follow [SemVer](https://semver.org/).
   API as provisional in the stability policy, the ten-stage pipeline and
   the fourth write-disjoint layer on the architecture page, and the
   `CINE_REC_LAYERS*` variables in the README's table.
+- A backward-compatibility suite against 1.3.1
+  (`tests/test_compat_v1_3_1.py`, 35 tests), every expected value
+  recorded by the same file running on the v1.3.1 tag: the 24
+  `find_similar` snapshot cases give 1.3.1's rows, order and scores on a
+  compute and on a cache hit, and read no layer table; every public
+  module, function, class, method and constant of 1.3.1 is still
+  importable and accepts every call it did; `FEATURE_NAMES`,
+  `HEURISTIC_WEIGHTS`, `weights.json`, the golden vectors and the
+  `REC_MODELS` spaces are unchanged; every environment variable 1.3.1
+  read is still read, with the same defaults; every HTTP route and query
+  parameter is still there, none newly required, each answering with
+  1.3.1's status and at least its fields; and the schema files are
+  1.3.1's byte for byte. The three answers that change on purpose (under
+  Fixed and Changed below) are pinned to what each entry says.
 
 ### Fixed
 - `docker compose run --rm demo` stopped at the seed: `demo/seed.py`
