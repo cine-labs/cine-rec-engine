@@ -956,20 +956,32 @@ feature_vector = _py_feature_vector
 # by the golden parity contract (rust/scoring harness, both golden
 # sets). CINE_REC_SCORING_RS=0 forces the pure-Python path. A missing
 # or broken extension must never break the engine: degrade, never fail.
+#
+# This runs at import, so it writes nothing to the log: a library that
+# is only imported stays silent. Why the extension is not active is kept
+# in SCORING_RS_REASON; the server reports both in one line at startup
+# (`scoring_backend()`).
 
 
-def _install_rust_scoring() -> str:
+def _install_rust_scoring() -> tuple[str, str]:
     flag = os.getenv("CINE_REC_SCORING_RS", "1").strip().lower()
     if flag in {"0", "false", "no", "off"}:
-        return "disabled (CINE_REC_SCORING_RS=0)"
+        return "disabled (CINE_REC_SCORING_RS=0)", ""
     try:
         from . import _scoring_accel
-        return _scoring_accel.install(globals())
+        return _scoring_accel.install(globals()), ""
     except Exception as e:  # noqa: BLE001 — fail-safe by contract
-        logger.info(f"rust scoring not active ({type(e).__name__}: {e})")
-        return "python-fallback"
+        return "python-fallback", f"{type(e).__name__}: {e}"
 
 
-SCORING_RS = _install_rust_scoring()
+SCORING_RS, SCORING_RS_REASON = _install_rust_scoring()
+
+
+def scoring_backend() -> str:
+    """The scoring path this process runs, for one startup log line:
+    the Rust extension, or the pure-Python path and why."""
+    if SCORING_RS_REASON:
+        return f"{SCORING_RS} (rust scoring not active: {SCORING_RS_REASON})"
+    return SCORING_RS
 
 
