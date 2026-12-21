@@ -15,6 +15,13 @@ loudly instead of silently degrading a channel to empty results.
 Valid physical names are lower-case identifiers, optionally schema-qualified
 ("schema.table", one dot) — the engine interpolates them unquoted, so mixed
 case is out of scope by construction.
+
+A layer brings tables of its own (docs/rfc-layers.md §7). It registers them
+by their local names (`register_layer_tables`); each becomes the logical
+name "<layer>__<table>" — in SQL, `{t_<layer>__<table>}` — and lives in
+"ext_<layer>.<table>" unless the same map remaps it. Those names are not in
+`LOGICAL_TABLES`, which stays the engine's own, but the map accepts them
+and `check_schema` verifies them exactly like a core table's.
 """
 
 from __future__ import annotations
@@ -22,14 +29,17 @@ from __future__ import annotations
 import json
 import os
 import re
-from typing import Dict, FrozenSet, Optional
+from typing import Dict, FrozenSet, Optional, Sequence
 
 __all__ = [
     "LOGICAL_TABLES",
     "TableMapError",
     "active_map",
+    "layer_table_name",
+    "layer_tables",
     "load_error",
     "name",
+    "register_layer_tables",
     "resolve",
     "set_table_map",
     "reset",
@@ -66,6 +76,10 @@ LOGICAL_TABLES: FrozenSet[str] = frozenset({
 
 _IDENT = re.compile(r"^[a-z_][a-z0-9_]*$")
 _PLACEHOLDER = re.compile(r"\{t_([a-z_]+)\}")
+# A layer's name, as the layer API spells it: lower-case letters and
+# underscores, no digits. A table of its own may have digits.
+_LAYER_NAME = re.compile(r"[a-z][a-z_]*")
+_LAYER_TABLE_SEP = "__"
 
 
 class TableMapError(ValueError):
@@ -73,9 +87,71 @@ class TableMapError(ValueError):
 
 
 _TABLES: Dict[str, str] = {}
+# "<layer>__<table>" -> "ext_<layer>.<table>": what the enabled layers
+# registered in this process (see `register_layer_tables`).
+_LAYER_TABLES: Dict[str, str] = {}
 _LOAD_ERROR: Optional[str] = None
 _LOADED = False
 _RESOLVED: Dict[str, str] = {}  # template -> rendered SQL, per active map
+
+
+def _is_layer_table_key(logical: str) -> bool:
+    """`<layer>__<table>`, both parts well-formed. The map may name a layer's
+    table before any layer is registered — a deployment keeps one map for
+    every layer it might enable."""
+    layer, sep, table = logical.partition(_LAYER_TABLE_SEP)
+    return bool(sep and _LAYER_NAME.fullmatch(layer) and _IDENT.fullmatch(table))
+
+
+def _check_key(logical: str) -> None:
+    if logical in LOGICAL_TABLES or _is_layer_table_key(logical):
+        return
+    raise TableMapError(
+        f"unknown table key {logical!r} in schema map; valid keys:"
+        f" {', '.join(sorted(LOGICAL_TABLES))} — or a layer's own table,"
+        ' written "<layer>__<table>"'
+    )
+
+
+def register_layer_tables(layer: str, names: Sequence[str]) -> Dict[str, str]:
+    """A layer's own tables, by the names the layer uses for them.
+
+    Each becomes the logical name "<layer>__<table>": in SQL
+    `{t_<layer>__<table>}`, physically "ext_<layer>.<table>" — unless the
+    schema map remaps it, like a core table. Returns what was registered,
+    as logical name -> physical name. Calling it again for the same layer
+    and names changes nothing.
+
+    Raises `TableMapError` for a layer or table name that could not enter
+    a statement, or when the map failed to load.
+    """
+    if not isinstance(layer, str) or not _LAYER_NAME.fullmatch(layer):
+        raise TableMapError(
+            f"invalid layer name {layer!r}: expected lower-case letters and underscores")
+    for table in names:
+        if not isinstance(table, str) or not _IDENT.fullmatch(table):
+            raise TableMapError(
+                f"invalid table name {table!r} for layer {layer!r}: expected a"
+                " lower-case identifier")
+    for table in names:
+        _LAYER_TABLES[f"{layer}{_LAYER_TABLE_SEP}{table}"] = f"ext_{layer}.{table}"
+    _RESOLVED.clear()  # a template naming a table registered just now
+    return {logical: name(logical) for logical in sorted(_LAYER_TABLES)
+            if logical.startswith(layer + _LAYER_TABLE_SEP)}
+
+
+def layer_table_name(layer: str, table: str) -> str:
+    """Where one of a layer's tables lives, or would: its default unless
+    the schema map remaps it. Asks nothing of what is registered — for
+    `cine-rec layers drop`, which runs for a layer that may be gone."""
+    _ensure_loaded()
+    return _TABLES.get(f"{layer}{_LAYER_TABLE_SEP}{table}", f"ext_{layer}.{table}")
+
+
+def layer_tables() -> Dict[str, str]:
+    """Every table the layers registered here: logical name -> physical."""
+    _ensure_loaded()
+    return {logical: name(logical) for logical in sorted(_LAYER_TABLES)}
 
 
 def _validate_physical(name: str) -> str:
@@ -114,11 +190,7 @@ def load_table_map() -> Dict[str, str]:
 
     merged = {**file_map, **_env_overrides()}
     for logical, physical in merged.items():
-        if logical not in LOGICAL_TABLES:
-            raise TableMapError(
-                f"unknown table key {logical!r} in schema map; valid keys:"
-                f" {', '.join(sorted(LOGICAL_TABLES))}"
-            )
+        _check_key(logical)
         if not isinstance(physical, str) or not physical.strip():
             raise TableMapError(f"table name for {logical!r} must be a"
                                 " non-empty string")
@@ -148,16 +220,20 @@ def load_error() -> Optional[str]:
 def name(logical: str) -> str:
     """Physical name for a logical table. Identity when nothing is mapped."""
     _ensure_loaded()
-    if logical not in LOGICAL_TABLES:
-        raise TableMapError(
-            f"unknown logical table {logical!r}; valid names are defined in"
-            " cine_rec_engine.tables.LOGICAL_TABLES"
-        )
-    return _TABLES.get(logical, logical)
+    if logical in LOGICAL_TABLES:
+        return _TABLES.get(logical, logical)
+    if logical in _LAYER_TABLES:
+        return _TABLES.get(logical, _LAYER_TABLES[logical])
+    raise TableMapError(
+        f"unknown logical table {logical!r}; valid names are defined in"
+        " cine_rec_engine.tables.LOGICAL_TABLES, and a layer's own are"
+        ' "<layer>__<table>", registered with register_layer_tables'
+    )
 
 
 def active_map() -> Dict[str, str]:
-    """Only the non-default mappings (for startup verification/logging)."""
+    """Only the non-default mappings (for startup verification/logging).
+    A layer's remapped table is in it like a core one's."""
     _ensure_loaded()
     return dict(_TABLES)
 
@@ -185,11 +261,7 @@ def set_table_map(mapping: Optional[Dict[str, str]] = None) -> None:
     if mapping is None:
         mapping = {}
     for logical, physical in mapping.items():
-        if logical not in LOGICAL_TABLES:
-            raise TableMapError(
-                f"unknown table key {logical!r}; valid keys:"
-                f" {', '.join(sorted(LOGICAL_TABLES))}"
-            )
+        _check_key(logical)
         if not isinstance(physical, str) or not physical.strip():
             raise TableMapError(f"table name for {logical!r} must be a"
                                 " non-empty string")
@@ -201,9 +273,11 @@ def set_table_map(mapping: Optional[Dict[str, str]] = None) -> None:
 
 
 def reset() -> None:
-    """Forget state; the next access reloads from env/file (test teardown)."""
+    """Forget state; the next access reloads from env/file (test teardown).
+    What the layers registered is forgotten with it."""
     global _TABLES, _LOAD_ERROR, _LOADED
     _TABLES = {}
     _LOAD_ERROR = None
     _LOADED = False
     _RESOLVED.clear()
+    _LAYER_TABLES.clear()

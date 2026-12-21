@@ -5,6 +5,19 @@ target database, seeds 20k movies + 5k tv with bridges and behavioral
 recs, then measures cold/warm/multi-seed latency. Leaves nothing behind.
 
     python benchmarks/bench_e2e.py --dsn postgresql://user:pw@host/db
+    python benchmarks/bench_e2e.py --dsn ... --layers mood --build-layers
+
+`--layers` names the layers to load as a server would load them (left
+out: whatever CINE_REC_LAYERS enables). The database is one-shot, so
+their migrations are applied with the schema and their tables are
+dropped with it; `--build-layers` runs their jobs once, in full, before
+measuring. The report says which layer loaded, what each of its hooks
+cost, and which was skipped and why — a skipped layer is never a
+traceback, but the exit code is 1. A hook line with `timeout` or
+`budget` outcomes is the request's layer budget at work
+(CINE_REC_LAYERS_BUDGET_MS, 40 ms; a channel's own is 30 ms): raise
+them, or the layer's `timeout_ms` in its config file, to measure the
+layer rather than its budget.
 
 Numbers below are from a 2-core container against PostgreSQL 16 (2026-10):
 cold single-seed median ≈ 37ms · warm (cache) 0.3ms · 5-seed ≈ 81ms
@@ -15,18 +28,108 @@ from datetime import date
 from pathlib import Path
 
 
-def _parse_args():
+def _parse_args(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--dsn", required=True,
                     help="ONE-SHOT database to seed (the bench creates and drops its schema)")
     ap.add_argument("--wipe", action="store_true",
                     help="explicitly confirm the destructive schema wipe")
-    args = ap.parse_args()
+    ap.add_argument("--layers", default=None, metavar="NAMES",
+                    help="layers to load, comma-separated or * for every installed one "
+                         "(default: whatever CINE_REC_LAYERS enables)")
+    ap.add_argument("--build-layers", action="store_true",
+                    help="run the layers' jobs once, in full, before measuring")
+    args = ap.parse_args(argv)
     if not args.wipe:
         ap.error("--wipe is required: this bench DROPs the entire public schema. "
                  "Point it at a throwaway DB and pass --wipe to confirm.")
+    if args.build_layers and not _layers_on(args):
+        ap.error("--build-layers needs layers: pass --layers or set CINE_REC_LAYERS")
     return args
+
+
+def _layers_on(args) -> bool:
+    """Whether this run has layers: named on the command line, or enabled
+    in the environment a server would read."""
+    return args.layers is not None or bool(os.environ.get("CINE_REC_LAYERS", "").strip())
+
+
+def _layer_line(health) -> str:
+    """The layers as `/health` lists them, on one line: `mood 1.0.0 ok`,
+    `crew 0.3.0 degraded (features, channel:kindred)`, `mood skipped (its
+    migrations...)` — or `none`."""
+    if not health:
+        return "none"
+    parts = []
+    for entry in health:
+        status = entry.get("status")
+        if status == "skipped":
+            parts.append(f"{entry['name']} skipped ({entry.get('problem')})")
+        elif status == "degraded":
+            parts.append(f"{entry['name']} {entry['version']} degraded"
+                         f" ({', '.join(entry.get('switched_off', ()))})")
+        else:
+            parts.append(f"{entry['name']} {entry['version']} ok")
+    return ", ".join(parts)
+
+
+def _hook_line(hooks) -> str:
+    """Per layer and hook the mean call and how many there were, and every
+    call that did not end well: `mood.features 0.8ms x12;
+    mood.channel:kindred 1.2ms x7 (2 error)` — what `/metrics` counts."""
+    parts = []
+    for layer, hooks_of_layer in sorted(hooks.items()):
+        for hook, stat in sorted(hooks_of_layer.items()):
+            bad = [f"{count} {outcome}" for outcome, count in stat.items()
+                   if outcome not in ("calls", "mean_ms", "ok") and count]
+            parts.append(f"{layer}.{hook} {stat['mean_ms']:.2f}ms x{stat['calls']}"
+                         + (f" ({', '.join(bad)})" if bad else ""))
+    return "; ".join(parts)
+
+
+async def _build_layers(pool, layers) -> None:
+    """What `cine-rec layers build --full` does, for this run's layers:
+    each job once, in full, its time on the report."""
+    from cine_rec_engine.layers import jobs
+    for bound in layers.layers:
+        for one in await jobs.run(pool, bound, full=True):
+            print(f"LAYER JOB {bound.name}.{one.name}: "
+                  f"{'ok' if one.ok else 'FAILED'} in {one.seconds:.1f}s")
+
+
+async def _teardown(pool, layers) -> None:
+    """The docstring's "leaves nothing behind" promise, implemented. A
+    layer's tables sit in a schema of their own, which the public schema
+    going does not take: they go first, each as `cine-rec layers drop`
+    takes it."""
+    import asyncpg
+
+    async def drop(name, table_names) -> None:
+        try:
+            await storage.drop(pool, name, table_names)
+        except Exception as e:  # said, and the schema goes anyway
+            print(f"{name}: its tables were not dropped — {e!r}")
+
+    if layers is not None:
+        from cine_rec_engine.layers import storage
+        from cine_rec_engine.layers import registry
+        for bound in layers.layers:
+            try:
+                table_names = storage.register_tables_of(bound.layer)
+            except Exception as e:  # a table the map cannot hold; never a loaded layer's
+                table_names = ()
+                print(f"{bound.name}: its tables are not known — {e!r}")
+            await drop(bound.name, table_names)
+        # one skipped at startup may still have had its migrations applied
+        for problem in layers.problems:
+            if problem.name:
+                await drop(problem.name, registry.table_names_of(problem.name))
+    pool2 = await asyncpg.create_pool(DSN, min_size=1, max_size=1)
+    async with pool2.acquire() as c:
+        await c.execute("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;")
+    await pool2.close()
+    await pool.close()
 
 DSN = None  # set in main() from --dsn
 
@@ -112,7 +215,18 @@ async def analyze(pool):
 
 async def main():
     global DSN
-    DSN = _parse_args().dsn
+    args = _parse_args()
+    DSN = args.dsn
+    if args.layers is not None:
+        os.environ["CINE_REC_LAYERS"] = args.layers  # before the engine reads it
+    layers_on = _layers_on(args)
+    if layers_on:
+        # A one-shot database: the layers' tables are made with the schema,
+        # as `cine-rec layers migrate` makes them. A layer that cannot load
+        # is said and skipped, as under CINE_REC_LAYERS_STRICT=0 — the rest
+        # is measured, and the exit code remembers it.
+        os.environ["CINE_REC_LAYERS_AUTO_MIGRATE"] = "1"
+        os.environ["CINE_REC_LAYERS_STRICT"] = "0"
     import asyncpg
     import cine_rec_engine.service as S
     import cine_rec_engine.queries as Q
@@ -153,12 +267,34 @@ async def main():
     await seed(pool)
     await analyze(pool)
     rec = RecommendationService()
-    await rec.initialize(pool)
+    try:
+        return await _measure(pool, rec, args, layers_on)
+    finally:
+        # the docstring's "leaves nothing behind" promise, implemented
+        await _teardown(pool, rec.layers)
+
+
+async def _measure(pool, rec, args, layers_on) -> int:
+    """The service on the seeded database, and what its calls cost: 0, or
+    1 when a layer was skipped and the numbers are without it."""
+    from cine_rec_engine.layers import LayerError, registry as _registry
+
+    try:
+        await rec.initialize(pool)
+    except LayerError as e:  # a layers config file that will not parse
+        print(f"LAYERS: error — {e}")
+        return 2
+    if layers_on:
+        # what a server with these layers starts with
+        print("LAYERS: " + _layer_line(_registry.health(rec.layers)))
+        if args.build_layers:
+            await _build_layers(pool, rec.layers)
     # warm-up: statement prep + planner cache
     await rec.find_similar(999001, limit=30)
 
     # isolate _balance_by_media_type: capture its args on the next call
     import cine_rec_engine.service as _S
+    import cine_rec_engine.find_similar as _FS
     _cap = {}
     _orig_b = _FS._balance_by_media_type
     def cap(*a, **kw):
@@ -197,12 +333,15 @@ async def main():
     print(f"RESULTS: cold_median={med:.0f}ms cold_all={[f'{t:.0f}' for t in times]} "
           f"warm={warm:.1f}ms multi_seed_5={multi:.0f}ms n={len(r2)}/{len(r3)}")
     print("PHASES:", {k: f"{v:.0f}ms" for k, v in sorted(PHASES.items(), key=lambda x: -x[1])})
-    # the docstring's "leaves nothing behind" promise, implemented
-    pool2 = await asyncpg.create_pool(DSN, min_size=1, max_size=1)
-    async with pool2.acquire() as c:
-        await c.execute("DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;")
-    await pool2.close()
+    # the pipeline's own stage timings, as /metrics reports them
+    from cine_rec_engine import metrics as _M
+    _st = _M.snapshot()["stages"]
+    print("STAGES:", {k: f"{v['mean_ms']:.1f}ms" for k, v in _st.items()})
+    _hooks = _M.snapshot()["layers"]
+    if _hooks:
+        print("LAYER HOOKS: " + _hook_line(_hooks))
+    return 1 if rec.layers.problems else 0
 
-    await pool.close()
 
-asyncio.run(main())
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

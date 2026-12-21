@@ -1,0 +1,27 @@
+{
+ "case": [
+  424242
+ ],
+ "runs": [
+  {
+   "factory_calls": 0,
+   "queries": [
+    "seed_info [[424242]]"
+   ],
+   "results": [],
+   "semantic_calls": [],
+   "sync_calls": [],
+   "user_calls": []
+  },
+  {
+   "factory_calls": 0,
+   "queries": [
+    "seed_info [[424242]]"
+   ],
+   "results": [],
+   "semantic_calls": [],
+   "sync_calls": [],
+   "user_calls": []
+  }
+ ]
+}

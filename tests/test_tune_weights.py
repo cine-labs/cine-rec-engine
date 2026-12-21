@@ -1,8 +1,11 @@
 """Offline tests for the public tuner (eval/tune_weights.py) and the
-CINE_REC_WEIGHTS custom-artifact loader."""
+CINE_REC_WEIGHTS custom-artifact loader. The layers it fits are stubs, and
+nothing here reaches a database; the tuner on the demo catalog is in the
+integration suite."""
 
 import importlib
 import json
+import os
 import random
 import sys
 from pathlib import Path
@@ -14,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "eval"))
 import tune_weights as tw  # noqa: E402
 
 from cine_rec_engine import service as svc  # noqa: E402
+from cine_rec_engine.layers import FeatureSpec, LayerError  # noqa: E402
+from layer_stubs import Channel, Features, StubLayer  # noqa: E402
 
 
 # ----------------------------------------------------------------- SGD
@@ -137,6 +142,34 @@ class TestBuildRows:
         trips = [((1, "movie"), (2, "movie"), (99, "movie"))]
         rows, dropped = tw.build_rows(trips, mat)
         assert rows == [] and dropped == 1
+
+    def test_with_the_layers_a_row_is_the_22_and_what_they_add(self):
+        mat = {"info": {(1, "movie"): _ent(1), (2, "movie"): _ent(2),
+                        (4, "movie"): _ent(4)},
+               "enriched": {}, "sim": {}}
+        ext = {"names": ["mood.same_mood", "plain.f"], "layers": {"mood": "1.0.0"},
+               "by_pair": {((1, "movie"), (2, "movie")): [1.0, 0.5],
+                           ((1, "movie"), (4, "movie")): [0.0, 0.5]}}
+        rows, dropped = tw.build_rows([((1, "movie"), (2, "movie"), (4, "movie"))],
+                                      mat, ext)
+        good, bad = rows[0]
+        assert dropped == 0 and len(good) == 24 and len(bad) == 24
+        assert good[22:] == [1.0, 0.5] and bad[22:] == [0.0, 0.5]
+
+    def test_the_rows_stay_next_to_their_triplets_when_one_is_dropped(self):
+        mat = {"info": {(i, "movie"): _ent(i) for i in (1, 2, 4)},
+               "enriched": {}, "sim": {}}
+        trips = [((1, "movie"), (99, "movie"), (4, "movie")),   # 99 is not in the catalog
+                 ((2, "movie"), (4, "movie"), (1, "movie"))]
+        rows, kept, dropped = tw.rows_with_keys(trips, mat)
+        assert (dropped, len(rows)) == (1, 1) and kept == trips[1:]
+
+        # The one row is its own seed's, under every shuffle of the split:
+        # zipped against `trips` it sat under seed 1's triplet, and a split
+        # holding out seed 2 came back with nothing to hold out.
+        for seed in range(20):
+            train, test, n_hold = tw.split_by_seed(kept, rows, 0.5, seed)
+            assert n_hold == 1 and len(test) == 1 and train == []
 
 
 class TestSplit:
@@ -342,3 +375,302 @@ class TestCustomWeightsLoader:
         mod = importlib.reload(svc)
         assert mod.LEARNED_WEIGHTS is None
         assert mod.SCORER_SOURCE == "heuristic"
+
+
+# ------------------------------------------------- the layers' features
+
+MOODS = {1: "dark", 2: "dark", 3: "light", 4: "light", 5: "dark", 6: "light",
+         7: "dark", 8: "light"}
+
+
+class MoodEnrich:
+    """An Enricher that knows each title's mood."""
+
+    name = "mood"
+    scope = "both"
+    provides = frozenset({"mood"})
+
+    async def enrich(self, ctx, keys):
+        return {tuple(k.key if hasattr(k, "key") else k): {"mood": MOODS[k[0]]} for k in keys}
+
+
+class SameMood:
+    """1.0 when a seed and a candidate share the mood the Enricher wrote."""
+
+    specs = (FeatureSpec("same_mood", "same mood", 0.0),)
+    requires = frozenset({"mood.mood"})
+    needs_core_vector = False
+    offload = False
+
+    def compute_batch(self, seeds, cands, pair=None):
+        return [[[1.0 if seed.ext.get("mood", {}).get("mood")
+                  == cand.ext.get("mood", {}).get("mood") else 0.0]
+                 for cand in cands] for seed in seeds]
+
+
+def mood_layer(name="mood"):
+    return StubLayer(name, enrichers=[MoodEnrich()], features=[SameMood()])
+
+
+def mood_mat():
+    return {"info": {(i, "movie"): _ent(i) for i in MOODS}, "enriched": {}, "sim": {}}
+
+
+def mood_judgments():
+    """Each title against two of its own mood (good) and two of the other (bad)."""
+    return [{"seed": [s, "movie"],
+             "good": [[g, "movie"] for g in MOODS if g != s and MOODS[g] == MOODS[s]][:2],
+             "bad": [[b, "movie"] for b in MOODS if b != s and MOODS[b] != MOODS[s]][:2]}
+            for s in MOODS]
+
+
+class _NoPool:
+    """What nothing here reaches for: no hook reads the database."""
+
+    async def close(self):
+        pass
+
+
+def as_unset(monkeypatch, *names):
+    """The variables are gone for the test — and again after it, whatever
+    the test left in them. `run()` sets CINE_REC_LAYERS itself, and a
+    `delenv` of a variable that is already absent records nothing to put
+    back: set first, so that there is something to undo."""
+    for name in names:
+        monkeypatch.setenv(name, "")
+        monkeypatch.delenv(name)
+
+
+@pytest.fixture
+def no_layers(monkeypatch):
+    """No layer from the environment, none left over from another test."""
+    from cine_rec_engine.layers import registry
+
+    as_unset(monkeypatch, registry.ENV_LAYERS, registry.ENV_PATHS, registry.ENV_STRICT,
+             "CINE_REC_LAYERS_CONFIG", "CINE_REC_SCORER", "CINE_REC_WEIGHTS")
+    registry.reset_registered()
+    yield registry
+    registry.reset_registered()
+
+
+class TestLayerExtension:
+    async def test_it_is_what_the_engine_adds_to_a_score_for_every_pair(self, no_layers):
+        no_layers.register(mood_layer())
+        loaded = await tw.load_layers(_NoPool())
+        # a fit is not a request: nothing is cut short for being slow
+        assert loaded.request_budget_ms == tw.OFFLINE_BUDGET_MS
+        assert loaded.layers[0].settings.timeout_ms == tw.OFFLINE_BUDGET_MS
+        judgments = mood_judgments()
+
+        ext = await tw.layer_extension(_NoPool(), loaded, judgments, mood_mat())
+
+        assert ext["names"] == ["mood.same_mood"]      # as a weights file names it
+        assert ext["layers"] == {"mood": "1.0.0"}      # what it was computed with
+        assert ext["failed"] == []                      # no hook failed, none was cut short
+        assert ext["all_zero"] is False
+        # every seed against every candidate the judgments name — good and bad
+        # alike — and no pair they do not
+        seeds = [tuple(j["seed"]) for j in judgments]
+        cands = {tuple(c) for j in judgments for c in j["good"] + j["bad"]}
+        assert set(ext["by_pair"]) == {(s, c) for s in seeds for c in cands}
+        assert ext["by_pair"][((1, "movie"), (2, "movie"))] == [1.0]   # both dark
+        assert ext["by_pair"][((1, "movie"), (3, "movie"))] == [0.0]   # dark and light
+
+    async def test_a_pair_the_genre_gate_refuses_gets_nothing_from_the_layer(self, no_layers):
+        no_layers.register(mood_layer())
+        loaded = await tw.load_layers(_NoPool())
+        mat = mood_mat()
+        for i, genres in ((1, ["Action"]), (2, ["Comedy"])):  # same mood, no shared genre
+            mat["info"][(i, "movie")] = {**_ent(i), "genres": genres, "via": None}
+
+        ext = await tw.layer_extension(
+            _NoPool(), loaded,
+            [{"seed": [1, "movie"], "good": [[2, "movie"]], "bad": [[3, "movie"]]}], mat)
+
+        assert ext["by_pair"][((1, "movie"), (2, "movie"))] == [0.0]
+
+    async def test_a_hook_that_fails_leaves_zeros_and_says_so(self, no_layers):
+        def broken(seeds, cands, pair):
+            raise RuntimeError("model not loaded")
+
+        no_layers.register(StubLayer("mood", enrichers=[MoodEnrich()],
+                                     features=[Features(FeatureSpec("same_mood", "m", 0.0),
+                                                        hook=broken)]))
+
+        ext = await tw.layer_extension(
+            _NoPool(), await tw.load_layers(_NoPool()), mood_judgments(), mood_mat())
+
+        assert {tuple(values) for values in ext["by_pair"].values()} == {(0.0,)}
+        assert ext["failed"] == ["mood/features: error"]
+        assert ext["all_zero"] is True
+
+    async def test_a_layer_that_brings_no_feature_brings_no_extension(self, no_layers):
+        no_layers.register(StubLayer("relay", channels=[Channel("relay")]))
+        loaded = await tw.load_layers(_NoPool())
+
+        assert await tw.layer_extension(_NoPool(), loaded, mood_judgments(), mood_mat()) is None
+
+    async def test_with_no_layer_enabled_there_is_nothing_to_load(self, no_layers):
+        assert await tw.load_layers(_NoPool()) is None
+
+    async def test_a_layer_that_cannot_load_stops_the_fit_as_it_would_a_server(
+            self, no_layers, monkeypatch, capsys):
+        no_layers.register(mood_layer())
+        monkeypatch.setenv(no_layers.ENV_LAYERS, "mood,nosuch")
+
+        with pytest.raises(LayerError, match="nosuch"):
+            await tw.load_layers(_NoPool())
+
+        # ...unless a server would have gone on without it
+        monkeypatch.setenv(no_layers.ENV_STRICT, "0")
+        loaded = await tw.load_layers(_NoPool())
+        assert [bound.name for bound in loaded.layers] == ["mood"]
+        assert "skipped nosuch" in capsys.readouterr().err
+
+
+async def _no_pool(*_args, **_kw):
+    return _NoPool()
+
+
+async def _mood_features(pool, judgments, use_embeddings=True, blend_cols=None):
+    return mood_mat()
+
+
+async def _two_columns(pool, columns):
+    return ["embedding_a", "embedding_b"]
+
+
+class _Constant:
+    """A feature that is 1.0 for every pair, whatever the titles."""
+
+    specs = (FeatureSpec("f", "always one", 0.0),)
+    requires = frozenset()
+    needs_core_vector = False
+    offload = False
+
+    def compute_batch(self, seeds, cands, pair=None):
+        return [[[1.0] for _ in cands] for _ in seeds]
+
+
+class TestRunWithLayers:
+    @pytest.fixture
+    def offline(self, monkeypatch, tmp_path):
+        """No database: the pool, and the engine's own features, are canned."""
+        monkeypatch.setattr(tw.asyncpg, "create_pool", _no_pool)
+        monkeypatch.setattr(tw, "materialize", _mood_features)
+        self.out = tmp_path / "w.json"
+        self.judgments = _write_judgments(tmp_path, mood_judgments())
+
+    def args(self, *more):
+        return tw.build_parser().parse_args(
+            ["--dsn", "postgresql://nowhere", "--judgments", self.judgments,
+             "--out", str(self.out), "--min-pairs", "1", *more])
+
+    def written(self):
+        return json.loads(self.out.read_text())
+
+    async def test_a_feature_the_judgments_agree_with_is_fitted_and_named_in_full(
+            self, offline, no_layers, capsys):
+        no_layers.register(mood_layer())
+
+        assert await tw.run(self.args("--layers", "mood")) == 0
+
+        art = self.written()
+        assert art["feature_names"] == tw.PUBLIC_FEATURES + ["mood.same_mood"]
+        assert set(art["weights"]) == set(art["feature_names"])
+        assert art["weights"]["mood.same_mood"] > 0.5     # fitted from 0
+        assert art["layers"] == {"mood": "1.0.0"}         # the version fitted against
+        out = capsys.readouterr().out
+        assert "layers: mood 1.0.0 — 1 feature(s) after the core's" in out
+        assert "core alone on the same split:" in out
+        assert "fitted layer weights: mood.same_mood +" in out
+
+    async def test_a_layer_without_a_feature_is_fitted_around_and_said(
+            self, offline, no_layers, capsys):
+        no_layers.register(StubLayer("relay", channels=[Channel("relay")]))
+
+        assert await tw.run(self.args("--layers", "relay")) == 0
+
+        art = self.written()
+        assert art["feature_names"] == tw.PUBLIC_FEATURES and "layers" not in art
+        assert "layers: relay 1.0.0 — no feature to fit" in capsys.readouterr().out
+
+    async def test_a_failed_hook_is_a_warning_not_a_weight_of_zero(
+            self, offline, no_layers, capsys):
+        def broken(seeds, cands, pair):
+            raise RuntimeError("model not loaded")
+
+        no_layers.register(StubLayer("mood", features=[
+            Features(FeatureSpec("same_mood", "m", 0.0), hook=broken)]))
+
+        assert await tw.run(self.args("--layers", "mood")) == 0
+
+        assert self.written()["weights"]["mood.same_mood"] == 0.0
+        err = capsys.readouterr().err
+        assert "warning: a layer hook failed" in err
+        assert "the layers' features are 0 on every pair" in err
+
+    async def test_the_engine_reads_what_the_tuner_wrote(self, offline, no_layers, monkeypatch):
+        no_layers.register(mood_layer())
+        await tw.run(self.args("--layers", "mood"))
+        fitted = self.written()["weights"]
+
+        monkeypatch.setenv("CINE_REC_SCORER", "learned")
+        monkeypatch.setenv("CINE_REC_WEIGHTS", str(self.out))
+        space = (await no_layers.build_registry(_NoPool())).feature_space
+
+        assert list(space.ext_names) == ["mood.same_mood"]
+        assert list(space.ext_weights) == [fitted["mood.same_mood"]]
+
+    async def test_a_layer_the_judgments_do_not_support_stays_at_zero(self, offline, no_layers):
+        """A feature that never differs between good and bad earns no weight."""
+        no_layers.register(StubLayer("flat", features=[_Constant()]))
+        await tw.run(self.args("--layers", "flat"))
+
+        art = self.written()
+        assert art["feature_names"][22:] == ["flat.f"]
+        assert art["weights"]["flat.f"] == 0.0
+
+    async def test_the_layers_the_environment_enables_are_fitted_unless_told_otherwise(
+            self, offline, no_layers, monkeypatch):
+        no_layers.register(mood_layer())
+        monkeypatch.setenv(no_layers.ENV_LAYERS, "mood")
+
+        assert await tw.run(self.args("--no-layers")) == 0
+        art = self.written()
+        assert art["feature_names"] == tw.PUBLIC_FEATURES and "layers" not in art
+
+        assert await tw.run(self.args()) == 0              # the same environment, no flag
+        assert self.written()["layers"] == {"mood": "1.0.0"}
+
+    async def test_the_layers_flag_names_what_this_run_loads(self, offline, no_layers, monkeypatch):
+        no_layers.register(mood_layer())
+        monkeypatch.setenv(no_layers.ENV_LAYERS, "nosuch")  # what the shell had
+
+        assert await tw.run(self.args("--layers", "mood")) == 0
+
+        assert os.environ[no_layers.ENV_LAYERS] == "mood"
+        assert self.written()["layers"] == {"mood": "1.0.0"}
+
+    async def test_a_layer_that_cannot_load_ends_the_run_before_any_artifact(
+            self, offline, no_layers, capsys):
+        assert await tw.run(self.args("--layers", "nosuch")) == 2
+
+        assert "error:" in capsys.readouterr().err
+        assert not self.out.exists()
+
+    async def test_the_blend_and_the_layers_are_fitted_in_separate_runs(
+            self, offline, no_layers, monkeypatch, capsys):
+        no_layers.register(mood_layer())
+        monkeypatch.setattr(tw, "discover_blend_columns", _two_columns)
+
+        assert await tw.run(self.args("--layers", "mood", "--tune-blend")) == 2
+
+        assert "--no-layers" in capsys.readouterr().err
+        assert not self.out.exists()
+
+    def test_the_flags(self):
+        args = tw.build_parser().parse_args([])
+        assert (args.layers, args.no_layers) == (None, False)
+        args = tw.build_parser().parse_args(["--layers", "mood,crew", "--no-layers"])
+        assert (args.layers, args.no_layers) == ("mood,crew", True)

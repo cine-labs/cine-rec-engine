@@ -5,9 +5,11 @@
         uvicorn cine_rec_engine.serve:app --port 8000
 
     GET /health                     DB readiness — 503 when degraded, so an
-                                    orchestrator healthcheck can actually fail
+                                    orchestrator healthcheck can actually fail;
+                                    the body also lists the layers and their status
     GET /metrics                    latency histogram, cache hit rate,
-                                    recall-channel coverage (Prometheus text)
+                                    recall-channel coverage, and per layer the
+                                    hook calls by outcome (Prometheus text)
     GET /v1/similar?seed=155           item-to-item (optionally user-filtered)
     GET /v1/similar?seed=155:movie,1396:tv&user_id=42&model=minilm
     GET /v1/page?user_id=42&rows=...   composed rows (top_picks, because:<id>,
@@ -42,6 +44,9 @@ from . import init_db
 from .config import env_int
 from .impressions import consume as consume_impression
 from .impressions import verify as verify_impression
+from .layers import LayerError
+from .layers.registry import health as layers_health
+from .layers.registry import layers_of
 from .model_spaces import REC_MODELS, normalize_model
 from .page import compose_page
 from .queries import normalize_filters
@@ -119,13 +124,25 @@ def _parse_seed(raw: str) -> Union[List[int], List[Tuple[int, str]]]:
     return with_type or bare
 
 
-def _validate_model(model: Optional[str]) -> Optional[str]:
+def _validate_model(model: Optional[str], svc: Optional[RecommendationService] = None,
+                    layer_spaces: bool = False) -> Optional[str]:
+    """The model key a request names: one of `REC_MODELS`, or — where
+    `layer_spaces` allows it — an enabled layer's embedding space by its
+    full name "<layer>.<key>" (RFC §4). An unknown name is a 400."""
     key = normalize_model(model)
     if model and key is None:
-        raise HTTPException(
-            status_code=400,
-            detail=f"unknown model {model!r}: expected one of {sorted(REC_MODELS)}",
-        )
+        if layers_of(svc).space_for(model) is not None:
+            if layer_spaces:
+                return model
+            raise HTTPException(
+                status_code=400,
+                detail=f"{model!r} is a layer's embedding space: /v1/similar takes it,"
+                " this endpoint does not",
+            )
+        expected = f"expected one of {sorted(REC_MODELS)}"
+        if layer_spaces:
+            expected += ", or an enabled layer's embedding space as <layer>.<key>"
+        raise HTTPException(status_code=400, detail=f"unknown model {model!r}: {expected}")
     return key
 
 
@@ -176,7 +193,14 @@ def create_app(
                     + "; ".join(problems)
                 )
             svc = RecommendationService()
-            await svc.initialize(pool)
+            try:
+                await svc.initialize(pool)
+            except LayerError as e:
+                # An explicitly enabled layer that fails validation is a
+                # configuration error: refuse to serve, as with a bad
+                # table map.
+                await pool.close()
+                raise RuntimeError(f"layers failed startup validation: {e}") from e
             app.state.service = svc
             app.state.owns_pool = True
             if not (os.getenv("CINE_REC_IMPRESSION_SECRET") or "").strip():
@@ -269,24 +293,34 @@ def create_app(
         return response
 
     @app.get("/metrics", dependencies=auth_deps)
-    async def metrics_endpoint():
+    async def metrics_endpoint(request: Request):
         """Serving metrics (RFC M3): per-path latency histogram, cache
-        hit rate, recall-channel coverage. Prometheus text format —
-        scrape-ready; no dependencies, no external pushes."""
+        hit rate, recall-channel coverage — and the layers: per layer
+        and hook the calls by outcome and their time, which layers are
+        loaded, and which hooks a breaker has switched off. Prometheus
+        text format — scrape-ready; no dependencies, no external
+        pushes."""
         from . import metrics
 
-        return Response(content=metrics.render_prometheus(),
-                        media_type="text/plain; version=0.0.4")
+        return Response(
+            content=metrics.render_prometheus(
+                layers_of(getattr(request.app.state, "service", None))),
+            media_type="text/plain; version=0.0.4")
 
     @app.get("/health")
     async def health(request: Request):
         """Readiness probe: 200 only when the DB answers. A degraded
         service reports 503 so container healthchecks and load balancers
         actually stop routing to it — a 200-degraded body would make
-        every HEALTHCHECK pass forever."""
+        every HEALTHCHECK pass forever.
+
+        The body lists the layers too, each with its status: a layer
+        that is failing is reported and never fails the probe — it
+        degrades the answers, not the service."""
         try:
-            await request.app.state.service.pool.fetchval("SELECT 1")
-            return {"status": "ok", "db": True}
+            svc = request.app.state.service
+            await svc.pool.fetchval("SELECT 1")
+            return {"status": "ok", "db": True, "layers": layers_health(layers_of(svc))}
         except Exception:
             return JSONResponse(
                 status_code=503, content={"status": "degraded", "db": False})
@@ -303,7 +337,8 @@ def create_app(
         allow_cross_media: bool = False,
         media_type: Optional[str] = Query(None, pattern="^(movie|tv)$"),
         user_id: Optional[int] = Query(None, ge=1),
-        model: Optional[str] = Query(None, description="REC_MODELS key"),
+        model: Optional[str] = Query(
+            None, description="REC_MODELS key, or an enabled layer's space as <layer>.<key>"),
         explore: Optional[float] = Query(
             None, ge=0.0, le=0.5,
             description="exploration budget share; 0 disables"),
@@ -316,7 +351,7 @@ def create_app(
     ):
         svc: RecommendationService = request.app.state.service
         seeds = _parse_seed(seed)
-        model_key = _validate_model(model)
+        model_key = _validate_model(model, svc, layer_spaces=True)
         req_filters = _filters_from(year_min, year_max, genres,
                                     exclude_genres, max_runtime)
         # user_id without an explicit exclude must still arm the per-user
@@ -456,7 +491,7 @@ def create_app(
         model: Optional[str] = Query(None, description="REC_MODELS key"),
     ):
         svc: RecommendationService = request.app.state.service
-        model_key = _validate_model(model)
+        model_key = _validate_model(model, svc)
         try:
             return await svc.recommend_for_user(
                 user_id,

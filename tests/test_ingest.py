@@ -6,6 +6,10 @@ import io
 import json
 from datetime import date
 
+import pytest
+from loguru import logger
+
+from ingest import loader
 from ingest.exports import ExportEntry, export_url_for, latest_export_url, parse_export
 from ingest.loader import (
     is_complete,
@@ -15,6 +19,22 @@ from ingest.loader import (
     title_row_from_payload,
     tv_row_from_payload,
 )
+
+
+@pytest.fixture(autouse=True)
+def no_credit_knobs(monkeypatch):
+    """The depth of the credits is the default, whatever the shell says."""
+    monkeypatch.delenv(loader.ENV_CAST_TOP_N, raising=False)
+    monkeypatch.delenv(loader.ENV_CREW_JOBS_EXTRA, raising=False)
+
+
+@pytest.fixture
+def logs():
+    """What the loader warns, as text."""
+    messages = []
+    handler = logger.add(messages.append, level="WARNING", format="{message}")
+    yield messages
+    logger.remove(handler)
 
 
 def _gz(lines):
@@ -74,6 +94,132 @@ class TestCastCrewFilters:
     def test_crew_keeps_department(self):
         (pid, job, dept) = keep_crew([{"id": 1, "job": "Writer", "department": "Writing"}])[0]
         assert (pid, job, dept) == (1, "Writer", "Writing")
+
+
+CAST = [{"id": i, "character": f"c{i}", "order": i} for i in range(20)]
+CREW = [
+    {"id": 100 + i, "job": job, "department": "x"}
+    for i, job in enumerate(["Director", "Writer", "Screenplay", "Novel", "Producer",
+                             "Editor", "Casting", "Production Design", "Art Direction"])
+]
+
+
+class TestCreditKnobs:
+    """How deep the credits go is the deployment's call: a layer that
+    profiles people needs more than the leads the scorer reads."""
+
+    def test_the_default_is_what_the_scorer_reads(self):
+        assert (loader.cast_top_n(), loader.CAST_TOP_N) == (5, 5)
+        assert loader.crew_jobs() == loader.CREW_JOBS
+        assert len(keep_cast(CAST)) == 5
+        assert {job for _, job, _ in keep_crew(CREW)} == {"Director", "Writer"}
+
+    def test_a_deeper_cast_and_more_crew_jobs_are_kept(self, monkeypatch):
+        monkeypatch.setenv(loader.ENV_CAST_TOP_N, "15")
+        monkeypatch.setenv(loader.ENV_CREW_JOBS_EXTRA,
+                           "Screenplay, Novel ,Story,,Editor")
+
+        assert [pid for pid, _, _ in keep_cast(CAST)] == list(range(15))
+        assert loader.crew_jobs() == loader.CREW_JOBS | {"Screenplay", "Novel", "Story", "Editor"}
+        assert {job for _, job, _ in keep_crew(CREW)} == {
+            "Director", "Writer", "Screenplay", "Novel", "Editor"}
+
+    def test_they_are_read_each_time_not_at_import(self, monkeypatch):
+        monkeypatch.setenv(loader.ENV_CAST_TOP_N, "5")
+        assert len(keep_cast(CAST)) == 5
+
+        monkeypatch.setenv(loader.ENV_CAST_TOP_N, "9")
+        monkeypatch.setenv(loader.ENV_CREW_JOBS_EXTRA, "Producer")
+        assert len(keep_cast(CAST)) == 9
+        assert "Producer" in {job for _, job, _ in keep_crew(CREW)}
+
+    @pytest.mark.parametrize("value", ["abc", "0", "-3", "2.5"])
+    def test_a_depth_that_is_not_a_positive_whole_number_is_the_default_and_says_so(
+            self, monkeypatch, logs, value):
+        monkeypatch.setenv(loader.ENV_CAST_TOP_N, value)
+
+        assert loader.cast_top_n() == loader.CAST_TOP_N
+
+        assert [message.rstrip() for message in logs] == [
+            f"{loader.ENV_CAST_TOP_N}={value!r} is not a positive whole number"
+            f" — keeping {loader.CAST_TOP_N}"]
+
+    def test_an_empty_depth_is_the_default_without_a_word(self, monkeypatch, logs):
+        monkeypatch.setenv(loader.ENV_CAST_TOP_N, " ")
+
+        assert loader.cast_top_n() == loader.CAST_TOP_N
+
+        assert logs == []                 # nothing was said
+
+    def test_the_caller_may_say_how_deep(self):
+        assert len(keep_cast(CAST, top_n=2)) == 2
+        assert {job for _, job, _ in keep_crew(CREW, jobs={"Editor"})} == {"Editor"}
+
+
+class TestDeeperCreditsThroughTheIngest:
+    """What reaches the cast and crew tables follows the knobs."""
+
+    def _make(self):
+        class Conn:
+            def __init__(self):
+                self.executed = []
+
+            async def execute(self, sql, *args):
+                self.executed.append((sql, args))
+                return "UPDATE 1"
+
+            async def executemany(self, sql, rows):
+                self.executed.append((sql, list(rows)))
+                return "UPDATE 1"
+
+        conn = Conn()
+
+        class Pool:
+            async def execute(self, sql, *args):
+                return await conn.execute(sql, args)
+
+            def acquire(self):
+                class _CM:
+                    async def __aenter__(self):
+                        return conn
+
+                    async def __aexit__(self, *exc):
+                        return False
+
+                return _CM()
+
+        return loader.TmdbIngest(Pool(), api_key="dummy-key"), conn
+
+    def _rows_of(self, conn, table):
+        """What was written into one bridge, without the media id:
+        (person, character, order) for cast, (person, job, department) for crew."""
+        writes = [rows for sql, rows in conn.executed
+                  if isinstance(rows, list) and sql.startswith(f"INSERT INTO {table} ")]
+        assert len(writes) == 1
+        return {tuple(row[1:]) for row in writes[0]}
+
+    async def test_by_default_the_leads_the_scorer_reads(self):
+        ing, conn = self._make()
+        await ing._upsert_title(
+            {"id": 155, "title": "T", "credits": {"cast": CAST, "crew": CREW}}, "movie")
+
+        assert self._rows_of(conn, "tmdb_movie_cast") == {
+            (i, f"c{i}", i) for i in range(5)}
+        assert self._rows_of(conn, "tmdb_movie_crew") == {
+            (100, "Director", "x"), (101, "Writer", "x")}
+
+    async def test_deeper_when_asked(self, monkeypatch):
+        monkeypatch.setenv(loader.ENV_CAST_TOP_N, "12")
+        monkeypatch.setenv(loader.ENV_CREW_JOBS_EXTRA, "Screenplay,Novel,Producer,Editor")
+        ing, conn = self._make()
+        await ing._upsert_title(
+            {"id": 155, "title": "T", "credits": {"cast": CAST, "crew": CREW}}, "movie")
+
+        assert self._rows_of(conn, "tmdb_movie_cast") == {
+            (i, f"c{i}", i) for i in range(12)}
+        assert self._rows_of(conn, "tmdb_movie_crew") == {
+            (100, "Director", "x"), (101, "Writer", "x"), (102, "Screenplay", "x"),
+            (103, "Novel", "x"), (104, "Producer", "x"), (105, "Editor", "x")}
 
 
 class TestRowBuilders:

@@ -32,9 +32,22 @@ GET /3/movie/{id}?language=en-US&append_to_response=credits,keywords,recommendat
 GET /3/tv/{id}?language=en-US&append_to_response=credits,keywords,recommendations,external_ids
 ```
 
-- **Cast:** top-5 by TMDB `order`; same person can hold two roles.
-- **Crew:** only Director / Creator (tv) / Writer / Original Music
-  Composer / Director of Photography — the jobs the scorer uses.
+- **Cast:** the top 5 by TMDB `order`; same person can hold two roles.
+- **Crew:** Director / Creator (tv) / Writer / Original Music Composer /
+  Director of Photography — the jobs the scorer uses.
+- **Going deeper:** `CINE_REC_CAST_TOP_N=15` keeps more cast members and
+  `CINE_REC_CREW_JOBS_EXTRA="Screenplay,Novel,Story"` more crew jobs —
+  for a layer that profiles people from more than the leads. No score
+  changes: the scorer reads the first 5 cast members by `order` and only
+  its own jobs, on every path. Both are read as each title is ingested,
+  so a new value reaches new and changed titles from the next `refresh`;
+  to apply it to what is already there, re-fetch once:
+
+      CINE_REC_CAST_TOP_N=15 python -m ingest.cli bootstrap --force --skip-genres \
+          --dsn ... --api-key $TMDB_API_KEY
+
+  The cost is more rows in the cast and crew tables — no extra API calls,
+  since credits arrive complete.
 - **Genres:** synced once per run from `/genre/movie/list` and
   `/genre/tv/list` (the lists differ — tv has 10759 "Action & Adventure").
   **Genre contract:** the canonical labels are ENGLISH — the sync

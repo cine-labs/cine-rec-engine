@@ -6,7 +6,7 @@ All functions are async and use asyncpg.
 
 from __future__ import annotations
 
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 import asyncpg
 from loguru import logger
@@ -453,6 +453,116 @@ async def generate_candidates(
         return candidates
 
 
+# ---------------------------------------------------------------------------
+# Cinematic tags — the optional enrichment table
+# ---------------------------------------------------------------------------
+
+# Resolved table name -> does the table carry media_type? Probed once per
+# process and table. The shipped contract keys tmdb_cinematic by media_id
+# alone, so the lookups stay id-only until an install adds the column.
+_CINEMATIC_KEYED: dict[str, bool] = {}
+
+
+async def hydrate_candidates(
+    pool: asyncpg.Pool,
+    keys: Sequence[tuple],
+) -> List[dict]:
+    """Complete rows for (tmdb_id, media_type) pairs the caller already
+    knows: what a layer's recall channel returns (docs/rfc-layers.md §4).
+
+    The columns are generate_candidates'; there is no ordering and no
+    floor — the channel ranked them, and the prefilter judges them. A key
+    that is not in the catalog is simply absent from the answer.
+    """
+    if not keys:
+        return []
+    async with pool.acquire() as conn:
+        rows = await db.fetch(conn, """
+            SELECT
+                m.id,
+                m.title,
+                m.title_en,
+                m.media_type,
+                m.overview,
+                m.overview_en,
+                m.vote_average::float,
+                m.vote_count::int,
+                m.popularity::float,
+                m.poster_path,
+                m.collection_id,
+                EXTRACT(YEAR FROM COALESCE(m.release_date, m.first_air_date))::int AS release_year,
+                ARRAY(
+                    SELECT g.name
+                    FROM {t_tmdb_genres} g
+                    JOIN {t_tmdb_media_genres} mg ON g.id = mg.genre_id
+                    WHERE (mg.media_id, mg.media_type) = (m.id, m.media_type)
+                ) as genres
+            FROM {t_tmdb_media} m
+            WHERE (m.id, m.media_type) IN (
+                SELECT * FROM unnest($1::bigint[], $2::text[])
+            )
+            """,
+            [int(k[0]) for k in keys],
+            [str(k[1]) for k in keys],
+        )
+    return [dict(r) for r in rows]
+
+
+async def _cinematic_has_media_type(conn) -> bool:
+    table = tables.name("tmdb_cinematic")
+    keyed = _CINEMATIC_KEYED.get(table)
+    if keyed is None:
+        try:
+            keyed = bool(await db.fetchval(conn,
+                """
+                SELECT 1 FROM pg_attribute
+                WHERE attrelid = $1::regclass AND attname = 'media_type'
+                  AND NOT attisdropped
+                """,
+                table,
+            ))
+        except Exception:
+            keyed = False  # no such table — the lookup itself degrades
+        _CINEMATIC_KEYED[table] = keyed
+    return keyed
+
+
+async def fetch_cinematic_tags(
+    conn,
+    media_ids: List[int],
+    media_types: Optional[List[str]] = None,
+) -> list:
+    """Rows of tmdb_cinematic for these titles: media_id, narrative_complexity,
+    pacing, emotional_arc.
+
+    TMDB ids collide across media (a movie and a series can share one), so
+    the match is on (media_id, media_type) whenever both sides know the
+    medium — the caller passes each title's, and the table carries the
+    column. Otherwise it is on media_id alone, the shipped contract.
+    Raises UndefinedTableError when the table is missing; callers degrade.
+    """
+    if media_types is not None and await _cinematic_has_media_type(conn):
+        return await db.fetch(conn,
+            """
+            SELECT media_id, narrative_complexity, pacing, emotional_arc
+            FROM {t_tmdb_cinematic}
+            WHERE (media_id, media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
+            """,
+            media_ids,
+            media_types,
+        )
+    return await db.fetch(conn,
+        """
+        SELECT media_id, narrative_complexity, pacing, emotional_arc
+        FROM {t_tmdb_cinematic}
+        WHERE media_id = ANY($1::bigint[])
+        """,
+        media_ids,
+    )
+
+
 async def enrich_candidates_batch(
     pool: asyncpg.Pool,
     candidate_ids: List[int],
@@ -646,14 +756,7 @@ async def enrich_candidates_batch(
         pacing_map: dict[int, str] = {}
         arc_map: dict[int, list] = {}
         try:
-            cin_rows = await db.fetch(conn,
-                """
-                SELECT media_id, narrative_complexity, pacing, emotional_arc
-                FROM {t_tmdb_cinematic}
-                WHERE media_id = ANY($1::bigint[])
-                """,
-                candidate_ids,
-            )
+            cin_rows = await fetch_cinematic_tags(conn, candidate_ids, media_types)
             for r in cin_rows:
                 narrative_map[r["media_id"]] = r["narrative_complexity"]
                 pacing_map[r["media_id"]] = r["pacing"]

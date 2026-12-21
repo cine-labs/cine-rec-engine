@@ -605,3 +605,17 @@ async def semantic_overview_similarity_batch(
             if per_cand:
                 out[sid] = per_cand
         return out
+
+
+def _modality(genres, original_language) -> str:
+    """'anime' | 'animation' | 'live' — the medium, not the genre.
+
+    Animation genre + Japanese origin is anime (Attack on Titan); Animation
+    without ja is western animation (Over the Garden Wall); everything
+    else is live action. The distinction that matters: dark war
+    anime and British crime dramas shared Drama/Action tags and ratings.
+    """
+
+    if "Animation" in canonical_genres(genres or []):
+        return "anime" if (original_language or "").lower().startswith("ja") else "animation"
+    return "live"

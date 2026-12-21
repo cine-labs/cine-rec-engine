@@ -27,12 +27,14 @@ from __future__ import annotations
 import asyncio
 import json
 import os
-from typing import List, Optional
+from typing import List, Optional, Sequence
 
 import asyncpg
 from loguru import logger
 
 from . import config as rec_config_module
+from .layers.api import Layer
+from .layers.registry import LayerRegistry, build_registry
 from .config import (
     COLLECTION_MATCH_BONUS,
     COMPANY_SIMILARITY_WEIGHT,
@@ -103,12 +105,26 @@ class RecommendationService:
     CACHE_PREFIX = "rec:"
     CACHE_TTL = 3600  # 1 hour
 
-    def __init__(self) -> None:
+    # Layers (docs/rfc-layers.md §5). The pipeline reads `layers`. It stays
+    # empty unless a layer is enabled — through `DEFAULT_LAYERS` on a
+    # subclass, `layers=[...]` here, `cine_rec_engine.layers.register()`,
+    # or a name in CINE_REC_LAYERS — and `initialize` builds it, once.
+    DEFAULT_LAYERS: Optional[Sequence[Layer]] = None
+    layers: LayerRegistry = LayerRegistry.EMPTY
+
+    def __init__(self, layers: Optional[Sequence[Layer]] = None) -> None:
         self.pool: Optional[asyncpg.Pool] = None
         self._init_lock = asyncio.Lock()
+        given = self.DEFAULT_LAYERS if layers is None else layers
+        self._code_layers: Sequence[Layer] = tuple(given) if given is not None else ()
 
     async def initialize(self, pool: asyncpg.Pool) -> None:
         """Initialize with an asyncpg connection pool (lazy, thread-safe).
+
+        Also builds the layer registry and runs each enabled layer's
+        `setup` once. A layer that was enabled explicitly and fails
+        validation raises `LayerError` and leaves the service
+        uninitialized (CINE_REC_LAYERS_STRICT=0 makes it a warning).
 
         Args:
             pool: asyncpg connection pool (reuse the same pool as
@@ -120,7 +136,11 @@ class RecommendationService:
         async with self._init_lock:
             if self.pool is not None:
                 return
+            # Before the pool is bound, so a LayerError leaves the
+            # service exactly as it was.
+            registry = await build_registry(pool, self._code_layers)
             self.pool = pool
+            self.layers = registry
             try:
                 max_size = pool.get_max_size()
             except Exception:
@@ -217,8 +237,10 @@ class RecommendationService:
     async def explain_results(self, results: list, seed: tuple) -> dict:
         """{"why": labels, "why_scores": {feature: contribution}} for an
         already-computed result list against ONE (id, media_type[, w])
-        seed. Moved to explain.py in the split; thin delegate."""
-        return await _explain.explain_results(self.pool, results, seed)
+        seed, with the layers in force — their features follow the
+        core's in the vector. Moved to explain.py in the split; thin
+        delegate."""
+        return await _explain.explain_results(self.pool, results, seed, layers=self.layers)
 
     async def find_similar(
         self,
@@ -242,7 +264,7 @@ class RecommendationService:
         sync_mode=None,
     ):
         """Find similar movies/series, ranked by score: the
-        full signature and docstring live in find_similar.py; thin
+        full signature and docstring live in similar/pipeline.py; thin
         delegate."""
         return await _find_similar.find_similar(
             self, tmdb_id, limit=limit, randomness=randomness,

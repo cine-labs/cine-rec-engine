@@ -196,6 +196,13 @@ instantiate. Vars marked ⚙ are read once at process start.
 | `CINE_REC_API_KEYS` | off | comma-separated API keys — when set, every `/v1/*` data route requires `X-API-Key` or `Authorization: Bearer`; `/health` stays open. For anything richer, inject your own FastAPI dependency via `create_app(auth_dependency=...)` |
 | `TMDB_API_KEY` | — | behavioral-graph sync (`ingest/`, `tmdb_recs.py`) |
 | ⚙ `CINE_REC_SYNC_MODE` | `blocking` | on-demand TMDB sync for a cold seed: `blocking` awaits the fetch inline (the behavioral channel is part of that first answer); `background` answers immediately from the other channels and warms the seed fire-and-forget for the next press. For long-lived hosts (serve, an in-process bot) — a one-shot `asyncio.run` context may tear the loop down before the sync lands. Per-request `sync_mode=` overrides both calls |
+| `CINE_REC_LAYERS` | off | comma-separated names of the layers to enable — features, recall channels and reranks added from outside the core ([docs/layers.md](docs/layers.md), provisional). Nothing loads unless it is named, and with none enabled no answer changes |
+| `CINE_REC_LAYER_PATHS` | off | layers as files: comma-separated `path.py:NAME` |
+| `CINE_REC_LAYERS_CONFIG` | off | JSON file with a section per layer: `timeout_ms`, `weights`, `config`, `db_role` |
+| `CINE_REC_LAYERS_STRICT` | `1` | `0`: a layer that cannot load is warned about and skipped, instead of stopping the startup |
+| `CINE_REC_LAYERS_AUTO_MIGRATE` | off | `1`: apply the layers' pending migrations at startup |
+| `CINE_REC_LAYERS_BUDGET_MS` | 40 | what the layers' hooks may take together per request |
+| `CINE_REC_CAST_TOP_N` / `CINE_REC_CREW_JOBS_EXTRA` | 5 / — | how deep the ingest's credits go, for a layer that needs more than the scorer reads ([docs/data.md](docs/data.md)). No score changes |
 | ⚙ `CINE_REC_USER_TILT_ALPHA` / `CINE_REC_EXPLORE_SHARE` / `CINE_REC_SKIP_DECAY` / `CINE_REC_SKIP_DECAY_FLOOR` / `CINE_REC_USER_VECTOR_MAX_AGE_HOURS` | 0.15 / 0.12 / 0.9 / 0.05 / 24 | personalization tuning (`SKIP_DECAY_FLOOR` = the lower bound repeated skips can never push `w_item` past) |
 
 ### Bring your own tables
@@ -397,6 +404,27 @@ embedding columns; the holdout evaluates the deployed shape exactly
 (renormalized average over the seed's columns, text-overlap fallback
 for pairs missing one).
 
+## Layers
+
+Features, recall channels, reranks and vector spaces can join the engine
+from outside it. A layer is a Python package — or a single file — that
+the engine loads by name and calls under a budget and a circuit breaker;
+the core's 28 features, its weights and its golden vectors stay as they
+are, and with no layer enabled nothing runs and no answer changes.
+
+```bash
+# with DATABASE_URL set, as above:
+CINE_REC_LAYERS=same_language \
+CINE_REC_LAYER_PATHS=$PWD/examples/layers/same_language/same_language/layer.py:LAYER \
+  cine-rec layers explain 27205 155     # the layer's feature on one pair, next to the core's
+```
+
+[`examples/layers/same_language/`](examples/layers/same_language/) is
+the smallest layer there is, and `cine-rec layers new <name>` writes a
+project to start from, with the engine's contract as its tests.
+[docs/layers.md](docs/layers.md) has the rest; the layer API is
+[provisional](docs/stability.md#provisional-the-layer-api).
+
 ## Feeding it data
 
 Bring a local TMDB mirror — the built-in `ingest/` loader builds it from
@@ -414,16 +442,20 @@ above points the engine at your names with zero code changes.
 
 ```
 cine_rec_engine/    the engine (recall · scoring · ranking · weights)
+  similar/          find_similar as ten stages, one module each
+  layers/           the layer API: registry, runtime, storage, the contract kit
 ingest/             built-in TMDB mirror loader (bootstrap + daily refresh)
 demo/               one-command demo: 830 bundled titles, no API key
 deploy/             self-host compose: env knobs + optional table map
 examples/gorse/     Gorse External Recommender compose + sync
+examples/layers/    a layer of one feature — the smallest there is
 eval/               pairwise/NDCG harness + the demo judgments
 models/             embedding sidecar — YOUR encoders plug in here
 docs/schema.sql     canonical split schema (movies | tv) + engine views
 docs/user_data.sql  user layer: events, feedback, stats, vectors
 docs/data.md        one-call ingest, filters, rate limits, acceptance rule
 docs/personalization.md  w_i formulas, user vectors, recommend_for_user
+docs/layers.md      what a layer adds, how to enable one, how to write one
 examples/           runnable snippets
 tests/              offline unit tests (no DB needed)
 ```
@@ -465,6 +497,19 @@ recalls are ANN-indexed (hnsw/ivfflat on your embedding column); without
 an index they degrade to a table scan but still work. Keep the
 `tmdb_movies_collection_idx` partial index from `docs/schema.sql` in
 place — the saga filter pass needs it to stay off a catalog scan.
+
+## Related projects
+
+**[cine-rec-person-dna](https://github.com/cine-labs/cine-rec-person-dna)** —
+a separate Python package that builds quality, taste and character
+profiles for every director, actor and crew member from the same
+catalog: a Bayesian rating with lift and consistency, genre and theme
+taste, tone, style axes, a collaboration graph, and each director's
+"kindred" directors. It reads the catalog tables without changing them
+and writes only to its own `ext_person_dna` schema; the one optional
+extra is an `embedding_crew` column on the catalog, which can serve as
+an embedding space for `find_similar` —
+*similar by the people who made it*. No change to the engine is needed.
 
 ## Roadmap
 

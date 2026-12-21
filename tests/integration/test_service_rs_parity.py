@@ -44,6 +44,14 @@ def _dsn():
     return dsn
 
 
+@pytest.fixture(autouse=True, scope="module")
+def _core_only():
+    """Layers run in Python only (docs/rfc-layers.md §8): the fixture is the
+    core compute path, so the parity suite never runs with a layer on."""
+    enabled = os.environ.get("CINE_REC_LAYERS", "").strip()
+    assert not enabled, f"run the parity suite with CINE_REC_LAYERS empty (got {enabled!r})"
+
+
 @pytest.mark.parametrize("case_name", [
     c["name"] for c in json.loads(FIXTURE.read_text())["cases"]
 ])

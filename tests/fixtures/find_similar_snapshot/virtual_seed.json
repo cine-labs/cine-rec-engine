@@ -1,0 +1,716 @@
+{
+ "case": [
+  [
+   0
+  ]
+ ],
+ "runs": [
+  {
+   "factory_calls": 0,
+   "queries": [
+    "cinematic [[0]]",
+    "cinematic [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "cinematic_probe [[\"tmdb_cinematic\"]]",
+    "director_batch [[0], [\"movie\"], [500]]",
+    "enrich_cast [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "enrich_collection [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "enrich_companies [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "enrich_crew_dna [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "enrich_directors [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762], [\"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_keywords [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "enrich_networks [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762]]",
+    "enrich_writers [[155, 27205, 133, 680, 490132, 13475, 812, 671, 999001, 999002, 999003, 999004, 1485, 157336, 348, 603, 693134, 762], [\"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "knn [0, 60]",
+    "noop []",
+    "tmdb_batch [[0], [\"movie\"], 20]"
+   ],
+   "results": [
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Crime",
+      "Drama",
+      "Mystery"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.8,
+     "release_year": 2015,
+     "score": 8.9,
+     "title": "Hidden Gem",
+     "title_en": "Hidden Gem",
+     "tmdb_id": 999001
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.8,
+     "release_year": 2010,
+     "score": 8.537,
+     "title": "Dreamheist",
+     "title_en": "Dreamheist",
+     "tmdb_id": 27205
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Mystery",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.4,
+     "release_year": 2000,
+     "score": 8.079,
+     "title": "Amnesia",
+     "title_en": "Amnesia",
+     "tmdb_id": 133
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.6,
+     "release_year": 2014,
+     "score": 7.629,
+     "title": "Starward",
+     "title_en": "Starward",
+     "tmdb_id": 157336
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.1,
+     "release_year": 1984,
+     "score": 7.5,
+     "title": "The Annihilator",
+     "title_en": "The Annihilator",
+     "tmdb_id": 13475
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Horror",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.4,
+     "release_year": 1979,
+     "score": 7.5,
+     "title": "Alien Cargo",
+     "title_en": "Alien Cargo",
+     "tmdb_id": 348
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.0,
+     "release_year": 2021,
+     "score": 7.5,
+     "title": "Dune Express",
+     "title_en": "Dune Express",
+     "tmdb_id": 693134
+    },
+    {
+     "collection_id": 1726,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.5,
+     "release_year": 2008,
+     "score": 7.409,
+     "title": "Knightfall",
+     "title_en": "Knightfall",
+     "tmdb_id": 155
+    },
+    {
+     "collection_id": null,
+     "director_ids": [],
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.5,
+     "release_year": 2020,
+     "score": 7.25,
+     "title": "Not In Catalog",
+     "title_en": "Not In Catalog",
+     "tmdb_id": 999006
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.3,
+     "release_year": 1978,
+     "score": 7.15,
+     "title": "Super Hero '78",
+     "title_en": "Super Hero '78",
+     "tmdb_id": 762
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.9,
+     "release_year": 1994,
+     "score": 6.984,
+     "title": "Fiction in Pulp",
+     "title_en": "Fiction in Pulp",
+     "tmdb_id": 680
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Crime",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 6.5,
+     "release_year": 2010,
+     "score": 6.75,
+     "title": "Obscure",
+     "title_en": "Obscure",
+     "tmdb_id": 999002
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.5,
+     "release_year": 2006,
+     "score": 6.5,
+     "title": "The Prestige of Magic",
+     "title_en": "The Prestige of Magic",
+     "tmdb_id": 1485
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Action",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.2,
+     "release_year": 1999,
+     "score": 6.5,
+     "title": "The Matrix of Dreams",
+     "title_en": "The Matrix of Dreams",
+     "tmdb_id": 603
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.2,
+     "release_year": 2019,
+     "score": 6.1,
+     "title": "Blockbuster Nine",
+     "title_en": "Blockbuster Nine",
+     "tmdb_id": 999003
+    },
+    {
+     "collection_id": 8558,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.9,
+     "release_year": 2001,
+     "score": 4.45,
+     "title": "Wizard School",
+     "title_en": "Wizard School",
+     "tmdb_id": 671
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Animation",
+      "Adventure",
+      "Comedy",
+      "Family",
+      "Fantasy"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.0,
+     "release_year": 1992,
+     "score": 3.5,
+     "title": "Ala ed-Din",
+     "title_en": "Ala ed-Din",
+     "tmdb_id": 812
+    }
+   ],
+   "semantic_calls": [
+    {
+     "cands": [
+      155,
+      27205,
+      133,
+      680,
+      490132,
+      13475,
+      812,
+      671,
+      999001,
+      999002,
+      999003,
+      999004,
+      1485,
+      157336,
+      348,
+      603,
+      693134,
+      762
+     ],
+     "columns": null,
+     "seeds": [
+      0
+     ],
+     "weights": null
+    }
+   ],
+   "sync_calls": [
+    [
+     [
+      0,
+      "movie"
+     ]
+    ]
+   ],
+   "user_calls": []
+  },
+  {
+   "factory_calls": 0,
+   "queries": [],
+   "results": [
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Crime",
+      "Drama",
+      "Mystery"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.8,
+     "release_year": 2015,
+     "score": 8.9,
+     "title": "Hidden Gem",
+     "title_en": "Hidden Gem",
+     "tmdb_id": 999001
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.8,
+     "release_year": 2010,
+     "score": 8.537,
+     "title": "Dreamheist",
+     "title_en": "Dreamheist",
+     "tmdb_id": 27205
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Mystery",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.4,
+     "release_year": 2000,
+     "score": 8.079,
+     "title": "Amnesia",
+     "title_en": "Amnesia",
+     "tmdb_id": 133
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.6,
+     "release_year": 2014,
+     "score": 7.629,
+     "title": "Starward",
+     "title_en": "Starward",
+     "tmdb_id": 157336
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.1,
+     "release_year": 1984,
+     "score": 7.5,
+     "title": "The Annihilator",
+     "title_en": "The Annihilator",
+     "tmdb_id": 13475
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Horror",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.4,
+     "release_year": 1979,
+     "score": 7.5,
+     "title": "Alien Cargo",
+     "title_en": "Alien Cargo",
+     "tmdb_id": 348
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.0,
+     "release_year": 2021,
+     "score": 7.5,
+     "title": "Dune Express",
+     "title_en": "Dune Express",
+     "tmdb_id": 693134
+    },
+    {
+     "collection_id": 1726,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.5,
+     "release_year": 2008,
+     "score": 7.409,
+     "title": "Knightfall",
+     "title_en": "Knightfall",
+     "tmdb_id": 155
+    },
+    {
+     "collection_id": null,
+     "director_ids": [],
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.5,
+     "release_year": 2020,
+     "score": 7.25,
+     "title": "Not In Catalog",
+     "title_en": "Not In Catalog",
+     "tmdb_id": 999006
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.3,
+     "release_year": 1978,
+     "score": 7.15,
+     "title": "Super Hero '78",
+     "title_en": "Super Hero '78",
+     "tmdb_id": 762
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.9,
+     "release_year": 1994,
+     "score": 6.984,
+     "title": "Fiction in Pulp",
+     "title_en": "Fiction in Pulp",
+     "tmdb_id": 680
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Crime",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 6.5,
+     "release_year": 2010,
+     "score": 6.75,
+     "title": "Obscure",
+     "title_en": "Obscure",
+     "tmdb_id": 999002
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.5,
+     "release_year": 2006,
+     "score": 6.5,
+     "title": "The Prestige of Magic",
+     "title_en": "The Prestige of Magic",
+     "tmdb_id": 1485
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      503
+     ],
+     "genres": [
+      "Action",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.2,
+     "release_year": 1999,
+     "score": 6.5,
+     "title": "The Matrix of Dreams",
+     "title_en": "The Matrix of Dreams",
+     "tmdb_id": 603
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Sci-Fi"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.2,
+     "release_year": 2019,
+     "score": 6.1,
+     "title": "Blockbuster Nine",
+     "title_en": "Blockbuster Nine",
+     "tmdb_id": 999003
+    },
+    {
+     "collection_id": 8558,
+     "director_ids": [
+      504
+     ],
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 7.9,
+     "release_year": 2001,
+     "score": 4.45,
+     "title": "Wizard School",
+     "title_en": "Wizard School",
+     "tmdb_id": 671
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Animation",
+      "Adventure",
+      "Comedy",
+      "Family",
+      "Fantasy"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.0,
+     "release_year": 1992,
+     "score": 3.5,
+     "title": "Ala ed-Din",
+     "title_en": "Ala ed-Din",
+     "tmdb_id": 812
+    }
+   ],
+   "semantic_calls": [],
+   "sync_calls": [],
+   "user_calls": []
+  }
+ ]
+}

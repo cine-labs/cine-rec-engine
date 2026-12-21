@@ -29,6 +29,16 @@ The full methodology and raw runs are reproducible via
 `benchmarks/bench_scoring.py` (pair-scoring hot loop; ~×1.5 on the
 pair path).
 
+Where a request's time goes can also be read off a running service, with
+no benchmark run: `/metrics` keeps one histogram per `find_similar`
+stage (`cine_rec_stage_runs_total`, `cine_rec_stage_ms_sum`,
+`cine_rec_stage_ms_bucket`) — recall, enrichment, scoring and the rest —
+and, per [layer](layers.md) and hook, its calls by outcome and their
+time (`cine_rec_layer_calls_total`, `cine_rec_layer_ms_sum`).
+`bench_e2e.py --layers NAMES [--build-layers]` measures with layers on
+and reports what each of their hooks cost. The table above was measured
+with no layer enabled and has not been re-measured with one.
+
 ## HTTP + serialization overhead
 
 The Python HTTP layer (FastAPI/uvicorn) adds ≤15% to request latency

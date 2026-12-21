@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cine-rec-layer-same-language"
+version = "0.1.0"
+description = "A layer for cine-rec-engine: one feature, two titles made in the same language"
+readme = "README.md"
+requires-python = ">=3.10"
+# No floor: the example travels with the engine checkout it sits in. A
+# project of its own states one, as `cine-rec layers new` writes it.
+dependencies = ["cine-rec-engine"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio"]
+
+[project.entry-points."cine_rec_engine.layers"]
+same_language = "same_language.layer:LAYER"
+
+[tool.setuptools.packages.find]
+include = ["same_language*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

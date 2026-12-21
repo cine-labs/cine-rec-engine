@@ -11,6 +11,11 @@
 # and uncomment the volumes + CINE_REC_SCHEMA_MAP lines. Startup fails
 # loudly if a mapped table is missing — misconfig never looks like
 # "no recommendations".
+#
+# Layers (optional, provisional — docs/layers.md): name them and the
+# engine loads them at startup. One that is a file needs nothing
+# installed; one that is a package goes into your own image.
+#   CINE_REC_LAYERS=mood docker compose up -d
 services:
   engine:
     # Prefer the published image once you have a version tag:
@@ -31,6 +36,16 @@ services:
       # CINE_REC_SCHEMA_MAP: /config/tables.json
       # CINE_REC_EMBEDDING: "${CINE_REC_EMBEDDING:-original}"
       # CINE_REC_REDIS_URL: "${CINE_REC_REDIS_URL:-}"
+      # layers — a named list, their config file, a layer as a file (mount
+      # it). A layer whose migrations have not run does not load: run
+      # `docker compose exec engine cine-rec layers migrate` once, or
+      # let the engine apply them at startup:
+      # CINE_REC_LAYERS: "${CINE_REC_LAYERS:-}"
+      # CINE_REC_LAYERS_CONFIG: /config/layers.json
+      # CINE_REC_LAYER_PATHS: /layers/mood.py:LAYER
+      # CINE_REC_LAYERS_AUTO_MIGRATE: "1"
     # volumes:
     #   - ./tables.json:/config/tables.json:ro
+    #   - ./layers.json:/config/layers.json:ro
+    #   - ./layers:/layers:ro
     restart: unless-stopped

@@ -1,5 +1,10 @@
 # One-command demo — NO TMDB API key needed.
 #   docker compose up -d && docker compose run --rm demo
+# With the example layer under examples/layers/ on:
+#   docker compose run --rm \
+#     -e CINE_REC_LAYERS=same_language \
+#     -e CINE_REC_LAYER_PATHS=/engine/examples/layers/same_language/same_language/layer.py:LAYER \
+#     demo
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -24,9 +29,10 @@ services:
       CINE_REC_EMBEDDING: minilm
     volumes:
       - ../:/engine:ro
-    # engine runs straight from the mounted source (read-only) via PYTHONPATH
+    # engine runs straight from the mounted source (read-only) via PYTHONPATH;
+    # the seed writes the demo's embeddings, which needs the pgvector codec
     command: >
-      bash -c "pip -q install asyncpg loguru aiohttp &&
+      bash -c "pip -q install asyncpg loguru aiohttp pgvector &&
                PYTHONPATH=/engine python /engine/demo/seed.py &&
                PYTHONPATH=/engine python /engine/demo/demo.py &&
                PYTHONPATH=/engine python /engine/demo/demo.py 1396"

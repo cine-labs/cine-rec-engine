@@ -5,7 +5,8 @@ Pinned behaviors:
 - seed grammar: bare ids OR id:media_type composites, never mixed
 - user_id on /v1/similar arms the per-user pass (exclude is not None)
 - unknown model names are 400s, not silent defaults
-- /health reports DB readiness without crashing on a broken pool
+- /health reports DB readiness without crashing on a broken pool, and
+  lists the layers and their status (none here)
 """
 
 import pytest
@@ -271,7 +272,7 @@ class TestHealth:
     def test_ok_with_live_pool(self, client):
         r = client.get("/health")
         assert r.status_code == 200
-        assert r.json() == {"status": "ok", "db": True}
+        assert r.json() == {"status": "ok", "db": True, "layers": []}
 
     def test_degraded_reports_broken_pool_as_503(self):
         svc = FakeService(pool=FakePool(fail=True))

@@ -4,6 +4,267 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- `/metrics` reports one latency histogram per `find_similar` stage
+  (`cine_rec_stage_runs_total`, `cine_rec_stage_ms_sum`,
+  `cine_rec_stage_ms_bucket`), so the cost of each stage is visible.
+- The layer API, provisional (`cine_rec_engine.layers`; design in
+  `docs/rfc-layers.md`): `Layer`, `FeatureProvider`, `RecallChannel`,
+  `Enricher`, `Reranker` and `EmbeddingSpace`, a registry behind the
+  explicit list `CINE_REC_LAYERS`, a JSON config file
+  (`CINE_REC_LAYERS_CONFIG`), layers given in code
+  (`RecommendationService(layers=[...])`, `layers.register()`) and from
+  files (`CINE_REC_LAYER_PATHS`). `initialize` validates every enabled
+  layer and stops on one that was enabled explicitly and fails;
+  `CINE_REC_LAYERS_STRICT=0` warns and skips it instead.
+- Layer hooks run under budgets, with a circuit breaker per layer and
+  hook (`cine_rec_engine/layers/runtime.py`). `/metrics` counts every
+  hook's outcome per layer (`cine_rec_layer_calls_total`,
+  `cine_rec_layer_ms_sum`); `CINE_REC_LAYERS_BUDGET_MS` sets what the
+  layers may take together per request (default 40) — the time the hooks
+  themselves take, never the engine's own work between them. On the
+  request path a layer's database access is read-only: `ctx.pool` and
+  `ctx.fetch` run each statement in a READ ONLY transaction with a
+  statement timeout.
+- `FeatureSpace` (`cine_rec_engine/layers/features.py`): the 28 core
+  features plus those of the enabled layers, in a fixed order — the layer
+  order in `CINE_REC_LAYERS`, then the spec order inside each layer. The
+  score of a pair is the core score plus Σ w·f over the extension. An
+  extension weight comes, highest first, from the learned weights file,
+  the layer's `weights` in the config file, or `FeatureSpec.default_weight`.
+  The weights file accepts dotted names and a `"layers": {"name":
+  "version"}` field. The core's weights, names and golden files do not
+  move, and with no layer enabled no addition runs.
+- Enrichers run in the pipeline (`cine_rec_engine/layers/hooks.py`):
+  scope `seed` and `both` in stage 3 over the seeds, scope `candidate`
+  and `both` in stage 6 over the final pool — one call per request with
+  every key together. What they return is written under `ext[layer]`; a
+  result row carries it as `row["ext"]`, except the keys a
+  FeatureProvider reads (those are scoring input and stay out of the
+  result list and the cache). A failing Enricher leaves its keys
+  missing and changes nothing else.
+- FeatureProviders run in stage 7: one `compute_batch` per provider
+  over the whole (seeds × candidates) matrix, under the budget (in a
+  worker thread with `offload=True`). Values are clipped to the spec's
+  declared range and NaN becomes 0; a wrong shape is a failure of the
+  layer and its features score 0. What the providers add to each pair is
+  summed once, with the genre gate applied, and the core loop adds one
+  number per pair. `PairInputs` hands a provider the overview similarity
+  per pair and, when it sets `needs_core_vector`, the 28 core values;
+  `PairwiseFeature` builds a provider from one function per pair. A
+  provider whose feature weights are all 0 is not computed: it cannot
+  change a score.
+- Recall channels run in stage 4, in parallel with the engine's four
+  (`RecallChannel.recall(seeds)`): one list per seed of keys — a
+  `Recalled`, a `(key, score)` pair or a bare key — which the engine
+  completes with one query (`hydrate_candidates`), so a layer returns
+  keys and never the columns of `tmdb_media`. A channel's rows join the
+  merge after the core's, in its `order`; the core's row wins an id that
+  both recalled. With `gate_exempt` a row carries
+  `via = "ext:<layer>.<name>"` and passes the genre gate, as the
+  engine's own curated rows do. The prefilter runs its selection on the
+  core rows unchanged and then seats up to 30 rows per layer channel
+  that pass the rating floor (`RECALL_RESERVE`). A channel that fails or
+  answers in a wrong shape adds nothing and is counted under
+  `channel:<name>`.
+- Rerankers run: `stage="pre_cache"` in stage 8, among the engine's own
+  four steps by `order` (the steps are `CORE_RERANK_PARTS`), and
+  `stage="post_cache"` in stage 9 — after the per-user pass and before
+  the limit, on a cache hit as on a fresh compute, since what they do
+  is never stored. A reranker is handed copies of the rows and the list
+  it returns replaces them; one that returns a row it was not handed, a
+  row twice over or a score that is not a finite number is a failure of
+  shape, and the list stays as it was. `replaces` makes a `pre_cache`
+  reranker stand in for an engine step (`"core.mmr"`), in that step's
+  place. A layer does not load when its reranker names no engine step,
+  replaces from `post_cache`, or replaces what another enabled layer
+  already does.
+- Embedding spaces of layers (`cine_rec_engine/layers/spaces.py`): a
+  layer declares an `EmbeddingSpace`, and a request selects it by its
+  full name — `rec_model="<layer>.<key>"`, or
+  `GET /v1/similar?model=<layer>.<key>`. It is not registered in
+  `REC_MODELS`, so `/set_model` and the user-vector row are untouched
+  (that row answers 400 for a layer's space). Selected, the KNN channel
+  recalls in the space and the cosine feature is computed in it, with
+  `cosine_weight` as that feature's weight (`None`: unscored). A column
+  on the catalog's fact tables is read by the engine's own queries,
+  exactly as a registered model's; a column on the layer's own table is
+  read by two queries of its own (`spaces.knn`,
+  `spaces.pair_similarity`), and the rows come from the catalog. At
+  startup each space is checked against the database: a missing table
+  or column, a column that is not a `vector`, or a dimension other than
+  the declared one switches the space off with a warning — the layer
+  still loads.
+- Layer storage (`cine_rec_engine/layers/storage.py`, RFC §7): a layer
+  declares `migrations()` — `Migration(id, sql)`, run in the order of
+  their ids — and, for the tables the engine should know, `tables()`.
+  Each is registered as `<layer>__<table>`: `{t_<layer>__<table>}` in
+  SQL, `ext_<layer>.<table>` unless the schema map remaps it, and
+  verified by `cine-rec check` like a core table. A layer's statements on
+  the request path resolve that placeholder too. `cine-rec layers
+  migrate` applies the pending migrations, each in one transaction, and
+  records them in `cine_rec_layer_migrations`; a migration that ran and
+  changed since is refused. At startup the engine checks instead — a
+  layer with unapplied or changed migrations does not load — unless
+  `CINE_REC_LAYERS_AUTO_MIGRATE=1`. `cine-rec layers migrate [name]`
+  takes one layer; `cine-rec layers drop <name> --yes` removes a layer's
+  declared tables and its record, and nothing without `--yes`.
+- Build jobs (`cine_rec_engine/layers/jobs.py`): a layer's `jobs()` —
+  `Job(name, run, depends_on)` — are run by `cine-rec layers build [name]
+  [--full] [--job NAME]` in dependency order, and every run is recorded
+  in `cine_rec_layer_jobs`. `run(pool, since, config)` gets the real
+  pool, the layer's config, and `since`: the start of the job's own last
+  successful run, so the next run sees what changed in between — `None`
+  on a first run and with `--full`. A job that fails ends that layer's
+  build there; two builds of one layer do not overlap.
+- The cache knows the layers (`cine_rec_engine/layers/tokens.py`): with
+  layers enabled the key keeps its `:v=3` and gains `:ly=<12 hex>` — a
+  digest of every enabled layer's name, version, data token and config,
+  and of the extension weights — so a layer's build, an upgrade or a
+  changed weight empties the cache of its results by itself. The token
+  is what a layer's `cache_token(pool)` returns, what its last build
+  wrote; it is read at most once a minute per layer and kept in memory,
+  and a read that fails or is slow keeps the previous one. A list that
+  was computed while a layer failed, timed out or was skipped is stored
+  for 60 seconds instead of an hour. With no layer enabled the key and
+  the TTL are what they were.
+- The why knows the layers (`cine_rec_engine/explain.py`):
+  `explain_features` and `explain_contributions` take a `FeatureSpace`,
+  and a layer's features follow the core's in the vector under their full
+  names, with the labels of their specs. `explain_results` — the `why`
+  and `why_scores` of `/v1/similar` and of a user's recommendations —
+  runs the layers' Enrichers and providers over the list, so a layer's
+  feature is among the reasons when it adds enough to be. A layer may
+  write the line itself: `describe(seed, cand, feature)` replaces the
+  label for that pair. With no layer enabled nothing changes.
+- `cine-rec layers explain <seed> <cand> [--json] [--all]`: one pair,
+  feature by feature — the core's 28 and the layers', each with its
+  value, weight and what it adds, the genre gate's verdict and the two
+  sums. A layer at weight 0, which a result list does not compute, is
+  computed and shown here. A title is an id, or `id:tv`.
+- `cine-rec layers list [--all] [--json]`: every layer this process can
+  reach — given in code, installed as an entry point, or a file in
+  `CINE_REC_LAYER_PATHS` — with where it comes from, whether
+  `CINE_REC_LAYERS` turns it on, and its version and components for the
+  ones it does. No database is opened, and a layer that is not enabled
+  is not imported unless `--all` asks for it: installed is not enabled.
+- `cine-rec layers check [--json]`: the startup validation without a
+  server — discovery, each layer's `setup`, and whether its migrations
+  ran. Every layer that would be skipped is reported with why, where a
+  server in strict mode stops at the first; the exit code is 1 when one
+  was.
+- `/health` lists the layers: each loaded one `ok`, or `degraded` with
+  the hooks a breaker has switched off, and each one skipped at startup
+  with why. A layer never changes the probe's status code. `/metrics`
+  adds `cine_rec_layer_loaded` per loaded layer and
+  `cine_rec_layer_circuit_open` per hook switched off.
+- `RemoteLayer` (`cine_rec_engine/layers/remote.py`): an HTTP endpoint
+  as a layer, with none of its code in the engine's process. A manifest
+  says what the endpoint serves — Enrichers, recall channels,
+  FeatureProviders and Rerankers — and every hook call is one JSON
+  request to it, under the same budget and breaker a local layer's runs
+  under; a call the engine gives up on is taken off the wire too. At
+  startup the endpoint's manifest is compared with the engine's copy: a
+  different layer fails it, an unreachable one does not. No SQL, no
+  request context and no user crosses the wire.
+- The contract kit (`cine_rec_engine.layers.testing`): `LayerContract`,
+  a base class a layer's own test suite inherits — `layer = LAYER` and
+  nothing else. It checks that the layer is well formed and every
+  `requires` key provided, that `compute_batch` returns its declared
+  shape, in range and the same answer twice, that a channel answers a
+  list per seed, an Enricher only the keys it was asked, a Reranker no
+  row it was not given and a `pre_cache` one the same answer whoever is
+  on the request, that the migrations apply and apply again as nothing
+  (with a database), and that `compute_batch` stays inside its budget
+  over 20 seeds × 150 candidates. `fixtures = "demo"` runs over the
+  catalog's titles; `synthetic`, the default, needs no database, and
+  there a layer can keep a golden file of its extension vectors.
+- `cine-rec layers new <name> [--dir DIR]`: a layer project — a package
+  with its entry point, a layer on `LayerBase` with one feature, a
+  migration with a table of its own, the contract kit's tests and a
+  README with the steps. It installs nothing and runs nothing.
+- The public tuner fits the layers' features too
+  (`eval/tune_weights.py --layers NAMES`; the default is whatever
+  `CINE_REC_LAYERS` enables, `--no-layers` fits the core alone). It
+  runs the layers' Enrichers and FeatureProviders over the judgment
+  file's titles as the pipeline runs them, appends their features to
+  every row after the public 22, starts each at weight 0 and writes it
+  under its full name, with the layer versions — the artifact a server
+  reads as it is. The report sets the fit beside the core fitted alone
+  on the same split. `--tune-blend` and `--layers` take separate runs.
+- `benchmarks/bench_e2e.py --layers NAMES [--build-layers]`: the layers
+  load as a server loads them; in the one-shot database their
+  migrations are applied with the schema and their tables dropped with
+  it, `--build-layers` runs their jobs first, and the report says which
+  layer loaded, what each of its hooks cost and which was skipped and
+  why (exit code 1).
+- The ingest keeps a configurable depth of credits:
+  `CINE_REC_CAST_TOP_N` (default 5) and `CINE_REC_CREW_JOBS_EXTRA`
+  (comma-separated crew jobs next to the five the scorer reads), for a
+  layer that needs more than the leads. Read as each title is ingested; a
+  value that is not a positive whole number is a warning and the default.
+  No score changes — every query that feeds `cast_sim` takes the first 5
+  by billing order, in Python and in Rust, and the other crew features
+  read only their own jobs.
+- `examples/layers/same_language/`: the smallest layer that changes a
+  score, as a whole project — one feature read off the titles, the
+  contract kit as its tests, a README with the steps. Nothing to migrate
+  and nothing to build, so a name is all it takes to enable it:
+  `CINE_REC_LAYERS=same_language`, with the package installed or
+  `CINE_REC_LAYER_PATHS` pointing at its file. The demo's compose file
+  shows the run.
+- Documentation for all of it: `docs/layers.md` (what a layer adds, how
+  to enable and configure one, its budgets, how to write one), the layer
+  API as provisional in the stability policy, the ten-stage pipeline and
+  the fourth write-disjoint layer on the architecture page, and the
+  `CINE_REC_LAYERS*` variables in the README's table.
+
+### Fixed
+- `docker compose run --rm demo` stopped at the seed: `demo/seed.py`
+  needs the pgvector codec to write the demo's embeddings, and the
+  container did not install it. The demo seeds its 830 titles and runs to
+  the end again.
+- `eval/tune_weights.py` split its rows by seed against the wrong
+  triplets whenever a judgment named a title the catalog lacks: a
+  dropped row's triplet stayed in the list the rows were zipped with,
+  so the holdout could hold another seed's rows, or nothing. Each row
+  now keeps the triplet it came from.
+- `benchmarks/bench_e2e.py` ran on import, and a run that failed after
+  seeding left the schema behind. It runs under a `__main__` guard and
+  cleans up whatever happens.
+- `/by-text` answered every text query from the first one's cache
+  entry: the virtual seed has the same id for every query, and the key
+  did not carry the query. The key now digests the query and, with an
+  encoder, its embedding.
+- `explain` looked a seed and its candidates up by id alone, so a movie
+  and a series sharing an id could read each other's crew. The lookup
+  takes the media type, as the pipeline's own enrichment does; a seed
+  the catalog lacks under that type falls back to what it has under the
+  id, as before.
+- Redis mode stored nothing. `get_cache()` handed the engine the raw
+  client, which has no `set_nx`, takes no `ttl` and rejects dict values,
+  so every write failed inside the callers' `try/except`. A JSON adapter
+  with the engine's cache surface now sits in front of the client.
+- Re-weighting a cached list by `seed_weights` returned an empty list:
+  both cache backends are JSON, so the int keys of `raw_per_seed` came
+  back as strings.
+
+### Changed
+- `find_similar` with a `user_id` and a `user_context` but no `exclude`
+  runs no exploration, on either path. A cache hit used to explore where
+  a fresh compute did not. Every in-repo caller passes `exclude=set()`
+  and is unaffected.
+- `tmdb_cinematic` lookups match on `(media_id, media_type)` when the
+  table carries `media_type`, so a series no longer inherits the tags of
+  a movie that shares its id. The shipped contract — no such column —
+  behaves as before. The Rust service keeps the id-only lookup.
+- `find_similar` is split into stage modules under
+  `cine_rec_engine.similar` (`similar/pipeline.py` holds the flow).
+  `cine_rec_engine.find_similar` keeps every name it exported, and the
+  result lists are unchanged.
+
 ## [1.3.1] — 2026-11-10
 
 ### Fixed — CI

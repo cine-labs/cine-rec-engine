@@ -1,0 +1,299 @@
+{
+ "case": [
+  155
+ ],
+ "runs": [
+  {
+   "factory_calls": 0,
+   "queries": [
+    "cinematic [[155]]",
+    "cinematic [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "cinematic_probe [[\"tmdb_cinematic\"]]",
+    "director_batch [[155], [\"tv\"], [500]]",
+    "enrich_cast [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "enrich_collection [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "enrich_companies [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "enrich_crew_dna [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "enrich_directors [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638], [\"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"tv\", \"tv\", \"tv\", \"tv\", \"tv\"]]",
+    "enrich_keywords [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "enrich_networks [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638]]",
+    "enrich_writers [[999003, 671, 13475, 762, 1399, 1396, 60574, 1429, 46648, 463638], [\"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"tv\", \"tv\", \"tv\", \"tv\", \"tv\"]]",
+    "genre_base [\"tv\", 155, [\"Drama\", \"Action\"], 60]",
+    "knn [155, 60]",
+    "noop []",
+    "quality_slice [\"tv\", 155, [\"Drama\", \"Action\"], 500, 40]",
+    "seed_info [[155]]",
+    "tmdb_batch [[155], [\"tv\"], 20]"
+   ],
+   "results": [
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Animation",
+      "Action",
+      "Drama",
+      "Fantasy",
+      "Horror",
+      "Thriller"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.7,
+     "release_year": 2013,
+     "score": 18.6,
+     "title": "Titan's Assault",
+     "title_en": "Titan's Assault",
+     "tmdb_id": 1429
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 9.0,
+     "release_year": 2008,
+     "score": 16.667,
+     "title": "Bad Chem",
+     "title_en": "Bad Chem",
+     "tmdb_id": 1396
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.6,
+     "release_year": 2015,
+     "score": 16.667,
+     "title": "Better Call",
+     "title_en": "Better Call",
+     "tmdb_id": 46648
+    },
+    {
+     "collection_id": null,
+     "director_ids": [],
+     "genres": [
+      "Sci-Fi",
+      "Thriller",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.3,
+     "release_year": 2016,
+     "score": 14.0,
+     "title": "Black Repertoire",
+     "title_en": "Black Repertoire",
+     "tmdb_id": 463638
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 9.2,
+     "release_year": 2011,
+     "score": 13.0,
+     "title": "Throne Games",
+     "title_en": "Throne Games",
+     "tmdb_id": 1399
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.4,
+     "release_year": 2022,
+     "score": 13.0,
+     "title": "Dragon House",
+     "title_en": "Dragon House",
+     "tmdb_id": 60574
+    }
+   ],
+   "semantic_calls": [
+    {
+     "cands": [
+      999003,
+      671,
+      13475,
+      762,
+      1399,
+      1396,
+      60574,
+      1429,
+      46648,
+      463638
+     ],
+     "columns": null,
+     "seeds": [
+      155
+     ],
+     "weights": null
+    }
+   ],
+   "sync_calls": [
+    [
+     [
+      155,
+      "tv"
+     ]
+    ]
+   ],
+   "user_calls": []
+  },
+  {
+   "factory_calls": 0,
+   "queries": [],
+   "results": [
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Animation",
+      "Action",
+      "Drama",
+      "Fantasy",
+      "Horror",
+      "Thriller"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.7,
+     "release_year": 2013,
+     "score": 18.6,
+     "title": "Titan's Assault",
+     "title_en": "Titan's Assault",
+     "tmdb_id": 1429
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 9.0,
+     "release_year": 2008,
+     "score": 16.667,
+     "title": "Bad Chem",
+     "title_en": "Bad Chem",
+     "tmdb_id": 1396
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.6,
+     "release_year": 2015,
+     "score": 16.667,
+     "title": "Better Call",
+     "title_en": "Better Call",
+     "tmdb_id": 46648
+    },
+    {
+     "collection_id": null,
+     "director_ids": [],
+     "genres": [
+      "Sci-Fi",
+      "Thriller",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.3,
+     "release_year": 2016,
+     "score": 14.0,
+     "title": "Black Repertoire",
+     "title_en": "Black Repertoire",
+     "tmdb_id": 463638
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 9.2,
+     "release_year": 2011,
+     "score": 13.0,
+     "title": "Throne Games",
+     "title_en": "Throne Games",
+     "tmdb_id": 1399
+    },
+    {
+     "collection_id": null,
+     "director_ids": [
+      502
+     ],
+     "genres": [
+      "Action",
+      "Adventure",
+      "Drama"
+     ],
+     "media_type": "tv",
+     "poster_path": null,
+     "rating": 8.4,
+     "release_year": 2022,
+     "score": 13.0,
+     "title": "Dragon House",
+     "title_en": "Dragon House",
+     "tmdb_id": 60574
+    }
+   ],
+   "semantic_calls": [],
+   "sync_calls": [],
+   "user_calls": []
+  }
+ ]
+}

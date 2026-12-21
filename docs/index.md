@@ -14,11 +14,13 @@ self-hosted system.
 ## Start here
 
 - **[Architecture](architecture.md)** — recall → scoring → rerank, the
-  three write-disjoint layers, and what is cached where.
+  four write-disjoint layers, and what is cached where.
 - **[HTTP API](api.md)** — interactive OpenAPI reference for `/v1/*`.
 - **[Data contract](data.md)** — what the ingest writes, exactly.
 - **[Personalization](personalization.md)** — the §B–§J machinery:
   weights, user vectors, exploration, feedback.
+- **[Layers](layers.md)** — add features, recall and reranks without
+  changing the core (provisional); [the RFC](rfc-layers.md) is the why.
 - **[Public benchmark](benchmark.md)** — MovieLens-derived ground truth,
   reproducible end to end.
 - **[Stability policy](stability.md)** — what you can depend on pre-1.0.
