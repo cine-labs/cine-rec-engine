@@ -1,0 +1,6 @@
+{
+ "cine_rec_engine/sql/schema.sql": "e6ce791327bfacf19e1980057059b6b09563eefd774f0925e6eb7596064bfd04",
+ "cine_rec_engine/sql/user_data.sql": "d608f4df7f532d4fdb425d71bb9274d64d50f824e182b595ee29bf328f0f985d",
+ "docs/schema.sql": "e6ce791327bfacf19e1980057059b6b09563eefd774f0925e6eb7596064bfd04",
+ "docs/user_data.sql": "d608f4df7f532d4fdb425d71bb9274d64d50f824e182b595ee29bf328f0f985d"
+}

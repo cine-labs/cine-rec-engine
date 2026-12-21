@@ -236,7 +236,7 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
     # the case's own in-process cache (both runs share it), whatever the
     # shell says about Redis
     monkeypatch.setattr(cache_mod, "_client", None)
-    monkeypatch.setattr(cache_mod, "_redis_cache", None)
+    monkeypatch.setattr(cache_mod, "_redis_cache", None, raising=False)
     monkeypatch.setattr(cache_mod, "_client_checked", True)
     monkeypatch.setattr(cache_mod, "_fallback", ttl_cache)
     monkeypatch.delenv("ENABLE_KNN_FINETUNED", raising=False)
@@ -253,7 +253,7 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
 
     random.seed(20261220)
     queries._KNN_DISABLED.clear()
-    queries._CINEMATIC_KEYED.clear()
+    getattr(queries, "_CINEMATIC_KEYED", set()).clear()  # absent before 1.4.0
     svc = _Svc(pool)
     result = await fs.find_similar(svc, *spec["args"], **kwargs)
     return {

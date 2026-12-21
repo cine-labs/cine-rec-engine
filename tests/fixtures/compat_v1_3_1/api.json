@@ -1,0 +1,3868 @@
+{
+ "cine_rec_engine": {
+  "RecommendationService": {
+   "kind": "class",
+   "methods": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ],
+    "explain_results": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "results",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "seed",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ],
+    "find_similar": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "tmdb_id",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "limit",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "randomness",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0.0"
+      ]
+     ],
+     [
+      "allow_cross_media",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "False"
+      ]
+     ],
+     [
+      "seed_weights",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "media_type",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "rec_model",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "exclude",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "seed_vectors",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "seed_info_override",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "extra_candidates",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "extra_factory",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "extra_limit",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "60"
+      ]
+     ],
+     [
+      "filters",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "explore",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "user_context",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "sync_mode",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ]
+    ],
+    "initialize": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "pool",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ],
+    "recommend_for_user": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "limit",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "30"
+      ]
+     ],
+     [
+      "randomness",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0.0"
+      ]
+     ],
+     [
+      "vector_space",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "include_why",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "False"
+      ]
+     ],
+     [
+      "explore",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "user_context",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "sync_mode",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ]
+    ]
+   }
+  },
+  "__version__": {
+   "kind": "value"
+  }
+ },
+ "cine_rec_engine.cache": {
+  "get_cache": {
+   "kind": "function",
+   "params": []
+  }
+ },
+ "cine_rec_engine.cli": {
+  "build_parser": {
+   "kind": "function",
+   "params": []
+  },
+  "cmd_check": {
+   "kind": "function",
+   "params": [
+    [
+     "args",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "cmd_init": {
+   "kind": "function",
+   "params": [
+    [
+     "args",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "cmd_serve": {
+   "kind": "function",
+   "params": [
+    [
+     "args",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "main": {
+   "kind": "function",
+   "params": [
+    [
+     "argv",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.config": {
+  "AUTEUR_DECAY_FACTORS": {
+   "kind": "value"
+  },
+  "COLLECTION_MATCH_BONUS": {
+   "kind": "value"
+  },
+  "COMPANY_SIMILARITY_WEIGHT": {
+   "kind": "value"
+  },
+  "COSINE_BLEND": {
+   "kind": "value"
+  },
+  "DIRECTOR_CHANNEL_BONUS": {
+   "kind": "value"
+  },
+  "DIRECTOR_MATCH_BONUS": {
+   "kind": "value"
+  },
+  "EMBEDDING_COLUMN": {
+   "kind": "value"
+  },
+  "EXPLORE_SHARE": {
+   "kind": "value"
+  },
+  "GENRE_MISMATCH_AUTEUR_FACTOR": {
+   "kind": "value"
+  },
+  "GENRE_PRIORITY": {
+   "kind": "value"
+  },
+  "KEYWORDS_STYLE": {
+   "kind": "value"
+  },
+  "KNN_CANDIDATES_PER_SEED": {
+   "kind": "value"
+  },
+  "MIN_VOTE_COUNT": {
+   "kind": "value"
+  },
+  "MMR_ENABLED": {
+   "kind": "value"
+  },
+  "MMR_LAMBDA": {
+   "kind": "value"
+  },
+  "NETWORK_MATCH_BONUS": {
+   "kind": "value"
+  },
+  "POP_ACTION_PENALTY": {
+   "kind": "value"
+  },
+  "POP_ACTION_SIM_FLOOR": {
+   "kind": "value"
+  },
+  "REC_EMBEDDING_SPACE": {
+   "kind": "value"
+  },
+  "SKIP_DECAY": {
+   "kind": "value"
+  },
+  "SKIP_DECAY_FLOOR": {
+   "kind": "value"
+  },
+  "SYNC_MODE": {
+   "kind": "value"
+  },
+  "TMDB_REC_BONUS": {
+   "kind": "value"
+  },
+  "USER_SEEDS": {
+   "kind": "value"
+  },
+  "USER_TILT_ALPHA": {
+   "kind": "value"
+  },
+  "USER_VECTOR_MAX_AGE_HOURS": {
+   "kind": "value"
+  },
+  "VOTE_FLOOR_MOVIE": {
+   "kind": "value"
+  },
+  "VOTE_FLOOR_TV": {
+   "kind": "value"
+  },
+  "WRITER_BONUS": {
+   "kind": "value"
+  },
+  "env_choice": {
+   "kind": "function",
+   "params": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "default",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "choices",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "env_float": {
+   "kind": "function",
+   "params": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "default",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "lo",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "hi",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "env_int": {
+   "kind": "function",
+   "params": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "default",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "lo",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "hi",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.db": {
+  "execute": {
+   "kind": "function",
+   "params": [
+    [
+     "db",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "sql",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "args",
+     "VAR_POSITIONAL",
+     null
+    ]
+   ]
+  },
+  "executemany": {
+   "kind": "function",
+   "params": [
+    [
+     "db",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "sql",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "args",
+     "VAR_POSITIONAL",
+     null
+    ]
+   ]
+  },
+  "fetch": {
+   "kind": "function",
+   "params": [
+    [
+     "db",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "sql",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "args",
+     "VAR_POSITIONAL",
+     null
+    ]
+   ]
+  },
+  "fetchrow": {
+   "kind": "function",
+   "params": [
+    [
+     "db",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "sql",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "args",
+     "VAR_POSITIONAL",
+     null
+    ]
+   ]
+  },
+  "fetchval": {
+   "kind": "function",
+   "params": [
+    [
+     "db",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "sql",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "args",
+     "VAR_POSITIONAL",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.explain": {
+  "FEATURE_LABELS": {
+   "kind": "value"
+  },
+  "explain_contributions": {
+   "kind": "function",
+   "params": [
+    [
+     "vec",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "weights",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "top",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "3"
+     ]
+    ]
+   ]
+  },
+  "explain_features": {
+   "kind": "function",
+   "params": [
+    [
+     "vec",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "weights",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "top",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "3"
+     ]
+    ],
+    [
+     "with_weights",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ]
+   ]
+  },
+  "explain_results": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "results",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "seed_info_for": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.find_similar": {
+  "find_similar": {
+   "kind": "function",
+   "params": [
+    [
+     "svc",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "tmdb_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "randomness",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "0.0"
+     ]
+    ],
+    [
+     "allow_cross_media",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "seed_weights",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "rec_model",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "exclude",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "seed_vectors",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "seed_info_override",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "extra_candidates",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "extra_factory",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "extra_limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "60"
+     ]
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "explore",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "user_context",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "sync_mode",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.impressions": {
+  "DEFAULT_TTL_SECONDS": {
+   "kind": "value"
+  },
+  "consume": {
+   "kind": "function",
+   "params": [
+    [
+     "token",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "payload",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "issue": {
+   "kind": "function",
+   "params": [
+    [
+     "payload",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "ttl",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "3600"
+     ]
+    ],
+    [
+     "now",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "verify": {
+   "kind": "function",
+   "params": [
+    [
+     "token",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "now",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.init_db": {
+  "apply_schema": {
+   "kind": "function",
+   "params": [
+    [
+     "conn",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "full",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "True"
+     ]
+    ]
+   ]
+  },
+  "check_schema": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "core_report": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "startup_verify": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.letterboxd": {
+  "LetterboxdRow": {
+   "kind": "class",
+   "methods": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "name",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "year",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "rating",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   }
+  },
+  "import_letterboxd": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "csv_text",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "match_title": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "year",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "parse_letterboxd_csv": {
+   "kind": "function",
+   "params": [
+    [
+     "text",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "rating_to_kind": {
+   "kind": "function",
+   "params": [
+    [
+     "rating",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.metrics": {
+  "observe_cache": {
+   "kind": "function",
+   "params": [
+    [
+     "outcome",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "observe_channel": {
+   "kind": "function",
+   "params": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "contributed",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "observe_request": {
+   "kind": "function",
+   "params": [
+    [
+     "path",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "elapsed_ms",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "render_prometheus": {
+   "kind": "function",
+   "params": []
+  },
+  "reset": {
+   "kind": "function",
+   "params": []
+  },
+  "snapshot": {
+   "kind": "function",
+   "params": []
+  }
+ },
+ "cine_rec_engine.model_spaces": {
+  "REC_MODELS": {
+   "kind": "value"
+  },
+  "column_for": {
+   "kind": "function",
+   "params": [
+    [
+     "space",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "is_solo": {
+   "kind": "function",
+   "params": [
+    [
+     "model_key",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "normalize_model": {
+   "kind": "function",
+   "params": [
+    [
+     "name",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.page": {
+  "ROW_LIMIT_CAP": {
+   "kind": "value"
+  },
+  "RowSpec": {
+   "kind": "class",
+   "methods": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "kind",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "seed",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "genre_id",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "raw",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "''"
+      ]
+     ]
+    ]
+   }
+  },
+  "compose_page": {
+   "kind": "function",
+   "params": [
+    [
+     "service",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "rows",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "'top_picks'"
+     ]
+    ],
+    [
+     "row_limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "12"
+     ]
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "explore",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "parse_row_specs": {
+   "kind": "function",
+   "params": [
+    [
+     "raw",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.queries": {
+  "HIDDEN_GEMS_RATING_MIN": {
+   "kind": "value"
+  },
+  "HIDDEN_GEMS_VOTES_MAX": {
+   "kind": "value"
+  },
+  "HIDDEN_GEMS_VOTES_MIN": {
+   "kind": "value"
+  },
+  "QUALITY_SLICE": {
+   "kind": "value"
+  },
+  "apply_recall_filters": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "candidates",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "enrich_candidates_batch": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "candidate_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_types",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "fetch_embeddings_batch": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "pairs",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "emb_column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "filters_fingerprint": {
+   "kind": "function",
+   "params": [
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "generate_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "base_movie_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "base_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "60"
+     ]
+    ],
+    [
+     "allow_cross_media",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ]
+   ]
+  },
+  "generate_director_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "15"
+     ]
+    ]
+   ]
+  },
+  "generate_director_candidates_batch": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seeds",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "15"
+     ]
+    ]
+   ]
+  },
+  "generate_discovery_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_vector",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "exclude_genre_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "60"
+     ]
+    ],
+    [
+     "emb_column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "generate_hidden_gems": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "12"
+     ]
+    ],
+    [
+     "genre_ids",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "generate_knn_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "40"
+     ]
+    ],
+    [
+     "allow_cross_media",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "emb_column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "vote_floor",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "generate_knn_finetuned_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "60"
+     ]
+    ],
+    [
+     "emb_column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "generate_popular_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "120"
+     ]
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "generate_tmdb_rec_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "20"
+     ]
+    ]
+   ]
+  },
+  "generate_tmdb_rec_candidates_batch": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seeds",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "20"
+     ]
+    ]
+   ]
+  },
+  "generate_trending_genre": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "genre_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "12"
+     ]
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "generate_user_vector_candidates": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_vector",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "60"
+     ]
+    ],
+    [
+     "emb_column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "genre_names_for_ids": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "genre_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "get_movie_info": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "movie_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "get_movie_info_batch": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "movie_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "normalize_filters": {
+   "kind": "function",
+   "params": [
+    [
+     "raw",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "top_user_genre_ids": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "3"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.recommend": {
+  "COLD_START_MIN_TITLES": {
+   "kind": "value"
+  },
+  "recommend_for_user": {
+   "kind": "function",
+   "params": [
+    [
+     "svc",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "30"
+     ]
+    ],
+    [
+     "randomness",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "0.0"
+     ]
+    ],
+    [
+     "vector_space",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "include_why",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "explore",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "user_context",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "sync_mode",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "recommendation_plan": {
+   "kind": "function",
+   "params": [
+    [
+     "weighted_seeds",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "watchlist_seeds",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "min_titles",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "3"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.scoring": {
+  "ADULT_LEANING_GENRES": {
+   "kind": "value"
+  },
+  "DARK_ARC_TAGS": {
+   "kind": "value"
+  },
+  "DARK_GENRES": {
+   "kind": "value"
+  },
+  "LIGHT_ARC_TAGS": {
+   "kind": "value"
+  },
+  "LIGHT_GENRES": {
+   "kind": "value"
+  },
+  "META_KEYWORD_STOPWORDS": {
+   "kind": "value"
+  },
+  "YOUTH_GENRES": {
+   "kind": "value"
+  },
+  "audience_score": {
+   "kind": "function",
+   "params": [
+    [
+     "seed_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "cand_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_adult",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "cand_adult",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "seed_canonical",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "cand_canonical",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "bigram_set": {
+   "kind": "function",
+   "params": [
+    [
+     "text",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "canonical_genres": {
+   "kind": "function",
+   "params": [
+    [
+     "genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "company_similarity": {
+   "kind": "function",
+   "params": [
+    [
+     "companies1",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "companies2",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "detect_style": {
+   "kind": "function",
+   "params": [
+    [
+     "keywords",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "emotional_arc_jaccard": {
+   "kind": "function",
+   "params": [
+    [
+     "seed_arc",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "cand_arc",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "fast_cast_similarity": {
+   "kind": "function",
+   "params": [
+    [
+     "cast1",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "cast2",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "fast_keyword_similarity": {
+   "kind": "function",
+   "params": [
+    [
+     "keywords1",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "keywords2",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "keyword_set": {
+   "kind": "function",
+   "params": [
+    [
+     "keywords",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "optimize_candidate_selection": {
+   "kind": "function",
+   "params": [
+    [
+     "candidates",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "base_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "target_count",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "15"
+     ]
+    ]
+   ]
+  },
+  "semantic_overview_similarity": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "candidate_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "weights",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "seed_vectors",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "semantic_overview_similarity_batch": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "candidate_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "columns",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "weights",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "seed_vectors",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "sentence_similarity": {
+   "kind": "function",
+   "params": [
+    [
+     "a",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "b",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "sentence_similarity_legacy": {
+   "kind": "function",
+   "params": [
+    [
+     "a",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "b",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "tone_score": {
+   "kind": "function",
+   "params": [
+    [
+     "seed_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "cand_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_arc",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "cand_arc",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "seed_canonical",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "cand_canonical",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.serve": {
+  "DEFAULT_LIMIT": {
+   "kind": "value"
+  },
+  "FeedbackBody": {
+   "kind": "class",
+   "methods": {}
+  },
+  "MAX_LIMIT": {
+   "kind": "value"
+  },
+  "app": {
+   "kind": "value"
+  },
+  "create_app": {
+   "kind": "function",
+   "params": [
+    [
+     "service",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "dsn",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "auth_dependency",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.service": {
+  "ACTIVE_WEIGHTS": {
+   "kind": "value"
+  },
+  "FEATURE_NAMES": {
+   "kind": "value"
+  },
+  "HEURISTIC_ACTIVE_LIST": {
+   "kind": "value"
+  },
+  "HEURISTIC_WEIGHTS": {
+   "kind": "value"
+  },
+  "HEURISTIC_WEIGHTS_LIST": {
+   "kind": "value"
+  },
+  "LEARNED_WEIGHTS": {
+   "kind": "value"
+  },
+  "RecommendationService": {
+   "kind": "class",
+   "methods": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ],
+    "explain_results": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "results",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "seed",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ],
+    "find_similar": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "tmdb_id",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "limit",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "randomness",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0.0"
+      ]
+     ],
+     [
+      "allow_cross_media",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "False"
+      ]
+     ],
+     [
+      "seed_weights",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "media_type",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "rec_model",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "exclude",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "seed_vectors",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "seed_info_override",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "extra_candidates",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "extra_factory",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "extra_limit",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "60"
+      ]
+     ],
+     [
+      "filters",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "explore",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "user_context",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "sync_mode",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ]
+    ],
+    "initialize": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "pool",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ],
+    "recommend_for_user": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "user_id",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "limit",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "30"
+      ]
+     ],
+     [
+      "randomness",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0.0"
+      ]
+     ],
+     [
+      "vector_space",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "include_why",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "False"
+      ]
+     ],
+     [
+      "explore",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "user_context",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "sync_mode",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ]
+    ]
+   }
+  },
+  "SCORER_SOURCE": {
+   "kind": "value"
+  },
+  "SCORING_RS": {
+   "kind": "value"
+  },
+  "feature_vector": {
+   "kind": "function",
+   "params": [
+    [
+     "cand",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "cand_data",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "cand_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "overview_sim",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "0.0"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.tables": {
+  "LOGICAL_TABLES": {
+   "kind": "value"
+  },
+  "TableMapError": {
+   "kind": "class",
+   "methods": {}
+  },
+  "active_map": {
+   "kind": "function",
+   "params": []
+  },
+  "load_error": {
+   "kind": "function",
+   "params": []
+  },
+  "load_table_map": {
+   "kind": "function",
+   "params": []
+  },
+  "name": {
+   "kind": "function",
+   "params": [
+    [
+     "logical",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "reset": {
+   "kind": "function",
+   "params": []
+  },
+  "resolve": {
+   "kind": "function",
+   "params": [
+    [
+     "template",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "set_table_map": {
+   "kind": "function",
+   "params": [
+    [
+     "mapping",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.text_query": {
+  "VIRTUAL_SEED_ID": {
+   "kind": "value"
+  },
+  "build_virtual_seed": {
+   "kind": "function",
+   "params": [
+    [
+     "query",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "by_text": {
+   "kind": "function",
+   "params": [
+    [
+     "service",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "query",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "20"
+     ]
+    ],
+    [
+     "filters",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "randomness",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "0.0"
+     ]
+    ],
+    [
+     "explore",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "load_encoder": {
+   "kind": "function",
+   "params": []
+  }
+ },
+ "cine_rec_engine.tmdb_client": {
+  "fetch_with_retry": {
+   "kind": "function",
+   "params": [
+    [
+     "session",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "url",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "params",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "max_retries",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "2"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.tmdb_recs": {
+  "FETCH_CONCURRENCY": {
+   "kind": "value"
+  },
+  "FETCH_TIMEOUT_SECONDS": {
+   "kind": "value"
+  },
+  "LOCK_TTL": {
+   "kind": "value"
+  },
+  "NEGATIVE_TTL": {
+   "kind": "value"
+  },
+  "RECOMMENDATIONS_PAGE_SIZE": {
+   "kind": "value"
+  },
+  "TMDB_API_KEY": {
+   "kind": "value"
+  },
+  "TMDB_BASE": {
+   "kind": "value"
+  },
+  "drain_background_syncs": {
+   "kind": "function",
+   "params": [
+    [
+     "timeout",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "30.0"
+     ]
+    ]
+   ]
+  },
+  "ensure_seeds_synced": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seeds",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "session",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "fetch_recommendations_from_tmdb": {
+   "kind": "function",
+   "params": [
+    [
+     "session",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "fetch_with_retry",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "has_local_recommendations": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "start_background_sync": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seeds",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "store_recommendations": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "recs",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "sync_seed_recommendations": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "session",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.user_context": {
+  "apply_exploration": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "results",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "movie_ratio",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "share",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "tilt_ctx",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "apply_user_filters": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "results",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "exclude",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_ids",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "blocked",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "apply_user_tilt": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "results",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "model_key",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "context",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "exploration_slice": {
+   "kind": "function",
+   "params": [
+    [
+     "results",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_genres",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "affinities",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "share",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "insert_exploration": {
+   "kind": "function",
+   "params": [
+    [
+     "main",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "picks",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "merged_exclusions": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "exclude",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "seed_saga_blocked": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "seed_ids",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "tilt_scores": {
+   "kind": "function",
+   "params": [
+    [
+     "results",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "affinities",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "alpha",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "user_top_genres": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.user_stats": {
+  "EPISODE_THRESHOLD_RATIO": {
+   "kind": "value"
+  },
+  "apply_skip_decay": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "tmdb_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "factor",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "0.9"
+     ]
+    ]
+   ]
+  },
+  "nightly_recompute": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "active_days",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "90"
+     ]
+    ],
+    [
+     "vector_max_age_hours",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "24"
+     ]
+    ],
+    [
+     "vector_builder",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "recompute_weights": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "record_event": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "event",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "record_feedback": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "tmdb_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "kind",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "refresh_user_stats": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.user_vector": {
+  "aggregate": {
+   "kind": "function",
+   "params": [
+    [
+     "vectors",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "weights",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "build_user_vector": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "space",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "ensure_user_vector": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "space",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "column",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "max_age_hours",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "24.0"
+     ]
+    ]
+   ]
+  },
+  "load_user_vector": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "space",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ]
+   ]
+  },
+  "top_weighted_seeds": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "limit",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "20"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.user_weights": {
+  "ENGAGEMENT_FAVORITE": {
+   "kind": "value"
+  },
+  "ENGAGEMENT_REWATCH": {
+   "kind": "value"
+  },
+  "ENGAGEMENT_WATCHLIST": {
+   "kind": "value"
+  },
+  "MOVIE_COMPLETED_RATIO": {
+   "kind": "value"
+  },
+  "MOVIE_DROP_RATIO": {
+   "kind": "value"
+  },
+  "MOVIE_PAUSE_MIN": {
+   "kind": "value"
+  },
+  "MOVIE_PAUSE_PENALTY": {
+   "kind": "value"
+  },
+  "RECENCY_HALF_LIFE_DAYS": {
+   "kind": "value"
+  },
+  "SERIES_EP_FLOORS": {
+   "kind": "value"
+  },
+  "SERIES_FIRST_EP_DROP": {
+   "kind": "value"
+  },
+  "SERIES_HOOKED_FLOOR": {
+   "kind": "value"
+  },
+  "SERIES_LAST_EP_ABANDON_PENALTY": {
+   "kind": "value"
+  },
+  "SERIES_LAST_EP_ABANDON_RATIO": {
+   "kind": "value"
+  },
+  "SERIES_LAST_EP_EXIT_BONUS": {
+   "kind": "value"
+  },
+  "SERIES_LAST_EP_EXIT_RATIO": {
+   "kind": "value"
+  },
+  "SERIES_LONG_WATCH_SEC": {
+   "kind": "value"
+  },
+  "SeriesSignals": {
+   "kind": "class",
+   "methods": {
+    "__init__": [
+     [
+      "self",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "episodes_watched",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0"
+      ]
+     ],
+     [
+      "total_episodes",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0"
+      ]
+     ],
+     [
+      "last_ep_ratio",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "None"
+      ]
+     ],
+     [
+      "last_ep_watched_sec",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0"
+      ]
+     ],
+     [
+      "total_watched_sec",
+      "POSITIONAL_OR_KEYWORD",
+      [
+       "value",
+       "0"
+      ]
+     ]
+    ]
+   }
+  },
+  "WATCHLIST_ONLY_S": {
+   "kind": "value"
+  },
+  "W_MAX": {
+   "kind": "value"
+  },
+  "is_dropped": {
+   "kind": "function",
+   "params": [
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "max_ratio",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "episodes_watched",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "last_ep_ratio",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "recency_decay": {
+   "kind": "function",
+   "params": [
+    [
+     "last_watched_at",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "now",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "half_life_days",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "30.0"
+     ]
+    ]
+   ]
+  },
+  "s_movie": {
+   "kind": "function",
+   "params": [
+    [
+     "max_ratio",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "pause_count_total",
+     "POSITIONAL_OR_KEYWORD",
+     [
+      "value",
+      "0"
+     ]
+    ]
+   ]
+  },
+  "s_series": {
+   "kind": "function",
+   "params": [
+    [
+     "sig",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "w_item": {
+   "kind": "function",
+   "params": [
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "max_ratio",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "pause_count_total",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "0"
+     ]
+    ],
+    [
+     "series",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "last_watched_at",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "now",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "None"
+     ]
+    ],
+    [
+     "rewatch_count",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "0"
+     ]
+    ],
+    [
+     "favorite",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "watchlist_only",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "disliked",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "False"
+     ]
+    ],
+    [
+     "half_life_days",
+     "KEYWORD_ONLY",
+     [
+      "value",
+      "30.0"
+     ]
+    ]
+   ]
+  }
+ },
+ "cine_rec_engine.watched": {
+  "CACHE_PREFIX": {
+   "kind": "value"
+  },
+  "CACHE_TTL": {
+   "kind": "value"
+  },
+  "USER_WATCHES_SQL": {
+   "kind": "value"
+  },
+  "WatchedSet": {
+   "kind": "value"
+  },
+  "get_title_rating": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "tmdb_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "get_user_dislikes": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "get_user_rated": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "get_user_recommendation_exclusions": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "get_user_title_progress": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "tmdb_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "media_type",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  },
+  "get_user_watched": {
+   "kind": "function",
+   "params": [
+    [
+     "pool",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ],
+    [
+     "user_id",
+     "POSITIONAL_OR_KEYWORD",
+     null
+    ]
+   ]
+  }
+ }
+}

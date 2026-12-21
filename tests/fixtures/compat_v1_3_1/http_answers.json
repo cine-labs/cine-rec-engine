@@ -1,0 +1,172 @@
+{
+ "GET /health": {
+  "shape": [
+   ".",
+   "db",
+   "status"
+  ],
+  "status": 200
+ },
+ "GET /v1/by-text?q=like+Inception+but+darker": {
+  "shape": [
+   ".",
+   "count",
+   "query",
+   "results",
+   "results[]",
+   "results[].genres",
+   "results[].genres[]",
+   "results[].media_type",
+   "results[].poster_path",
+   "results[].rating",
+   "results[].score",
+   "results[].title",
+   "results[].title_en",
+   "results[].tmdb_id",
+   "vector_used"
+  ],
+  "status": 200
+ },
+ "GET /v1/for-user/42?include_why=true&limit=12": {
+  "shape": [
+   ".",
+   "reason",
+   "results",
+   "results[]",
+   "results[].genres",
+   "results[].genres[]",
+   "results[].media_type",
+   "results[].poster_path",
+   "results[].rating",
+   "results[].score",
+   "results[].title",
+   "results[].title_en",
+   "results[].tmdb_id",
+   "seeds",
+   "vector_used",
+   "why"
+  ],
+  "status": 200
+ },
+ "GET /v1/for-user/abc": {
+  "shape": [
+   ".",
+   "detail",
+   "detail[]",
+   "detail[].input",
+   "detail[].loc",
+   "detail[].loc[]",
+   "detail[].msg",
+   "detail[].type"
+  ],
+  "status": 422
+ },
+ "GET /v1/gorse/recommend/42?limit=12": {
+  "shape": [
+   ".",
+   "[]"
+  ],
+  "status": 200
+ },
+ "GET /v1/page?user_id=42&rows=top_picks,because:155": {
+  "shape": [
+   ".",
+   "page_token",
+   "row_limit",
+   "rows",
+   "rows[]",
+   "rows[].count",
+   "rows[].impression",
+   "rows[].kind",
+   "rows[].spec",
+   "rows[].titles",
+   "rows[].titles[]",
+   "rows[].titles[].genres",
+   "rows[].titles[].genres[]",
+   "rows[].titles[].media_type",
+   "rows[].titles[].poster_path",
+   "rows[].titles[].rating",
+   "rows[].titles[].score",
+   "rows[].titles[].title",
+   "rows[].titles[].title_en",
+   "rows[].titles[].tmdb_id",
+   "user_id"
+  ],
+  "status": 200
+ },
+ "GET /v1/similar?seed=155": {
+  "shape": [
+   ".",
+   "count",
+   "results",
+   "results[]",
+   "results[].genres",
+   "results[].genres[]",
+   "results[].media_type",
+   "results[].poster_path",
+   "results[].rating",
+   "results[].score",
+   "results[].title",
+   "results[].title_en",
+   "results[].tmdb_id"
+  ],
+  "status": 200
+ },
+ "GET /v1/similar?seed=155&model=no_such_model": {
+  "shape": [
+   ".",
+   "detail"
+  ],
+  "status": 400
+ },
+ "GET /v1/similar?seed=155&user_id=42&year_min=1995&genres=80": {
+  "shape": [
+   ".",
+   "count",
+   "results",
+   "results[]",
+   "results[].genres",
+   "results[].genres[]",
+   "results[].media_type",
+   "results[].poster_path",
+   "results[].rating",
+   "results[].score",
+   "results[].title",
+   "results[].title_en",
+   "results[].tmdb_id"
+  ],
+  "status": 200
+ },
+ "GET /v1/similar?seed=155,1396:tv": {
+  "shape": [
+   ".",
+   "detail"
+  ],
+  "status": 400
+ },
+ "GET /v1/similar?seed=155:movie,1396:tv&limit=5&include_why=true": {
+  "shape": [
+   ".",
+   "count",
+   "results",
+   "results[]",
+   "results[].genres",
+   "results[].genres[]",
+   "results[].media_type",
+   "results[].poster_path",
+   "results[].rating",
+   "results[].score",
+   "results[].title",
+   "results[].title_en",
+   "results[].tmdb_id"
+  ],
+  "status": 200
+ },
+ "POST /v1/feedback": {
+  "shape": [
+   ".",
+   "detail"
+  ],
+  "status": 400
+ }
+}
