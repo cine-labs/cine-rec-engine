@@ -213,6 +213,13 @@ def create_app(
                     "one process fail verification in another, and all "
                     "tokens die on restart. Set a fixed secret in production."
                 )
+        # The scoring backend is chosen at import, silently; the server
+        # says which one it runs, once, as it starts.
+        from loguru import logger
+
+        from .service import scoring_backend
+
+        logger.info(f"cine-rec-engine {__version__}: scoring {scoring_backend()}")
         yield
         # Background TMDB warm-ups (CINE_REC_SYNC_MODE=background) are
         # bounded per fetch; give them a short best-effort window before
