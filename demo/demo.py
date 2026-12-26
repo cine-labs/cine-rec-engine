@@ -21,7 +21,8 @@ async def main():
 
     import asyncpg
     from cine_rec_engine import RecommendationService
-    from cine_rec_engine.queries import enrich_candidates_batch, get_movie_info_batch
+    from cine_rec_engine.media_keys import result_key
+    from cine_rec_engine.queries import enrich_by_key, get_movie_info_batch
     from cine_rec_engine.service import (
         ACTIVE_WEIGHTS,
         explain_features,
@@ -41,10 +42,10 @@ async def main():
     else:
         print(f"\nSeed {seed_id}\n" + "─" * 62)
 
-    enriched = await enrich_candidates_batch(pool, [r["tmdb_id"] for r in results])
+    enriched = await enrich_by_key(pool, [result_key(r) for r in results])
 
     for r in results:
-        cand = dict(enriched.get(r["tmdb_id"], {}))
+        cand = dict(enriched.get(result_key(r), {}))
         cand.setdefault("id", r["tmdb_id"])
         for k, v in r.items():
             cand.setdefault(k, v)
