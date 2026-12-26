@@ -782,8 +782,8 @@ async def _enrich(pool: asyncpg.Pool, wanted: Sequence, by_key: bool) -> dict:
         cin_rows: list = []
         try:
             cin_rows = await fetch_cinematic_tags(conn, *args)
-        except asyncpg.UndefinedTableError:
-            logger.debug("tmdb_cinematic table missing — narrative feature off")
+        except _NOT_INSTALLED as e:
+            logger.debug(f"tmdb_cinematic is not there — narrative feature off: {e}")
         cinematic = cinematic_lookup(cin_rows)
 
     result: dict = {}
@@ -1528,7 +1528,8 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode,
                                 failures: Optional[list] = None) -> List[dict]:
     """The rows of one page row. A failing read costs its side of the row
     — unless the caller asked for filters: then it is FilterUnavailable,
-    as for the recall pool. What failed on the way (and may pass) is
+    as for the recall pool. A side whose table is not installed is empty
+    either way: no title of it can be one the filters leave out. What failed on the way (and may pass) is
     appended to `failures`: the caller shows the answer degraded and
     keeps it out of the cache."""
     per_medium = max(limit, 1)
@@ -1566,7 +1567,7 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode,
         )]
 
     def degrade(what: str, e: Exception) -> None:
-        if filters:
+        if filters and not isinstance(e, _NOT_INSTALLED):
             raise FilterUnavailable(f"{what} with session filters failed: {e!r}") from e
         _failed(what, e, failures)
 

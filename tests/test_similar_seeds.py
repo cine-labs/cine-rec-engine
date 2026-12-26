@@ -6,6 +6,7 @@ answer."""
 
 from __future__ import annotations
 
+import asyncpg
 import pytest
 
 from cine_rec_engine import queries
@@ -179,3 +180,18 @@ async def test_a_failing_lookup_leaves_the_seeds_as_they_are(monkeypatch, error)
 def test_the_stage_uses_the_shared_query_functions():
     assert stage.get_movie_info_batch is queries.get_movie_info_batch
     assert stage.fetch_cinematic_tags is queries.fetch_cinematic_tags
+
+
+@pytest.mark.parametrize("error, reported", [
+    (asyncpg.UndefinedTableError("no table"), False),
+    (asyncpg.UndefinedColumnError("no column"), False),
+    (ConnectionError("lost"), True),
+])
+async def test_only_a_read_that_may_pass_is_reported(monkeypatch, error, reported):
+    """What is not installed would mark every answer degraded for good."""
+    async def boom(*_args):
+        raise error
+
+    monkeypatch.setattr(stage, "fetch_cinematic_tags", boom)
+    said = await stage.attach_seed_cinematic(_Svc(), [{"id": 155, "media_type": "movie"}])
+    assert (said is error) is reported

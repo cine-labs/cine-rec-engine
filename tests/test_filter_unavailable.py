@@ -74,6 +74,45 @@ async def test_the_filtered_rows_raise_too_and_the_plain_ones_degrade(fetch):
         assert await fetch(pool, None) == []
 
 
+@pytest.mark.parametrize("fetch", [
+    lambda pool, f: queries.generate_popular_candidates(pool, 5, filters=f),
+    lambda pool, f: queries.generate_trending_genre(pool, 18, 5, filters=f),
+])
+async def test_a_medium_that_is_not_installed_does_not_refuse_the_filters(fetch):
+    """A catalog of movies only: the filtered movies, and no 503 for good."""
+    class MoviesOnly:
+        def acquire(self):
+            return h._Acquire(self)
+
+        async def fetch(self, sql, *_args):
+            if "tmdb_tv" in sql:
+                raise asyncpg.UndefinedTableError('relation "tmdb_tv" does not exist')
+            return [{"tmdb_id": 5, "media_type": "movie"}]
+
+    rows = await fetch(MoviesOnly(), {"year_min": 1990})
+    assert [(r["tmdb_id"], r["media_type"]) for r in rows] == [(5, "movie")]
+
+
+async def test_by_text_reads_filters_in_every_form_find_similar_does(monkeypatch):
+    from cine_rec_engine.text_query import by_text
+
+    asked: list = []
+
+    async def popular(pool, limit=120, filters=None, failures=None):
+        asked.append(filters)
+        return []
+
+    class StandIn:
+        pool = None
+
+        async def find_similar(self, _seeds, **_kwargs):
+            return []
+
+    monkeypatch.setattr(queries, "generate_popular_candidates", popular)
+    await by_text(StandIn(), "a heist", filters={"genre_ids": "28,12"})
+    assert asked[0]["genre_ids"] == [12, 28]
+
+
 async def test_the_page_rows_say_what_failed_on_the_way():
     """A lost connection is reported; a missing table is not — it is the
     installation, and the empty answer is the documented degrade."""

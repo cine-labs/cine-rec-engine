@@ -89,6 +89,8 @@ pub struct RecommendResult {
     /// the top seeds used, (id, media_type, w rounded 3)
     pub seeds: Vec<(i64, String, f64)>,
     pub vector_used: bool,
+    /// something that should have shaped the list failed on the way
+    pub degraded: bool,
 }
 
 pub async fn recommend_for_user(
@@ -127,6 +129,7 @@ pub async fn recommend_for_user(
             reason: "cold_start".into(),
             seeds: Vec::new(),
             vector_used: false,
+            degraded: false,
         });
     }
 
@@ -272,6 +275,7 @@ pub async fn recommend_for_user(
             .map(|(id, mt, w)| (*id, mt.clone(), crate::similar::py_round3(*w)))
             .collect(),
         vector_used: uvec.is_some(),
+        degraded: computed.degraded,
     })
 }
 

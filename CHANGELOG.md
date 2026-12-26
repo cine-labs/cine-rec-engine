@@ -94,11 +94,12 @@ versions follow [SemVer](https://semver.org/).
   request for "no horror" could get horror. `queries.FilterUnavailable`
   (a `RuntimeError`) is raised instead, and the HTTP routes answer 503;
   the page's filtered rows and `/v1/by-text` do the same. Requests
-  without filters are not affected.
+  without filters are not affected. Neither is a page row or a text query
+  on a catalog of one medium: the side that is not installed is empty.
 - A row of `/v1/page` whose read fails is a warning, marks the page
   `degraded` and is not cached. It was an empty row, kept for ten
-  minutes. A page whose user vector or top genres cannot be read is
-  degraded too.
+  minutes. A page whose user's top genres cannot be read is degraded
+  too.
 - `/v1/by-text` is `degraded` when the encoder, the vector recall or the
   popularity fallback fails. No encoder, or no embedding column, is the
   documented fallback and is not.

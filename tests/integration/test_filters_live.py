@@ -112,3 +112,17 @@ async def test_the_users_page_rows_read_the_filters(env):
         assert await _excluded(pool, out["results"]) == []
     finally:
         await _forget(pool, HISTORY_USER)
+
+
+async def test_a_tags_table_that_lacks_a_column_costs_only_the_tags(env):
+    """The optional table, half installed: answers, and not degraded ones."""
+    pool = env["pool"]
+    assert await pool.fetchval("SELECT to_regclass('tmdb_cinematic')") is None
+    await pool.execute("CREATE TABLE tmdb_cinematic (media_id bigint, pacing text)")
+    queries._CINEMATIC_KEYED.clear()
+    try:
+        answer = await env["service"].find_similar_detailed(27205, limit=10)
+        assert answer.results and not answer.degraded
+    finally:
+        await pool.execute("DROP TABLE tmdb_cinematic")
+        queries._CINEMATIC_KEYED.clear()

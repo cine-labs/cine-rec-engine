@@ -230,13 +230,16 @@ pub type CinematicTags = (Option<String>, Option<String>, Vec<String>);
 
 /// Seed cinematic structure tags (step 1b) — narrative/pacing/
 /// emotional_arc powers narrative_match + the mood features. Missing
-/// rows leave the seed's tags unset (Python degrades the whole read).
+/// rows leave the seed's tags unset, and so does a table or a column that
+/// is not installed; any other error is the caller's to degrade on.
 pub async fn fetch_cinematic_tags(
     db: &Db,
     keys: &[TitleKey],
 ) -> Result<HashMap<TitleKey, CinematicTags>, DbError> {
-    // degrade — tags stay unset
-    Ok(cinematic_tags(db, keys).await.unwrap_or_default())
+    match cinematic_tags(db, keys).await.map_err(|e| e.into_degraded("cinematic")) {
+        Err(DbError::ChannelOff { .. }) => Ok(HashMap::new()),
+        read => read,
+    }
 }
 
 /// The tags of these titles, by (tmdb_id, media_type). The one optional

@@ -1055,14 +1055,9 @@ pub async fn recall_pool(
 
     // 2b. session filters at the recall boundary
     if filters != &cine_rec_db::info::RecallFilters::default() {
-        let cands_meta: Vec<(i64, String)> = candidates
-            .iter()
-            .map(|c| (c.id, c.media_type.clone().unwrap_or_default()))
-            .collect();
+        let cands_meta: Vec<CandKey> = candidates.iter().map(cand_key).collect();
         let eligible = cine_rec_db::info::apply_recall_filters(db, &cands_meta, filters).await?;
-        candidates.retain(|c| {
-            eligible.contains(&(c.id, c.media_type.clone().unwrap_or_default()))
-        });
+        candidates.retain(|c| eligible.contains(&cand_key(c)));
     }
     Ok(RecallOutcome { candidates, knn_sims, seen_keys, guard: guard.clone(), degraded })
 }
@@ -1639,8 +1634,8 @@ pub struct ComputeResult {
     /// every title, seed or candidate, is "<id>:<media_type>", as in
     /// Python's cache
     pub raw_per_seed: HashMap<String, HashMap<String, f64>>,
-    /// a recall channel, the overview cosine or the uvec extras failed on
-    /// the way (Python's `find_similar_detailed`)
+    /// a recall channel, the overview cosine, the seeds' cinematic tags or
+    /// the uvec extras failed on the way (Python's `find_similar_detailed`)
     pub degraded: bool,
 }
 
@@ -1677,7 +1672,7 @@ pub async fn compute_find_similar(
         .take(MAX_SEEDS)
         .map(|(sid, mt)| {
             let mt = mt.clone().filter(|m| !m.is_empty());
-            (*sid, mt.or_else(|| spec.media_type.clone()))
+            (*sid, mt.or_else(|| spec.media_type.clone().filter(|m| !m.is_empty())))
         })
         .collect();
 
@@ -1705,7 +1700,13 @@ pub async fn compute_find_similar(
 
     // 1b. cinematic tags — mutate onto the infos (Python mutates dicts)
     let seed_keys: Vec<CandKey> = seed_infos.iter().map(seed_key).collect();
-    let tags = cine_rec_db::info::fetch_cinematic_tags(db, &seed_keys).await?;
+    let mut degraded = false;
+    let tags = cine_rec_db::info::fetch_cinematic_tags(db, &seed_keys)
+        .await
+        .unwrap_or_else(|_| {
+            degraded = true;
+            HashMap::new()
+        });
     for s in &mut seed_infos {
         if let Some((narrative, pacing, arc)) = tags.get(&seed_key(s)) {
             s.narrative = narrative.clone();
@@ -1725,7 +1726,7 @@ pub async fn compute_find_similar(
     // a typed seed guards its title, a bare id both media
     let guard = seed_guard_keys(&seeds);
     let mut pool = recall_pool(db, &seed_infos, &args, &filters, &guard).await?;
-    let mut degraded = pool.degraded;
+    degraded |= pool.degraded;
     // seen_keys is the pool before the filters. When they emptied it, the
     // extras can still answer (they are filtered on their own below).
     let has_extras = spec.uvec_extra.is_some();

@@ -86,9 +86,13 @@ async def by_text(
     encoder configured, or no embedding column to search, is a state of
     the installation — the documented fallback, not a degradation.
     """
+    from .queries import normalize_filters
+
     query = (query or "").strip()
     if not query:
         raise ValueError("q must not be empty")
+    # as find_similar reads them: the popularity fallback puts them in SQL
+    filters = normalize_filters(filters)
     recall_limit = max(120, limit * 4)
 
     anchor: Optional[list] = None
