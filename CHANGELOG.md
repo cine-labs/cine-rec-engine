@@ -75,6 +75,12 @@ versions follow [SemVer](https://semver.org/).
   fail are logged as a warning (they were a debug line), and the list is
   cached for a minute instead of an hour. Only a failed layer shortened
   it before.
+- **Session filters that fail are an error.** When the filter query
+  failed, `find_similar(filters=...)` returned the unfiltered list, so a
+  request for "no horror" could get horror. `queries.FilterUnavailable`
+  (a `RuntimeError`) is raised instead, and the HTTP routes answer 503;
+  the page's filtered rows and `/v1/by-text` do the same. Requests
+  without filters are not affected.
 - An error while attaching the vector codec counts as "pgvector is not
   installed" only when it says so. A lost connection there is a failure
   like any other.

@@ -98,7 +98,9 @@ async def compose_page(
     explore: Optional[float] = None,
 ) -> dict:
     """Build the page. Raises ValueError for bad specs (caller → 400);
-    everything else degrades — a broken row disappears, the page lives.
+    FilterUnavailable when the session filters cannot be read (caller →
+    503); everything else degrades — a broken row disappears, the page
+    lives.
 
     The shared user context (exclusions, user vector) is computed ONCE
     and threaded through every row (RFC §4 latency follow-up) — each
@@ -113,6 +115,7 @@ async def compose_page(
         raise ValueError("top_picks and discover require user_id")
 
     from .queries import (
+        FilterUnavailable,
         generate_discovery_candidates,
         generate_hidden_gems,
         generate_trending_genre,
@@ -227,6 +230,8 @@ async def compose_page(
     page_rows: List[dict] = []
     seen: set = set()
     for spec, res in zip(specs, gathered):
+        if isinstance(res, FilterUnavailable):
+            raise res  # asked to leave titles out: not a row to omit quietly
         if isinstance(res, BaseException):
             logger.warning(f"page row {spec.raw!r} failed: {res!r}")
             degraded.append(True)

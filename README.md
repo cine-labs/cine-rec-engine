@@ -142,6 +142,9 @@ list is what the rest found, it is cached for a minute instead of an
 hour, and the log says what failed. In Python, `find_similar_detailed`
 returns `(results, degraded)`; `find_similar` returns the list alone.
 
+A request with session filters (years, genres, runtime) that cannot be
+read from the database is answered 503, not with an unfiltered list.
+
 `/similar` is item-to-item — `user_id` optionally filters watched
 titles, advances sagas, and gently tilts near-ties toward the user
 (boost-only; the seed stays primary). Session filters (`year_min/max`,

@@ -50,7 +50,11 @@ our accuracy?* If yes, it stays out.
 2. **Degrade, never fail**: every optional input (embeddings, Redis,
    pgvector, cinematic tags, TMDB key, every layer hook) must switch its
    channel off, not raise. A query path that 500s on a missing optional
-   table is a bug.
+   table is a bug. A failure that may pass marks the answer `degraded`
+   and is cached for a minute; what is not installed is one warning and a
+   line in `/health` and `/metrics`. The one exception: session filters
+   that cannot be read raise `FilterUnavailable` (HTTP 503), because an
+   answer without them holds what the caller asked to leave out.
 3. **Three write-disjoint layers**: catalog tables never store user data;
    user tables only get raw events from the app; everything derived is
    recomputed by `user_stats.py`/`user_vector.py`.

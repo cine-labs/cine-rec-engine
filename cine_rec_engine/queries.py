@@ -1226,12 +1226,18 @@ def filters_fingerprint(filters: Optional[dict]) -> str:
     return "|".join(parts) or "none"
 
 
+class FilterUnavailable(RuntimeError):
+    """The session filters could not be read from the database. Not a
+    degrade: an answer without them holds what the caller asked to leave
+    out. The server answers 503."""
+
+
 async def apply_recall_filters(pool, candidates: list, filters: dict) -> list:
     """Drop candidates failing the session filters — one eligibility
     query per medium, BEFORE scoring and the limit cut so limit
     semantics stay honest. Runtime applies to movies only (the tv
-    schema has no runtime). Degrades to the unfiltered list when the
-    filter tables are missing — a filter never 500s a query path.
+    schema has no runtime). Raises FilterUnavailable when the query
+    fails: a list the filter never saw is not an answer to it.
     """
     if not filters or not candidates:
         return candidates
@@ -1286,8 +1292,8 @@ async def apply_recall_filters(pool, candidates: list, filters: dict) -> list:
                 rows = await db.fetch(conn,
                     f"SELECT t.id FROM {tables.name('tmdb_tv')} t WHERE {where}", *p)
                 eligible |= {(r["id"], "tv") for r in rows}
-    except Exception:
-        return candidates  # filter tables missing — degrade open
+    except Exception as e:
+        raise FilterUnavailable(f"the session filters failed: {e!r}") from e
     return [c for c in candidates
             if (c["id"], c.get("media_type")) in eligible]
 
@@ -1444,6 +1450,9 @@ async def generate_trending_genre(
 
 
 async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[dict]:
+    """The rows of one page row. A failing read costs its side of the row
+    — unless the caller asked for filters: then it is FilterUnavailable,
+    as for the recall pool."""
     per_medium = max(limit, 1)
     out: List[dict] = []
 
@@ -1482,6 +1491,11 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[d
             *p, per_medium,
         )]
 
+    def degrade(what: str, e: Exception) -> None:
+        if filters:
+            raise FilterUnavailable(f"{what} with session filters failed: {e!r}") from e
+        logger.debug(f"{what} degraded: {e}")
+
     movies: List[dict] = []
     tvs: List[dict] = []
     try:
@@ -1491,15 +1505,17 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[d
                     conn, "tmdb_movies", "title", "release_date", "movie",
                     "tmdb_movie_genres_map", "movie_id")
             except Exception as e:
-                logger.debug(f"page row ({mode}) movie side degraded: {e}")
+                degrade(f"page row ({mode}) movie side", e)
             try:
                 tvs = await _fetch(
                     conn, "tmdb_tv", "name", "first_air_date", "tv",
                     "tmdb_tv_genres_map", "tv_id")
             except Exception as e:
-                logger.debug(f"page row ({mode}) tv side degraded: {e}")
+                degrade(f"page row ({mode}) tv side", e)
+    except FilterUnavailable:
+        raise
     except Exception as e:
-        logger.debug(f"page row ({mode}) degraded: {e}")
+        degrade(f"page row ({mode})", e)
         return []
 
     # interleave by rank (best movie, best tv, 2nd movie, …) so neither

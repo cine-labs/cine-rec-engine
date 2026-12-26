@@ -50,7 +50,7 @@ from .layers.registry import health as layers_health
 from .layers.registry import layers_of
 from .model_spaces import REC_MODELS, normalize_model
 from .page import compose_page
-from .queries import normalize_filters
+from .queries import FilterUnavailable, normalize_filters
 from .service import RecommendationService, similar_answer
 from .text_query import by_text
 
@@ -240,6 +240,16 @@ def create_app(
         lifespan=lifespan,
         description=__doc__,
     )
+
+    @app.exception_handler(FilterUnavailable)
+    async def filters_unavailable(_request: Request, e: FilterUnavailable) -> JSONResponse:
+        """The one answer that is refused rather than degraded: without
+        its filters it would hold what the caller asked to leave out."""
+        from loguru import logger
+
+        logger.warning(f"503: {e}")  # the cause stays in the log
+        return JSONResponse(status_code=503, content={
+            "detail": "the session filters cannot be applied right now"})
 
     # -- auth: env-driven API keys, or a caller-injected dependency ----
     # (unset + no hook = open service, same on/off idiom as CORS).
