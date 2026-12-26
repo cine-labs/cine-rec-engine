@@ -75,6 +75,13 @@ versions follow [SemVer](https://semver.org/).
   fail are logged as a warning (they were a debug line), and the list is
   cached for a minute instead of an hour. Only a failed layer shortened
   it before.
+- **Session filters apply to every candidate.** The rows a caller brings
+  (`extra_candidates`, `extra_factory`) joined after the filters had run,
+  so `/v1/by-text?exclude_genres=27` could answer with horror. The gems
+  and trending rows of `/v1/page`, and the popularity fallback of
+  `/v1/by-text`, read only the years; they read the genres and the
+  runtime too. An outside row that is not in the catalog cannot be
+  checked, and a request with filters leaves it out.
 - **Session filters that fail are an error.** When the filter query
   failed, `find_similar(filters=...)` returned the unfiltered list, so a
   request for "no horror" could get horror. `queries.FilterUnavailable`

@@ -1478,6 +1478,17 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[d
         if f_.get("year_max") is not None:
             p.append(f_["year_max"])
             where.append(f"EXTRACT(YEAR FROM {date_col}) <= ${len(p)}")
+        if f_.get("genre_ids"):
+            p.append(f_["genre_ids"])
+            where.append(f"EXISTS (SELECT 1 FROM {gmap} g WHERE g.{gcol} = m.id "
+                         f"AND g.genre_id = ANY(${len(p)}))")
+        if f_.get("exclude_genre_ids"):
+            p.append(f_["exclude_genre_ids"])
+            where.append(f"NOT EXISTS (SELECT 1 FROM {gmap} g WHERE g.{gcol} = m.id "
+                         f"AND g.genre_id = ANY(${len(p)}))")
+        if media_type == "movie" and f_.get("max_runtime") is not None:
+            p.append(f_["max_runtime"])
+            where.append(f"runtime <= ${len(p)}")
         order = ("vote_average DESC, vote_count ASC, id ASC" if mode == "gems"
                  else "popularity DESC, id ASC")
         return [dict(r) for r in await db.fetch(conn,

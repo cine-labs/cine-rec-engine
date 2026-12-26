@@ -36,7 +36,9 @@ async def prefilter(svc, st: SimilarState) -> bool:
     if req.session_filters:
         st.candidates = await apply_recall_filters(
             svc.pool, st.candidates, req.session_filters)
-        if not st.candidates:
+        # The caller's outside candidates are filtered on their own when
+        # they join; with some to come, an empty pool is not the end.
+        if not st.candidates and not (req.extra_candidates or req.extra_factory):
             logger.debug(
                 f"Recommendation: filters {filters_fingerprint(req.session_filters)}"
                 f" removed every candidate for {req.tmdb_ids}")
@@ -115,8 +117,14 @@ async def enrich_pool(svc, st: SimilarState) -> None:
             extras = None
     if extras:
         guarded = seed_guard(req)
+        fresh: List[dict] = []
         for c in extras:
             key = media_key(c)
             if key not in st.seen_keys and key not in guarded:
                 st.seen_keys.add(key)
-                st.candidates.append(c)
+                fresh.append(c)
+        # They were recalled after the prefilter, so the session filters
+        # see them here.
+        if req.session_filters:
+            fresh = await apply_recall_filters(svc.pool, fresh, req.session_filters)
+        st.candidates.extend(fresh)

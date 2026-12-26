@@ -79,3 +79,78 @@ def test_by_text_with_a_year_answers_503(client, monkeypatch):
     answer = client.get("/v1/by-text", params={"q": "a heist", "year_min": 1990})
     assert answer.status_code == 503
     assert "hunter2" not in answer.text
+
+
+# --- the candidates that come from outside the recall channels --------------
+
+
+def _titles(*names) -> list:
+    catalog = h.FakeCatalog()
+    return [dict(catalog._row(k), via="text") for k, t in h.TITLES.items() if t["title"] in names]
+
+
+@pytest.fixture()
+def engine(monkeypatch):
+    pipeline_harness.caller(monkeypatch)
+    monkeypatch.setattr(cache_mod, "_fallback", cache_mod._TTLCache())
+    catalog = h.FakeCatalog()
+    svc = pipeline_harness.Svc(h.FakePool(catalog))
+    svc.catalog = catalog
+    return svc
+
+
+async def _found(engine, filters, **kwargs) -> set:
+    engine.catalog.filters = filters
+    rows = await engine.find_similar(27205, filters=filters, **kwargs)
+    return {r["title"] for r in rows}
+
+
+@pytest.mark.parametrize("lazy", [False, True])
+async def test_outside_candidates_pass_the_session_filters(engine, lazy):
+    """By the caller's list or its factory: /by-text and the user-vector
+    recall bring titles this way."""
+    extras = _titles("Titan's Assault", "Black Repertoire")  # both are dramas
+    dramas = {t["title"] for t in h.TITLES.values() if 18 in t["genre_ids"]}
+    assert len(extras) == 2
+
+    async def factory():
+        return extras
+
+    given = {"extra_factory": factory} if lazy else {"extra_candidates": extras}
+    plain = {r["title"] for r in await engine.find_similar(27205, **given)}
+    assert {r["title"] for r in extras} <= plain  # without filters they are in the list
+    found = await _found(engine, {"exclude_genre_ids": [18]}, **given)
+    assert found and not found & dramas
+
+
+async def test_a_filter_that_empties_the_recall_leaves_the_outside_candidates(engine, monkeypatch):
+    from cine_rec_engine.similar import enrich
+
+    async def only_outside(_pool, rows, _filters):
+        return [r for r in rows if r.get("via") == "text"]
+
+    monkeypatch.setattr(enrich, "apply_recall_filters", only_outside)
+    extras = _titles("Black Repertoire")  # a series: the movie seed does not recall it
+    found = await _found(engine, {"year_min": 1990}, extra_candidates=extras)
+    assert found == {"Black Repertoire"}
+
+
+async def test_the_page_rows_read_every_filter():
+    """Genres and runtime too, not only the years; a series has no runtime."""
+    asked: list = []
+
+    class Spy:
+        def acquire(self):
+            return h._Acquire(self)
+
+        async def fetch(self, sql, *args):
+            asked.append((sql, args))
+            return []
+
+    await queries.generate_popular_candidates(Spy(), 5, filters={
+        "genre_ids": [18], "exclude_genre_ids": [27], "max_runtime": 100, "year_min": 1990})
+    (movies, movie_args), (series, series_args) = asked
+    for sql, args in ((movies, movie_args), (series, series_args)):
+        assert "NOT EXISTS" in sql and [18] in args and [27] in args and 1990 in args
+    assert "runtime <=" in movies and 100 in movie_args
+    assert "runtime" not in series and 100 not in series_args

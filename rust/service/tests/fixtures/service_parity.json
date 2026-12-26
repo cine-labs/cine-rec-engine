@@ -10578,6 +10578,2613 @@
    "raw_per_seed": null
   },
   {
+   "name": "filtered_extras",
+   "spec": {
+    "seeds": [
+     [
+      11,
+      "movie"
+     ]
+    ],
+    "media_type": null,
+    "limit": null,
+    "allow_cross_media": true,
+    "seed_weights": null,
+    "emb_column": "embedding_minilm",
+    "knn_ft_enabled": true,
+    "filters": {
+     "year_min": 2000,
+     "year_max": null,
+     "genre_ids": null,
+     "exclude_genre_ids": [
+      18
+     ],
+     "max_runtime": null
+    },
+    "weights": {
+     "active": [
+      10.0,
+      3.0,
+      4.0,
+      0.5,
+      3.0,
+      3.0,
+      3.5,
+      3.5,
+      4.0,
+      2.0,
+      3.0,
+      0.75,
+      1.5,
+      0.5,
+      -1.0,
+      -1.0,
+      1.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      -2.0,
+      1.5,
+      5.0,
+      4.0,
+      2.0,
+      4.0,
+      0.0
+     ],
+     "heuristic27": [
+      10.0,
+      3.0,
+      4.0,
+      0.5,
+      3.0,
+      3.0,
+      3.5,
+      3.5,
+      4.0,
+      2.0,
+      3.0,
+      0.75,
+      1.5,
+      0.5,
+      -1.0,
+      -1.0,
+      1.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      -2.0,
+      1.5,
+      5.0,
+      4.0,
+      2.0,
+      4.0
+     ]
+    },
+    "decay": {
+     "auteur_factors": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "genre_mismatch_factor": 0.5,
+     "mmr_enabled": true,
+     "mmr_lambda": 0.8
+    },
+    "uvec_extra": [
+     [
+      -0.005586381070315838,
+      0.009069133549928665,
+      -0.005915228743106127,
+      0.023759610950946808,
+      0.026491787284612656,
+      -0.04105446860194206,
+      0.05608927458524704,
+      0.0089257238432765,
+      0.025112254545092583,
+      -0.05317474901676178,
+      0.005958749912679195,
+      -0.01012876071035862,
+      -0.021726226434111595,
+      -0.04870942607522011,
+      -0.01003306545317173,
+      0.03130631521344185,
+      0.014647231437265873,
+      0.06487811356782913,
+      0.0327814482152462,
+      -0.02127857320010662,
+      0.020675206556916237,
+      0.01749209128320217,
+      0.024450089782476425,
+      0.05525515228509903,
+      -0.060634955763816833,
+      0.01194543857127428,
+      0.030404994264245033,
+      0.005597375333309174,
+      -0.07007212191820145,
+      -0.10684170573949814,
+      -0.012759429402649403,
+      0.05497753620147705,
+      -0.07443434000015259,
+      0.05322824791073799,
+      -0.03301696479320526,
+      0.11109320819377899,
+      0.05528470128774643,
+      0.03181147947907448,
+      0.09975330531597137,
+      -0.11593670397996902,
+      0.024700894951820374,
+      -0.011086972430348396,
+      0.03343193978071213,
+      -0.07229803502559662,
+      -0.028624026104807854,
+      -0.09179605543613434,
+      -0.08538517355918884,
+      -0.04812496900558472,
+      0.09529789537191391,
+      -0.018875163048505783,
+      0.012875586748123169,
+      0.03916725888848305,
+      0.014296923764050007,
+      0.049166638404130936,
+      0.10657640546560287,
+      0.022859251126646996,
+      0.01858152076601982,
+      -0.05363888293504715,
+      0.14773200452327728,
+      0.008310197852551937,
+      0.00986174214631319,
+      0.06243988499045372,
+      0.0483982153236866,
+      0.04564877972006798,
+      0.09306488931179047,
+      -0.07754981517791748,
+      -0.01679096929728985,
+      0.02611258439719677,
+      -0.07038812339305878,
+      -0.025477685034275055,
+      -0.03506410866975784,
+      -0.01431786548346281,
+      0.03839896619319916,
+      -0.10823065042495728,
+      0.03596114739775658,
+      -0.003755273064598441,
+      -0.017860066145658493,
+      -0.0021660346537828445,
+      -0.001238261698745191,
+      -0.031185058876872063,
+      -0.016043635085225105,
+      -0.058693815022706985,
+      -0.002242323011159897,
+      0.08157390356063843,
+      -0.029685111716389656,
+      -0.014046396128833294,
+      -0.03862939029932022,
+      -0.05128312110900879,
+      0.044081658124923706,
+      9.475790284341201e-05,
+      -0.06833508610725403,
+      -0.022583933547139168,
+      0.021535014733672142,
+      0.03742966428399086,
+      -0.06596928089857101,
+      -0.01897335611283779,
+      -0.0061515215784311295,
+      -0.012920243665575981,
+      -0.04019186645746231,
+      0.05752310901880264,
+      0.0516299307346344,
+      0.025052526965737343,
+      0.0848734974861145,
+      -0.035516560077667236,
+      0.02583952248096466,
+      -0.03353028744459152,
+      0.031054196879267693,
+      -0.08277986198663712,
+      -0.05292573571205139,
+      -0.013957004062831402,
+      -0.0074313185177743435,
+      -0.08271072804927826,
+      -0.0002630180970299989,
+      -0.021822184324264526,
+      0.06299174576997757,
+      0.07518373429775238,
+      -0.015516937710344791,
+      0.10484600067138672,
+      -0.07329761236906052,
+      0.07406572252511978,
+      0.0050126854330301285,
+      0.048575516790151596,
+      0.031836360692977905,
+      -0.009298219345510006,
+      0.003999821376055479,
+      -0.07995232939720154,
+      0.05088599771261215,
+      0.0,
+      0.03748635947704315,
+      -0.034143175929784775,
+      0.017269233241677284,
+      0.10467283427715302,
+      0.10403600335121155,
+      -0.019244538620114326,
+      -0.03499394655227661,
+      0.07610627263784409,
+      -0.025044362992048264,
+      0.006034502759575844,
+      -0.05872539058327675,
+      -0.07764311879873276,
+      -0.019306574016809464,
+      -0.0026042540557682514,
+      0.026119882240891457,
+      -0.01603112928569317,
+      -0.014993604272603989,
+      -0.059461548924446106,
+      -0.001219055731780827,
+      -0.02603899873793125,
+      -0.014348641037940979,
+      0.09903230518102646,
+      0.015843451023101807,
+      0.03610546514391899,
+      0.018411746248602867,
+      -0.02301759459078312,
+      0.038426242768764496,
+      0.008598322048783302,
+      0.022060057148337364,
+      0.05227135121822357,
+      -0.08650942146778107,
+      0.09233388304710388,
+      0.012236976996064186,
+      0.024332314729690552,
+      0.07070065289735794,
+      0.009377537295222282,
+      -0.08281189948320389,
+      -0.005908466875553131,
+      -0.15463699400424957,
+      0.02741122432053089,
+      -0.0747373029589653,
+      -0.037143513560295105,
+      -0.08075706660747528,
+      -0.06235477328300476,
+      -0.0801323726773262,
+      -0.00821889191865921,
+      0.030685655772686005,
+      0.008916223421692848,
+      -0.026650115847587585,
+      0.12720490992069244,
+      -0.013350153341889381,
+      0.006401620805263519,
+      -0.07531455904245377,
+      -0.03669204190373421,
+      -0.05032568797469139,
+      -0.05355815589427948,
+      -0.0017265472561120987,
+      -0.09259641170501709,
+      0.0429542139172554,
+      0.03410700336098671,
+      -0.011177914217114449,
+      0.035834670066833496,
+      -0.08509569615125656,
+      0.05577322468161583,
+      0.01535841729491949,
+      -0.0009754319326020777,
+      -0.06386341899633408,
+      -0.06741369515657425,
+      0.048577237874269485,
+      -0.03674615919589996,
+      -0.02514534629881382,
+      -0.008575526997447014,
+      -0.01013872679322958,
+      0.021704277023673058,
+      0.0038735291454941034,
+      0.002566547831520438,
+      -0.07011869549751282,
+      -0.032999187707901,
+      -0.08052185922861099,
+      -0.0186004638671875,
+      -0.05465761572122574,
+      0.0019442251650616527,
+      0.04101072624325752,
+      0.025689512491226196,
+      0.04746348410844803,
+      -0.011350160464644432,
+      -0.029032014310359955,
+      -0.1257462054491043,
+      -0.0024180030450224876,
+      0.03591100126504898,
+      -0.03733422979712486,
+      0.000515851890668273,
+      0.028621075674891472,
+      -0.049957141280174255,
+      -0.013042627833783627,
+      0.0,
+      0.06683244556188583,
+      -0.07488478720188141,
+      0.024957064539194107,
+      -0.03938040882349014,
+      0.0950804278254509,
+      0.0027308461721986532,
+      -0.08832743018865585,
+      -0.016032379120588303,
+      0.018528452143073082,
+      0.0013200861867517233,
+      -0.18013790249824524,
+      0.05706596374511719,
+      0.09172222763299942,
+      0.05546869337558746,
+      0.0879061296582222,
+      -0.031582023948431015,
+      0.14423514902591705,
+      -0.02211555279791355,
+      -0.05112050846219063,
+      0.05565880239009857,
+      0.09071458876132965,
+      -0.03573912754654884,
+      -0.05551278963685036,
+      -0.0682348683476448,
+      -0.040849413722753525,
+      0.06855099648237228,
+      0.03368665277957916,
+      0.027776852250099182,
+      -0.06207936257123947,
+      0.03153613209724426,
+      0.002067334484308958,
+      -0.02904164046049118,
+      -0.0012865433236584067,
+      0.04938170313835144,
+      -0.003376855980604887,
+      0.06090400740504265,
+      -0.009535636752843857,
+      -0.00346366292797029,
+      -0.0025128796696662903,
+      -0.03377413749694824,
+      -0.016132492572069168,
+      -0.0022699381224811077,
+      -0.028195369988679886,
+      0.00662766769528389,
+      -0.011292736046016216,
+      -0.07689681649208069,
+      0.03549191355705261,
+      0.11032000929117203,
+      -0.1055300235748291,
+      0.005469243507832289,
+      -0.06994341313838959,
+      0.042607542127370834,
+      -0.016906216740608215,
+      3.2917650969466195e-05,
+      -0.008776050060987473,
+      0.041422296315431595,
+      -0.04039786756038666,
+      -0.0313730351626873,
+      0.07928939163684845,
+      -0.03644980490207672,
+      -0.012264218181371689,
+      0.022082684561610222,
+      0.003477999474853277,
+      0.024682242423295975,
+      0.01642511785030365,
+      -0.0632590651512146,
+      0.04232720285654068,
+      0.014395471662282944,
+      -0.03457426652312279,
+      -0.03392753750085831,
+      0.0020643481984734535,
+      -0.01596091501414776,
+      -0.04881831631064415,
+      0.05652620270848274,
+      -0.01464113313704729,
+      -0.009323193691670895,
+      -0.045341361314058304,
+      -0.04135087504982948,
+      0.019928233698010445,
+      -0.021599819883704185,
+      0.03968977928161621,
+      -0.04387194663286209,
+      0.04138753563165665,
+      0.0782540962100029,
+      0.013691945001482964,
+      0.042227357625961304,
+      0.042732879519462585,
+      -0.006094440817832947,
+      0.03154045715928078,
+      -0.053634997457265854,
+      0.07663453370332718,
+      -0.003843116806820035,
+      -0.000984926475211978,
+      0.02308621257543564,
+      0.06963136792182922,
+      0.0,
+      -0.07103781402111053,
+      0.007877546362578869,
+      -0.09571061283349991,
+      -0.055426470935344696,
+      0.014417460188269615,
+      -0.03562820702791214,
+      0.0006241033552214503,
+      0.010175595059990883,
+      -0.03175509721040726,
+      0.07197337597608566,
+      0.05121948942542076,
+      0.04232482239603996,
+      -0.017217403277754784,
+      -0.0035754558630287647,
+      0.02301679737865925,
+      0.07334248721599579,
+      0.07836074382066727,
+      -0.04484467953443527,
+      -0.0857621282339096,
+      -0.02213715761899948,
+      -0.00996713899075985,
+      -0.0891815572977066,
+      0.025947920978069305,
+      -0.020820723846554756,
+      -0.028468916192650795,
+      0.013729957863688469,
+      -0.08151049166917801,
+      -0.06760220229625702,
+      0.02122201956808567,
+      0.028600158169865608,
+      0.010741675272583961,
+      0.08043121546506882,
+      -0.07076022028923035,
+      -0.06885824352502823,
+      0.007809994742274284,
+      0.030088115483522415,
+      0.025338035076856613,
+      -0.01814836636185646,
+      0.029541272670030594,
+      0.009025918319821358,
+      0.05870869755744934,
+      0.11579415202140808,
+      -0.0021166023798286915,
+      0.04064611718058586,
+      -0.008405250497162342,
+      -0.03170768544077873,
+      0.026996172964572906,
+      -0.0621737539768219,
+      -0.058542367070913315,
+      -0.055308230221271515,
+      -0.03296929970383644,
+      -0.0015671205474063754,
+      0.06682945042848587,
+      0.06736554950475693,
+      0.06560085713863373,
+      -0.04009270668029785,
+      -0.022440964356064796,
+      0.02272585593163967,
+      -0.09857586771249771,
+      0.02296016737818718,
+      0.0928235575556755,
+      0.039337486028671265,
+      0.003585314843803644,
+      -0.011409325525164604
+     ],
+     60
+    ]
+   },
+   "movie_ratio": 1.0,
+   "results": [
+    {
+     "tmdb_id": 140607,
+     "score": 20.831,
+     "title": "Star Wars: The Force Awakens",
+     "title_en": "Star Wars: The Force Awakens",
+     "media_type": "movie",
+     "rating": 7.241,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/wqnLdwVXoBjKibFRR5U3y0aDUhs.jpg",
+     "collection_id": 10,
+     "release_year": 2015,
+     "director_ids": [
+      15344
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 348350,
+     "score": 13.704,
+     "title": "Solo: A Star Wars Story",
+     "title_en": "Solo: A Star Wars Story",
+     "media_type": "movie",
+     "rating": 6.552,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/4oD6VEccFkorEBTEDXtpLAaz0Rl.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      6159
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1228710,
+     "score": 13.651,
+     "title": "The Mandalorian and Grogu",
+     "title_en": "The Mandalorian and Grogu",
+     "media_type": "movie",
+     "rating": 7.463,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/uwMKWjcNID0D9jjplsjkQS2OrB4.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      15277
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 201,
+     "score": 13.325,
+     "title": "Star Trek: Nemesis",
+     "title_en": "Star Trek: Nemesis",
+     "media_type": "movie",
+     "rating": 6.309,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/cldAwhvBmOv9jrd3bXWuqRHoXyq.jpg",
+     "collection_id": 115570,
+     "release_year": 2002,
+     "director_ids": [
+      2523
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 157350,
+     "score": 13.135,
+     "title": "Divergent",
+     "title_en": "Divergent",
+     "media_type": "movie",
+     "rating": 6.899,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/aNh4Q3iuPKDMPi2SL7GgOpiLukX.jpg",
+     "collection_id": 283579,
+     "release_year": 2014,
+     "director_ids": [
+      17329
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 399579,
+     "score": 13.125,
+     "title": "Alita: Battle Angel",
+     "title_en": "Alita: Battle Angel",
+     "media_type": "movie",
+     "rating": 7.278,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/xRWht48C2V8XNfzvPehyClOvDni.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      2294
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1356039,
+     "score": 12.855,
+     "title": "Counterattack",
+     "title_en": "Counterattack",
+     "media_type": "movie",
+     "rating": 8.3,
+     "genres": [
+      "Thriller",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/kxnFdLJhi37ZVFDCL1ka0yeQVU5.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      964826
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 670292,
+     "score": 12.794,
+     "title": "The Creator",
+     "title_en": "The Creator",
+     "media_type": "movie",
+     "rating": 7.026,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/3dSivDtOuyxLDxPH4v2tcNG1fP7.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      129894
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 75612,
+     "score": 12.73,
+     "title": "Oblivion",
+     "title_en": "Oblivion",
+     "media_type": "movie",
+     "rating": 6.693,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action",
+      "Mystery"
+     ],
+     "poster_path": "/bYLM3GpNUZnoFElPXp1zlhDPdtv.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [
+      86270
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 604,
+     "score": 12.476,
+     "title": "The Matrix Reloaded",
+     "title_en": "The Matrix Reloaded",
+     "media_type": "movie",
+     "rating": 7.085,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/8xEVAe84zlL9rkfYT6dZXero4KK.jpg",
+     "collection_id": 2344,
+     "release_year": 2003,
+     "director_ids": [
+      9339,
+      9340
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 428078,
+     "score": 12.014,
+     "title": "Mortal Engines",
+     "title_en": "Mortal Engines",
+     "media_type": "movie",
+     "rating": 6.254,
+     "genres": [
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/gLhYg9NIvIPKVRTtvzCWnp1qJWG.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      1419579
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 573730,
+     "score": 11.967,
+     "title": "Made in Abyss: Dawn of the Deep Soul",
+     "title_en": "Made in Abyss: Dawn of the Deep Soul",
+     "media_type": "movie",
+     "rating": 7.9,
+     "genres": [],
+     "poster_path": "/k4riqNEEd5rnkbNytf02wkF4W8i.jpg",
+     "collection_id": 688209,
+     "release_year": 2020,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 20526,
+     "score": 11.914,
+     "title": "TRON: Legacy",
+     "title_en": "TRON: Legacy",
+     "media_type": "movie",
+     "rating": 6.549,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/xcO8Uun0mfmE3N9CaiCy0tvjpiu.jpg",
+     "collection_id": 63043,
+     "release_year": 2010,
+     "director_ids": [
+      86270
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 131378,
+     "score": 11.795,
+     "title": "Adventure Time: Fionna and Cake",
+     "title_en": "Adventure Time: Fionna and Cake",
+     "media_type": "tv",
+     "rating": 8.668,
+     "genres": [],
+     "poster_path": "/fi1b6U1kp73xheECzqwzMn8u3mX.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1383731,
+     "score": 11.502,
+     "title": "Protector",
+     "title_en": "Protector",
+     "media_type": "movie",
+     "rating": 8.4,
+     "genres": [
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/icOZpnGuH9YrEaW3wrw5GJaXGih.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      589402
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 620683,
+     "score": 11.317,
+     "title": "My Mom Is a Character 3",
+     "title_en": "My Mom Is a Character 3",
+     "media_type": "movie",
+     "rating": 8.184,
+     "genres": [
+      "Comedy"
+     ],
+     "poster_path": "/zw77BFPGJ73Lig8GwRzYj1XHq53.jpg",
+     "collection_id": 455278,
+     "release_year": 2019,
+     "director_ids": [
+      1706418
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 74,
+     "score": 11.315,
+     "title": "War of the Worlds",
+     "title_en": "War of the Worlds",
+     "media_type": "movie",
+     "rating": 6.574,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/6Biy7R9LfumYshur3YKhpj56MpB.jpg",
+     "collection_id": null,
+     "release_year": 2005,
+     "director_ids": [
+      488
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 141052,
+     "score": 11.259,
+     "title": "Justice League",
+     "title_en": "Justice League",
+     "media_type": "movie",
+     "rating": 6.066,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/eifGNCSDuxJeS1loAXil5bIGgvC.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [
+      12891,
+      15217
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1293162,
+     "score": 11.224,
+     "title": "Thieves Highway",
+     "title_en": "Thieves Highway",
+     "media_type": "movie",
+     "rating": 7.54,
+     "genres": [],
+     "poster_path": "/78B66xBCgmnh88d10B85uFjC88V.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 45790,
+     "score": 11.172,
+     "title": "JoJo's Bizarre Adventure",
+     "title_en": "JoJo's Bizarre Adventure",
+     "media_type": "tv",
+     "rating": 8.6,
+     "genres": [],
+     "poster_path": "/ogAWwbh3frWtiTyyXrZaVFtqCgp.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 931642,
+     "score": 10.984,
+     "title": "Lights Out",
+     "title_en": "Lights Out",
+     "media_type": "movie",
+     "rating": 7.034,
+     "genres": [],
+     "poster_path": "/gCOSDDyN0qA8rGoVwsZc72v3RuZ.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 5175,
+     "score": 10.938,
+     "title": "Rush Hour 2",
+     "title_en": "Rush Hour 2",
+     "media_type": "movie",
+     "rating": 6.779,
+     "genres": [],
+     "poster_path": "/aBQf2vMiCINeVC9v6BGVYKXurTh.jpg",
+     "collection_id": 90863,
+     "release_year": 2001,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 640146,
+     "score": 10.858,
+     "title": "Ant-Man and the Wasp: Quantumania",
+     "title_en": "Ant-Man and the Wasp: Quantumania",
+     "media_type": "movie",
+     "rating": 6.2,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/qnqGbB22YJ7dSs4o6M7exTpNxPz.jpg",
+     "collection_id": 422834,
+     "release_year": 2023,
+     "director_ids": [
+      59026
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 299537,
+     "score": 10.749,
+     "title": "Captain Marvel",
+     "title_en": "Captain Marvel",
+     "media_type": "movie",
+     "rating": 6.77,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/AtsgWhDnHTq68L0lLsUrCnM7TjG.jpg",
+     "collection_id": 623911,
+     "release_year": 2019,
+     "director_ids": [
+      53069,
+      53068
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 13475,
+     "score": 10.556,
+     "title": "Star Trek",
+     "title_en": "Star Trek",
+     "media_type": "movie",
+     "rating": 7.437,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/lV5OpzAss1z06YNagOVap1I35mH.jpg",
+     "collection_id": 115575,
+     "release_year": 2009,
+     "director_ids": [
+      15344
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 114410,
+     "score": 10.528,
+     "title": "Chainsaw Man",
+     "title_en": "Chainsaw Man",
+     "media_type": "tv",
+     "rating": 8.517,
+     "genres": [],
+     "poster_path": "/npdB6eFzizki0WaZ1OvKcJrWe97.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 2140,
+     "score": 10.431,
+     "title": "Kiss of the Dragon",
+     "title_en": "Kiss of the Dragon",
+     "media_type": "movie",
+     "rating": 6.948,
+     "genres": [],
+     "poster_path": "/1ubtSyagwfNF9Bn9s2CKITRtx1d.jpg",
+     "collection_id": null,
+     "release_year": 2001,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 687163,
+     "score": 10.384,
+     "title": "Project Hail Mary",
+     "title_en": "Project Hail Mary",
+     "media_type": "movie",
+     "rating": 8.6,
+     "genres": [
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/AdpvqIhgaqg5JHzH3M6532XV3PG.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      107446,
+      155267
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1621552,
+     "score": 10.369,
+     "title": "Facing El Chapo",
+     "title_en": "Facing El Chapo",
+     "media_type": "movie",
+     "rating": 8.792,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/alpf5v4UqSFawPmG9RX03Or4BDk.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      964826
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 986056,
+     "score": 10.33,
+     "title": "Thunderbolts*",
+     "title_en": "Thunderbolts*",
+     "media_type": "movie",
+     "rating": 7.297,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/hqcexYHbiTBfDIdDWxrxPtVndBX.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      836732
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 777443,
+     "score": 10.284,
+     "title": "The Electric State",
+     "title_en": "The Electric State",
+     "media_type": "movie",
+     "rating": 6.469,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/sI2NiMU8o65hmIMY0JI9CjJ0p7f.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      19272,
+      19271
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 346698,
+     "score": 10.265,
+     "title": "Barbie",
+     "title_en": "Barbie",
+     "media_type": "movie",
+     "rating": 6.907,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Comedy"
+     ],
+     "poster_path": "/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      45400
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 308504,
+     "score": 10.216,
+     "title": "Last Knights",
+     "title_en": "Last Knights",
+     "media_type": "movie",
+     "rating": 6.378,
+     "genres": [
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/kDDwAQHkqPy8RYQc38lFTuRw8Ro.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      70212
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1061474,
+     "score": 10.044,
+     "title": "Superman",
+     "title_en": "Superman",
+     "media_type": "movie",
+     "rating": 7.3,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/ldyfo0BKmz5rWtJJKCvwaNS4cJT.jpg",
+     "collection_id": 1540907,
+     "release_year": 2025,
+     "director_ids": [
+      15218
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 127533,
+     "score": 10.037,
+     "title": "Rurouni Kenshin Part I: Origins",
+     "title_en": "Rurouni Kenshin Part I: Origins",
+     "media_type": "movie",
+     "rating": 7.537,
+     "genres": [
+      "Adventure",
+      "History",
+      "Fantasy",
+      "War",
+      "Action"
+     ],
+     "poster_path": "/vo3Zs07PZfKNsTrU0pcPZONJcN5.jpg",
+     "collection_id": 247028,
+     "release_year": 2012,
+     "director_ids": [
+      1084905
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 127585,
+     "score": 9.989,
+     "title": "X-Men: Days of Future Past",
+     "title_en": "X-Men: Days of Future Past",
+     "media_type": "movie",
+     "rating": 7.537,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/tYfijzolzgoMOtegh1Y7j2Enorg.jpg",
+     "collection_id": 748,
+     "release_year": 2014,
+     "director_ids": [
+      9032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 932420,
+     "score": 9.926,
+     "title": "Code 8 Part II",
+     "title_en": "Code 8 Part II",
+     "media_type": "movie",
+     "rating": 6.374,
+     "genres": [
+      "Crime",
+      "Science Fiction",
+      "Action"
+     ],
+     "poster_path": "/h89INyaoH16CdlT7q7BtKikIFRy.jpg",
+     "collection_id": 1196403,
+     "release_year": 2024,
+     "director_ids": [
+      227346
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1724,
+     "score": 9.856,
+     "title": "The Incredible Hulk",
+     "title_en": "The Incredible Hulk",
+     "media_type": "movie",
+     "rating": 6.261,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/gKzYx79y0AQTL4UAk1cBQJ3nvrm.jpg",
+     "collection_id": null,
+     "release_year": 2008,
+     "director_ids": [
+      18865
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 493529,
+     "score": 9.84,
+     "title": "Dungeons & Dragons: Honor Among Thieves",
+     "title_en": "Dungeons & Dragons: Honor Among Thieves",
+     "media_type": "movie",
+     "rating": 7.357,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Comedy"
+     ],
+     "poster_path": "/v7UF7ypAqjsFZFdjksjQ7IUpXdn.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      1236679,
+      52935
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 24428,
+     "score": 9.808,
+     "title": "The Avengers",
+     "title_en": "The Avengers",
+     "media_type": "movie",
+     "rating": 8.078,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/RYMX2wcKCBAr24UyPD7xwmjaTn.jpg",
+     "collection_id": 86311,
+     "release_year": 2012,
+     "director_ids": [
+      12891
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 313106,
+     "score": 9.79,
+     "title": "Doctor Who: The Day of the Doctor",
+     "title_en": "Doctor Who: The Day of the Doctor",
+     "media_type": "movie",
+     "rating": 8.184,
+     "genres": [
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/6c0CjymaupC5xerJCemuaSV4CLj.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [
+      42274
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 406759,
+     "score": 9.787,
+     "title": "Moonfall",
+     "title_en": "Moonfall",
+     "media_type": "movie",
+     "rating": 6.286,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/odVv1sqVs0KxBXiA8bhIBlPgalx.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      6046
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 49529,
+     "score": 9.752,
+     "title": "John Carter",
+     "title_en": "John Carter",
+     "media_type": "movie",
+     "rating": 6.386,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/lCxz1Yus07QCQQCb6I0Dr3Lmqpx.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [
+      7
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 19995,
+     "score": 9.747,
+     "title": "Avatar",
+     "title_en": "Avatar",
+     "media_type": "movie",
+     "rating": 7.61,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/gKY6q7SjCkAU6FqvqWybDYgUKIF.jpg",
+     "collection_id": 87096,
+     "release_year": 2009,
+     "director_ids": [
+      2710
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 59859,
+     "score": 9.711,
+     "title": "Kick-Ass 2",
+     "title_en": "Kick-Ass 2",
+     "media_type": "movie",
+     "rating": 6.405,
+     "genres": [
+      "Crime",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/1go2A3gdQjaMuHWquybgoJlQRcX.jpg",
+     "collection_id": 179892,
+     "release_year": 2013,
+     "director_ids": [
+      55075
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 116711,
+     "score": 9.706,
+     "title": "Epic",
+     "title_en": "Epic",
+     "media_type": "movie",
+     "rating": 6.6,
+     "genres": [],
+     "poster_path": "/81cSsWzjTfR3cJSqnTiHwy1eyPK.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 118340,
+     "score": 9.59,
+     "title": "Guardians of the Galaxy",
+     "title_en": "Guardians of the Galaxy",
+     "media_type": "movie",
+     "rating": 7.908,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/r7vmZjiyZw9rpJMQJdXpjgiCOk9.jpg",
+     "collection_id": 284433,
+     "release_year": 2014,
+     "director_ids": [
+      15218
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 123025,
+     "score": 9.561,
+     "title": "Batman: The Dark Knight Returns, Part 1",
+     "title_en": "Batman: The Dark Knight Returns, Part 1",
+     "media_type": "movie",
+     "rating": 7.742,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Mystery",
+      "Animation"
+     ],
+     "poster_path": "/rVr2Tdp2LcL3DheXUrVN345Myhg.jpg",
+     "collection_id": 248534,
+     "release_year": 2012,
+     "director_ids": [
+      105643
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 583083,
+     "score": 9.548,
+     "title": "The Kissing Booth 2",
+     "title_en": "The Kissing Booth 2",
+     "media_type": "movie",
+     "rating": 7.599,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/mb7wQv0adK3kjOUr9n93mANHhPJ.jpg",
+     "collection_id": 726619,
+     "release_year": 2020,
+     "director_ids": [
+      1066705
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 522931,
+     "score": 9.397,
+     "title": "Hitman's Wife's Bodyguard",
+     "title_en": "Hitman's Wife's Bodyguard",
+     "media_type": "movie",
+     "rating": 6.627,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/6zwGWDpY8Zu0L6W4SYWERBR8Msw.jpg",
+     "collection_id": 608101,
+     "release_year": 2021,
+     "director_ids": [
+      143059
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 284053,
+     "score": 9.356,
+     "title": "Thor: Ragnarok",
+     "title_en": "Thor: Ragnarok",
+     "media_type": "movie",
+     "rating": 7.579,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/rzRwTcFvttcN1ZpX2xv4j3tSdJu.jpg",
+     "collection_id": 131296,
+     "release_year": 2017,
+     "director_ids": [
+      55934
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 414906,
+     "score": 9.351,
+     "title": "The Batman",
+     "title_en": "The Batman",
+     "media_type": "movie",
+     "rating": 7.67,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Mystery"
+     ],
+     "poster_path": "/74xTEgt7R36Fpooo50r9T25onhq.jpg",
+     "collection_id": 948485,
+     "release_year": 2022,
+     "director_ids": [
+      32278
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 379088,
+     "score": 9.271,
+     "title": "Attack on Titan: Crimson Bow and Arrow",
+     "title_en": "Attack on Titan: Crimson Bow and Arrow",
+     "media_type": "movie",
+     "rating": 8.086,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/k4E04qJvSTQYUPOpYp5YYvdrdcc.jpg",
+     "collection_id": 383987,
+     "release_year": 2014,
+     "director_ids": [
+      1148353
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 696806,
+     "score": 9.261,
+     "title": "The Adam Project",
+     "title_en": "The Adam Project",
+     "media_type": "movie",
+     "rating": 6.982,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Comedy"
+     ],
+     "poster_path": "/wFjboE0aFZNbVOF05fzrka9Fqyx.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      17825
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 284054,
+     "score": 9.166,
+     "title": "Black Panther",
+     "title_en": "Black Panther",
+     "media_type": "movie",
+     "rating": 7.362,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/uxzzxijgPIY7slzFvMotPv8wjKA.jpg",
+     "collection_id": 529892,
+     "release_year": 2018,
+     "director_ids": [
+      1056121
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 41154,
+     "score": 9.077,
+     "title": "Men in Black 3",
+     "title_en": "Men in Black 3",
+     "media_type": "movie",
+     "rating": 6.548,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/90DdoEStzeObs96fsYf4GG544iN.jpg",
+     "collection_id": 86055,
+     "release_year": 2012,
+     "director_ids": [
+      5174
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 732450,
+     "score": 9.051,
+     "title": "Batman: Soul of the Dragon",
+     "title_en": "Batman: Soul of the Dragon",
+     "media_type": "movie",
+     "rating": 6.702,
+     "genres": [],
+     "poster_path": "/uDhnTtSxU5a8DtZdbbin3aZmkmU.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 155,
+     "score": 9.048,
+     "title": "The Dark Knight",
+     "title_en": "The Dark Knight",
+     "media_type": "movie",
+     "rating": 8.536,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/qJ2tW6WMUDux911r6m7haRef0WH.jpg",
+     "collection_id": 263,
+     "release_year": 2008,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 515248,
+     "score": 8.985,
+     "title": "Someone Great",
+     "title_en": "Someone Great",
+     "media_type": "movie",
+     "rating": 6.368,
+     "genres": [],
+     "poster_path": "/h0nz5lIBXeUZChBNfwL08bLWQaU.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 120,
+     "score": 8.947,
+     "title": "The Lord of the Rings: The Fellowship of the Ring",
+     "title_en": "The Lord of the Rings: The Fellowship of the Ring",
+     "media_type": "movie",
+     "rating": 8.445,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action"
+     ],
+     "poster_path": "/6oom5QYQ2yQTMJIbnvbkBL9cHo6.jpg",
+     "collection_id": 119,
+     "release_year": 2001,
+     "director_ids": [
+      108
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1930,
+     "score": 8.923,
+     "title": "The Amazing Spider-Man",
+     "title_en": "The Amazing Spider-Man",
+     "media_type": "movie",
+     "rating": 6.763,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/jexoNYnPd6vVrmygwF6QZmWPFdu.jpg",
+     "collection_id": 125574,
+     "release_year": 2012,
+     "director_ids": [
+      87742
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 68735,
+     "score": 8.876,
+     "title": "Warcraft",
+     "title_en": "Warcraft",
+     "media_type": "movie",
+     "rating": 6.418,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action"
+     ],
+     "poster_path": "/eGi5aoxaZveqNLtE7BZJCuWwR3G.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      81850
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 487242,
+     "score": 8.824,
+     "title": "Suicide Squad: Hell to Pay",
+     "title_en": "Suicide Squad: Hell to Pay",
+     "media_type": "movie",
+     "rating": 7.093,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/va1IgsZeWBbKLsZcFwz3CM1MkMu.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      90367
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 557,
+     "score": 8.8,
+     "title": "Spider-Man",
+     "title_en": "Spider-Man",
+     "media_type": "movie",
+     "rating": 7.356,
+     "genres": [
+      "Science Fiction",
+      "Action"
+     ],
+     "poster_path": "/or6XJBVpcEbIkma0V9zshnbEtx4.jpg",
+     "collection_id": 556,
+     "release_year": 2002,
+     "director_ids": [
+      7623
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 46529,
+     "score": 8.581,
+     "title": "I Am Number Four",
+     "title_en": "I Am Number Four",
+     "media_type": "movie",
+     "rating": 6.207,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/tPxc7Bb5ZTSFMlCjYxzVWOVy8gD.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      40256
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 634649,
+     "score": 8.581,
+     "title": "Spider-Man: No Way Home",
+     "title_en": "Spider-Man: No Way Home",
+     "media_type": "movie",
+     "rating": 7.947,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/1g0dhYtq4irTY1GPXvft6k4YLjm.jpg",
+     "collection_id": 531241,
+     "release_year": 2021,
+     "director_ids": [
+      1293994
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 289219,
+     "score": 8.555,
+     "title": "Star Wars: Maul - Shadow Lord",
+     "title_en": "Star Wars: Maul - Shadow Lord",
+     "media_type": "tv",
+     "rating": 8.607,
+     "genres": [
+      "Action & Adventure",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/fTfLd3s9yBNOzbFHD2aXvwEs93H.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 453395,
+     "score": 8.475,
+     "title": "Doctor Strange in the Multiverse of Madness",
+     "title_en": "Doctor Strange in the Multiverse of Madness",
+     "media_type": "movie",
+     "rating": 7.225,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action"
+     ],
+     "poster_path": "/ddJcSKbcp4rKZTmuyWaMhuwcfMz.jpg",
+     "collection_id": 618529,
+     "release_year": 2022,
+     "director_ids": [
+      7623
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 840464,
+     "score": 8.461,
+     "title": "Greenland 2: Migration",
+     "title_en": "Greenland 2: Migration",
+     "media_type": "movie",
+     "rating": 6.374,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/z2tqCJLsw6uEJ8nJV8BsQXGa3dr.jpg",
+     "collection_id": 840465,
+     "release_year": 2026,
+     "director_ids": [
+      76422
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 698687,
+     "score": 8.358,
+     "title": "Transformers One",
+     "title_en": "Transformers One",
+     "media_type": "movie",
+     "rating": 7.977,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/iRCgqpdVE4wyLQvGYU3ZP7pAtUc.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      84496
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 436270,
+     "score": 8.277,
+     "title": "Black Adam",
+     "title_en": "Black Adam",
+     "media_type": "movie",
+     "rating": 6.8,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/rCtreCr4xiYEWDQTebybolIh6Xe.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      59521
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 618344,
+     "score": 8.207,
+     "title": "Justice League Dark: Apokolips War",
+     "title_en": "Justice League Dark: Apokolips War",
+     "media_type": "movie",
+     "rating": 8.188,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/c01Y4suApJ1Wic2xLmaq1QYcfoZ.jpg",
+     "collection_id": 702342,
+     "release_year": 2020,
+     "director_ids": [
+      1637776,
+      2579481
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 9341,
+     "score": 8.098,
+     "title": "The Core",
+     "title_en": "The Core",
+     "media_type": "movie",
+     "rating": 5.848,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/iMPR3OFhKNVvJw4eZoRhf9RzfHJ.jpg",
+     "collection_id": null,
+     "release_year": 2003,
+     "director_ids": [
+      15148
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 49051,
+     "score": 8.014,
+     "title": "The Hobbit: An Unexpected Journey",
+     "title_en": "The Hobbit: An Unexpected Journey",
+     "media_type": "movie",
+     "rating": 7.382,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action"
+     ],
+     "poster_path": "/yHA9Fc37VmpUA5UncTxxo3rTGVA.jpg",
+     "collection_id": 121938,
+     "release_year": 2012,
+     "director_ids": [
+      108
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 886396,
+     "score": 7.986,
+     "title": "Batman and Superman: Battle of the Super Sons",
+     "title_en": "Batman and Superman: Battle of the Super Sons",
+     "media_type": "movie",
+     "rating": 7.639,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/mvffaexT5kA3chOnGxwBSlRoshh.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      1637776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1338799,
+     "score": 7.891,
+     "title": "JUJUTSU KAISEN: Hidden Inventory / Premature Death - The Movie",
+     "title_en": "JUJUTSU KAISEN: Hidden Inventory / Premature Death - The Movie",
+     "media_type": "movie",
+     "rating": 8.629,
+     "genres": [
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/kZkyr1sRzarENrxjtltPvmHRrTk.jpg",
+     "collection_id": 1529614,
+     "release_year": 2025,
+     "director_ids": [
+      2784807
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 274855,
+     "score": 7.766,
+     "title": "Geostorm",
+     "title_en": "Geostorm",
+     "media_type": "movie",
+     "rating": 6.1,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Action"
+     ],
+     "poster_path": "/nrsx0jEaBgXq4PWo7SooSnYJTv.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [
+      8676
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 49521,
+     "score": 7.742,
+     "title": "Man of Steel",
+     "title_en": "Man of Steel",
+     "media_type": "movie",
+     "rating": 6.7,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/8GFtkImmK0K1VaUChR0n9O61CFU.jpg",
+     "collection_id": 209131,
+     "release_year": 2013,
+     "director_ids": [
+      15217
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 321528,
+     "score": 7.643,
+     "title": "Batman vs. Robin",
+     "title_en": "Batman vs. Robin",
+     "media_type": "movie",
+     "rating": 7.219,
+     "genres": [
+      "Crime",
+      "Adventure",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/aGp9XDXmVM5lCKHWtgBC15S7XLr.jpg",
+     "collection_id": 334996,
+     "release_year": 2015,
+     "director_ids": [
+      105643
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1263421,
+     "score": 7.515,
+     "title": "Baki Hanma VS Kengan Ashura",
+     "title_en": "Baki Hanma VS Kengan Ashura",
+     "media_type": "movie",
+     "rating": 7.654,
+     "genres": [
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/etbHJxil0wHvYOCmibzFLsMcl2C.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      1028316
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 435,
+     "score": 7.47,
+     "title": "The Day After Tomorrow",
+     "title_en": "The Day After Tomorrow",
+     "media_type": "movie",
+     "rating": 6.567,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Adventure"
+     ],
+     "poster_path": "/Wr4HeYQRvwVCxzOV5TmGE7UkXq.jpg",
+     "collection_id": null,
+     "release_year": 2004,
+     "director_ids": [
+      6046
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 10138,
+     "score": 7.465,
+     "title": "Iron Man 2",
+     "title_en": "Iron Man 2",
+     "media_type": "movie",
+     "rating": 6.855,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/6WBeq4fCfn7AN0o21W9qNcRF2l9.jpg",
+     "collection_id": 131292,
+     "release_year": 2010,
+     "director_ids": [
+      15277
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 980431,
+     "score": 7.403,
+     "title": "Avatar Aang: The Last Airbender",
+     "title_en": "Avatar Aang: The Last Airbender",
+     "media_type": "movie",
+     "rating": 9.146,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/3sgnSfNT27Bx5O5ukr7B26mhEQq.jpg",
+     "collection_id": 1136366,
+     "release_year": 2026,
+     "director_ids": [
+      74863
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1218925,
+     "score": 7.379,
+     "title": "Chainsaw Man - The Movie: Reze Arc",
+     "title_en": "Chainsaw Man - The Movie: Reze Arc",
+     "media_type": "movie",
+     "rating": 8.554,
+     "genres": [
+      "Fantasy",
+      "Action",
+      "Romance",
+      "Animation"
+     ],
+     "poster_path": "/pHyxb2RV5wLlboAwm9ZJ9qTVEDw.jpg",
+     "collection_id": 1544712,
+     "release_year": 2025,
+     "director_ids": [
+      1286723
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 455236,
+     "score": 7.29,
+     "title": "Accident Man",
+     "title_en": "Accident Man",
+     "media_type": "movie",
+     "rating": 6.32,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Adventure",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/bHFKej3Dbr8kGRSRHpkoFHq9TJQ.jpg",
+     "collection_id": 947848,
+     "release_year": 2018,
+     "director_ids": [
+      77295
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 225180,
+     "score": 7.262,
+     "title": "BLUE EYE SAMURAI",
+     "title_en": "BLUE EYE SAMURAI",
+     "media_type": "tv",
+     "rating": 8.503,
+     "genres": [
+      "Action & Adventure",
+      "Animation"
+     ],
+     "poster_path": "/fXm3JT4WLQVnwukdvghtAblc1wc.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 27205,
+     "score": 7.042,
+     "title": "Inception",
+     "title_en": "Inception",
+     "media_type": "movie",
+     "rating": 8.374,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/xlaY2zyzMfkhk0HSC5VUwzoZPU1.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 158852,
+     "score": 6.995,
+     "title": "Tomorrowland",
+     "title_en": "Tomorrowland",
+     "media_type": "movie",
+     "rating": 6.312,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Mystery"
+     ],
+     "poster_path": "/kziYpr5Nfw60P0My8aj1sgCEqed.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      7087
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 102651,
+     "score": 6.902,
+     "title": "Maleficent",
+     "title_en": "Maleficent",
+     "media_type": "movie",
+     "rating": 7.089,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Action",
+      "Romance"
+     ],
+     "poster_path": "/ik8PugpL41s137RAWEGTAWu0dPo.jpg",
+     "collection_id": 531331,
+     "release_year": 2014,
+     "director_ids": [
+      1032536
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 980477,
+     "score": 6.808,
+     "title": "Ne Zha 2",
+     "title_en": "Ne Zha 2",
+     "media_type": "movie",
+     "rating": 8.185,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/293Mo4GWf7Tl0TfAr5NFghqeMy7.jpg",
+     "collection_id": 1449595,
+     "release_year": 2025,
+     "director_ids": [
+      2367353
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1226863,
+     "score": 6.633,
+     "title": "The Super Mario Galaxy Movie",
+     "title_en": "The Super Mario Galaxy Movie",
+     "media_type": "movie",
+     "rating": 8.222,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg",
+     "collection_id": 1434561,
+     "release_year": 2026,
+     "director_ids": [
+      1719706,
+      113901
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1184918,
+     "score": 6.24,
+     "title": "The Wild Robot",
+     "title_en": "The Wild Robot",
+     "media_type": "movie",
+     "rating": 8.309,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/wTnV3PCVW5O92JMrFvvrRcV39RU.jpg",
+     "collection_id": 1370345,
+     "release_year": 2024,
+     "director_ids": [
+      66193
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 183011,
+     "score": 6.145,
+     "title": "Justice League: The Flashpoint Paradox",
+     "title_en": "Justice League: The Flashpoint Paradox",
+     "media_type": "movie",
+     "rating": 7.883,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/hg6RYpSb3vU4i3yQDtE1YhSZNh5.jpg",
+     "collection_id": 256287,
+     "release_year": 2013,
+     "director_ids": [
+      105643
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 57737,
+     "score": 6.104,
+     "title": "Barbie: A Fairy Secret",
+     "title_en": "Barbie: A Fairy Secret",
+     "media_type": "movie",
+     "rating": 6.9,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/wn2aoYKOonwMNKkzfgO5y4ji8pB.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      80948,
+      45927
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 527774,
+     "score": 6.026,
+     "title": "Raya and the Last Dragon",
+     "title_en": "Raya and the Last Dragon",
+     "media_type": "movie",
+     "rating": 7.79,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/5nVhgCzxKbK47OLIKxCR1syulOn.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [
+      227439,
+      1932178
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 620249,
+     "score": 6.006,
+     "title": "The Legend of Hei",
+     "title_en": "The Legend of Hei",
+     "media_type": "movie",
+     "rating": 8.4,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/nWdES36hGwADWWBGzvgT1Z3Xn86.jpg",
+     "collection_id": 1444577,
+     "release_year": 2019,
+     "director_ids": [
+      2377386
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1084244,
+     "score": 5.646,
+     "title": "Toy Story 5",
+     "title_en": "Toy Story 5",
+     "media_type": "movie",
+     "rating": 8.326,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/sfQtVlIHljToOwYjhe21KPGzZWK.jpg",
+     "collection_id": 10194,
+     "release_year": 2026,
+     "director_ids": [
+      7
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 15512,
+     "score": 5.452,
+     "title": "Monsters vs Aliens",
+     "title_en": "Monsters vs Aliens",
+     "media_type": "movie",
+     "rating": 6.3,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/hpHarddVj34j53T7NsoUGdKj4mP.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [
+      65630,
+      12080
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 635302,
+     "score": 5.308,
+     "title": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train",
+     "title_en": "Demon Slayer -Kimetsu no Yaiba- The Movie: Mugen Train",
+     "media_type": "movie",
+     "rating": 8.228,
+     "genres": [
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/h8Rb9gBr48ODIwYUttZNYeMWeUU.jpg",
+     "collection_id": 925155,
+     "release_year": 2020,
+     "director_ids": [
+      1283010
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 519182,
+     "score": 5.267,
+     "title": "Despicable Me 4",
+     "title_en": "Despicable Me 4",
+     "media_type": "movie",
+     "rating": 6.97,
+     "genres": [
+      "Science Fiction",
+      "Family",
+      "Action",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/wWba3TaojhK7NdycRhoQpsG0FaH.jpg",
+     "collection_id": 86066,
+     "release_year": 2024,
+     "director_ids": [
+      124748
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 324857,
+     "score": 4.959,
+     "title": "Spider-Man: Into the Spider-Verse",
+     "title_en": "Spider-Man: Into the Spider-Verse",
+     "media_type": "movie",
+     "rating": 8.401,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg",
+     "collection_id": 573436,
+     "release_year": 2018,
+     "director_ids": [
+      59918,
+      936670,
+      151007
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1007757,
+     "score": 4.826,
+     "title": "Swapped",
+     "title_en": "Swapped",
+     "media_type": "movie",
+     "rating": 8.868,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/tHhxWxge06goXU6ZQH1hj7vK8Hd.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      121830
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 4935,
+     "score": 4.745,
+     "title": "Howl's Moving Castle",
+     "title_en": "Howl's Moving Castle",
+     "media_type": "movie",
+     "rating": 8.387,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/13kOl2v0nD2OLbVSHnHk8GUFEhO.jpg",
+     "collection_id": null,
+     "release_year": 2004,
+     "director_ids": [
+      608
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 839033,
+     "score": 4.131,
+     "title": "The Lord of the Rings: The War of the Rohirrim",
+     "title_en": "The Lord of the Rings: The War of the Rohirrim",
+     "media_type": "movie",
+     "rating": 6.496,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/23WCoDo6wzBfzbX7BGTNwVUqZfi.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      16137
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 315162,
+     "score": 4.075,
+     "title": "Puss in Boots: The Last Wish",
+     "title_en": "Puss in Boots: The Last Wish",
+     "media_type": "movie",
+     "rating": 8.218,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/kuf6dutpsT0vSVehic3EZIqkOBt.jpg",
+     "collection_id": 94602,
+     "release_year": 2022,
+     "director_ids": [
+      1450348
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1022787,
+     "score": 3.824,
+     "title": "Elio",
+     "title_en": "Elio",
+     "media_type": "movie",
+     "rating": 6.925,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/7z8jDiTZZco9moIKpTUImFtTy7o.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      1684652,
+      2009739,
+      1171950
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1267,
+     "score": 3.141,
+     "title": "Meet the Robinsons",
+     "title_en": "Meet the Robinsons",
+     "media_type": "movie",
+     "rating": 6.947,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/naya0zF4kT401Sx15AtwB9vpcJr.jpg",
+     "collection_id": null,
+     "release_year": 2007,
+     "director_ids": [
+      16842
+     ],
+     "user_affinity": null
+    }
+   ],
+   "raw_per_seed": null
+  },
+  {
    "name": "recommend_910001_core",
    "spec": {
     "seeds": [
@@ -10767,14 +13374,14 @@
       -0.03862939029932022,
       -0.05128312110900879,
       0.044081658124923706,
-      9.475788101553917e-05,
+      9.475790284341201e-05,
       -0.06833508610725403,
       -0.022583933547139168,
       0.021535014733672142,
       0.03742966428399086,
       -0.06596928089857101,
       -0.01897335611283779,
-      -0.006151521112769842,
+      -0.0061515215784311295,
       -0.012920243665575981,
       -0.04019186645746231,
       0.05752310901880264,
@@ -10788,9 +13395,9 @@
       -0.08277986198663712,
       -0.05292573571205139,
       -0.013957004062831402,
-      -0.007431318983435631,
+      -0.0074313185177743435,
       -0.08271072804927826,
-      -0.00026301806792616844,
+      -0.0002630180970299989,
       -0.021822184324264526,
       0.06299174576997757,
       0.07518373429775238,
@@ -10831,7 +13438,7 @@
       0.015843451023101807,
       0.03610546514391899,
       0.018411746248602867,
-      -0.02301759272813797,
+      -0.02301759459078312,
       0.038426242768764496,
       0.008598322048783302,
       0.022060057148337364,
@@ -10862,7 +13469,7 @@
       -0.03669204190373421,
       -0.05032568797469139,
       -0.05355815589427948,
-      -0.0017265473725274205,
+      -0.0017265472561120987,
       -0.09259641170501709,
       0.0429542139172554,
       0.03410700336098671,
@@ -10871,7 +13478,7 @@
       -0.08509569615125656,
       0.05577322468161583,
       0.01535841729491949,
-      -0.0009754318161867559,
+      -0.0009754319326020777,
       -0.06386341899633408,
       -0.06741369515657425,
       0.048577237874269485,
@@ -10907,7 +13514,7 @@
       0.024957064539194107,
       -0.03938040882349014,
       0.0950804278254509,
-      0.002730846405029297,
+      0.0027308461721986532,
       -0.08832743018865585,
       -0.016032379120588303,
       0.018528452143073082,
@@ -10929,10 +13536,10 @@
       -0.040849413722753525,
       0.06855099648237228,
       0.03368665277957916,
-      0.027776850387454033,
+      0.027776852250099182,
       -0.06207936257123947,
       0.03153613209724426,
-      0.0020673347171396017,
+      0.002067334484308958,
       -0.02904164046049118,
       -0.0012865433236584067,
       0.04938170313835144,
@@ -10940,7 +13547,7 @@
       0.06090400740504265,
       -0.009535636752843857,
       -0.00346366292797029,
-      -0.0025128794368356466,
+      -0.0025128796696662903,
       -0.03377413749694824,
       -0.016132492572069168,
       -0.0022699381224811077,
@@ -10955,7 +13562,7 @@
       -0.06994341313838959,
       0.042607542127370834,
       -0.016906216740608215,
-      3.2917527278186753e-05,
+      3.2917650969466195e-05,
       -0.008776050060987473,
       0.041422296315431595,
       -0.04039786756038666,
@@ -10972,7 +13579,7 @@
       0.014395471662282944,
       -0.03457426652312279,
       -0.03392753750085831,
-      0.00206434796564281,
+      0.0020643481984734535,
       -0.01596091501414776,
       -0.04881831631064415,
       0.05652620270848274,
@@ -10994,12 +13601,12 @@
       -0.053634997457265854,
       0.07663453370332718,
       -0.003843116806820035,
-      -0.0009849263587966561,
+      -0.000984926475211978,
       0.02308621257543564,
       0.06963136792182922,
       0.0,
       -0.07103781402111053,
-      0.007877547293901443,
+      0.007877546362578869,
       -0.09571061283349991,
       -0.055426470935344696,
       0.014417460188269615,
@@ -11018,7 +13625,7 @@
       -0.04484467953443527,
       -0.0857621282339096,
       -0.02213715761899948,
-      -0.009967139922082424,
+      -0.00996713899075985,
       -0.0891815572977066,
       0.025947920978069305,
       -0.020820723846554756,
@@ -11044,7 +13651,7 @@
       0.04064611718058586,
       -0.008405250497162342,
       -0.03170768544077873,
-      0.026996174827218056,
+      0.026996172964572906,
       -0.0621737539768219,
       -0.058542367070913315,
       -0.055308230221271515,
@@ -11846,14 +14453,14 @@
     -0.03862939029932022,
     -0.05128312110900879,
     0.044081658124923706,
-    9.475788101553917e-05,
+    9.475790284341201e-05,
     -0.06833508610725403,
     -0.022583933547139168,
     0.021535014733672142,
     0.03742966428399086,
     -0.06596928089857101,
     -0.01897335611283779,
-    -0.006151521112769842,
+    -0.0061515215784311295,
     -0.012920243665575981,
     -0.04019186645746231,
     0.05752310901880264,
@@ -11867,9 +14474,9 @@
     -0.08277986198663712,
     -0.05292573571205139,
     -0.013957004062831402,
-    -0.007431318983435631,
+    -0.0074313185177743435,
     -0.08271072804927826,
-    -0.00026301806792616844,
+    -0.0002630180970299989,
     -0.021822184324264526,
     0.06299174576997757,
     0.07518373429775238,
@@ -11910,7 +14517,7 @@
     0.015843451023101807,
     0.03610546514391899,
     0.018411746248602867,
-    -0.02301759272813797,
+    -0.02301759459078312,
     0.038426242768764496,
     0.008598322048783302,
     0.022060057148337364,
@@ -11941,7 +14548,7 @@
     -0.03669204190373421,
     -0.05032568797469139,
     -0.05355815589427948,
-    -0.0017265473725274205,
+    -0.0017265472561120987,
     -0.09259641170501709,
     0.0429542139172554,
     0.03410700336098671,
@@ -11950,7 +14557,7 @@
     -0.08509569615125656,
     0.05577322468161583,
     0.01535841729491949,
-    -0.0009754318161867559,
+    -0.0009754319326020777,
     -0.06386341899633408,
     -0.06741369515657425,
     0.048577237874269485,
@@ -11986,7 +14593,7 @@
     0.024957064539194107,
     -0.03938040882349014,
     0.0950804278254509,
-    0.002730846405029297,
+    0.0027308461721986532,
     -0.08832743018865585,
     -0.016032379120588303,
     0.018528452143073082,
@@ -12008,10 +14615,10 @@
     -0.040849413722753525,
     0.06855099648237228,
     0.03368665277957916,
-    0.027776850387454033,
+    0.027776852250099182,
     -0.06207936257123947,
     0.03153613209724426,
-    0.0020673347171396017,
+    0.002067334484308958,
     -0.02904164046049118,
     -0.0012865433236584067,
     0.04938170313835144,
@@ -12019,7 +14626,7 @@
     0.06090400740504265,
     -0.009535636752843857,
     -0.00346366292797029,
-    -0.0025128794368356466,
+    -0.0025128796696662903,
     -0.03377413749694824,
     -0.016132492572069168,
     -0.0022699381224811077,
@@ -12034,7 +14641,7 @@
     -0.06994341313838959,
     0.042607542127370834,
     -0.016906216740608215,
-    3.2917527278186753e-05,
+    3.2917650969466195e-05,
     -0.008776050060987473,
     0.041422296315431595,
     -0.04039786756038666,
@@ -12051,7 +14658,7 @@
     0.014395471662282944,
     -0.03457426652312279,
     -0.03392753750085831,
-    0.00206434796564281,
+    0.0020643481984734535,
     -0.01596091501414776,
     -0.04881831631064415,
     0.05652620270848274,
@@ -12073,12 +14680,12 @@
     -0.053634997457265854,
     0.07663453370332718,
     -0.003843116806820035,
-    -0.0009849263587966561,
+    -0.000984926475211978,
     0.02308621257543564,
     0.06963136792182922,
     0.0,
     -0.07103781402111053,
-    0.007877547293901443,
+    0.007877546362578869,
     -0.09571061283349991,
     -0.055426470935344696,
     0.014417460188269615,
@@ -12097,7 +14704,7 @@
     -0.04484467953443527,
     -0.0857621282339096,
     -0.02213715761899948,
-    -0.009967139922082424,
+    -0.00996713899075985,
     -0.0891815572977066,
     0.025947920978069305,
     -0.020820723846554756,
@@ -12123,7 +14730,7 @@
     0.04064611718058586,
     -0.008405250497162342,
     -0.03170768544077873,
-    0.026996174827218056,
+    0.026996172964572906,
     -0.0621737539768219,
     -0.058542367070913315,
     -0.055308230221271515,
@@ -12173,22 +14780,22 @@
     [
      103,
      "movie",
-     0.3429690047929251
+     0.34289058451278126
     ],
     [
      11,
      "movie",
-     0.33545837329045936
+     0.3353816697986125
     ],
     [
      121,
      "movie",
-     0.3126925539526021
+     0.3126210557991222
     ],
     [
      43,
      "tv",
-     0.08061440234194983
+     0.08059596982605444
     ]
    ]
   },
@@ -12219,7 +14826,7 @@
   "results": [
    {
     "tmdb_id": 524,
-    "score": 13.470129147375086,
+    "score": 13.470129147476975,
     "title": "Casino",
     "title_en": "Casino",
     "media_type": "movie",
@@ -12238,7 +14845,7 @@
    },
    {
     "tmdb_id": 1517123,
-    "score": 12.587101872760904,
+    "score": 12.58710187296469,
     "title": "On the Road",
     "title_en": "On the Road",
     "media_type": "movie",
@@ -12252,7 +14859,7 @@
    },
    {
     "tmdb_id": 2098,
-    "score": 12.214792421633792,
+    "score": 12.214792421639375,
     "title": "Batman: The Animated Series",
     "title_en": "Batman: The Animated Series",
     "media_type": "tv",
@@ -12266,7 +14873,7 @@
    },
    {
     "tmdb_id": 5175,
-    "score": 11.816359870002394,
+    "score": 11.816359870003973,
     "title": "Rush Hour 2",
     "title_en": "Rush Hour 2",
     "media_type": "movie",
@@ -12280,7 +14887,7 @@
    },
    {
     "tmdb_id": 1293162,
-    "score": 11.76128440898245,
+    "score": 11.76128440919469,
     "title": "Thieves Highway",
     "title_en": "Thieves Highway",
     "media_type": "movie",
@@ -12294,7 +14901,7 @@
    },
    {
     "tmdb_id": 12104,
-    "score": 11.495172602136577,
+    "score": 11.495172602295908,
     "title": "Pink Floyd: The Wall",
     "title_en": "Pink Floyd: The Wall",
     "media_type": "movie",
@@ -12313,7 +14920,7 @@
    },
    {
     "tmdb_id": 187,
-    "score": 11.419148908899908,
+    "score": 11.419148908870472,
     "title": "Sin City",
     "title_en": "Sin City",
     "media_type": "movie",
@@ -12333,7 +14940,7 @@
    },
    {
     "tmdb_id": 11171,
-    "score": 11.400473354260184,
+    "score": 11.400473354347513,
     "title": "Mysterious Skin",
     "title_en": "Mysterious Skin",
     "media_type": "movie",
@@ -12351,7 +14958,7 @@
    },
    {
     "tmdb_id": 515248,
-    "score": 8.957917573116319,
+    "score": 8.957917572905675,
     "title": "Someone Great",
     "title_en": "Someone Great",
     "media_type": "movie",
@@ -12370,7 +14977,7 @@
    },
    {
     "tmdb_id": 289219,
-    "score": 11.359777731580746,
+    "score": 11.359777731158559,
     "title": "Star Wars: Maul - Shadow Lord",
     "title_en": "Star Wars: Maul - Shadow Lord",
     "media_type": "tv",
@@ -12384,7 +14991,7 @@
    },
    {
     "tmdb_id": 24188,
-    "score": 11.299401762009015,
+    "score": 11.299401761787857,
     "title": "Il Sorpasso",
     "title_en": "Il Sorpasso",
     "media_type": "movie",
@@ -12404,7 +15011,7 @@
    },
    {
     "tmdb_id": 9516,
-    "score": 11.0960083108078,
+    "score": 11.096008311180409,
     "title": "Menace II Society",
     "title_en": "Menace II Society",
     "media_type": "movie",
@@ -12425,7 +15032,7 @@
    },
    {
     "tmdb_id": 25237,
-    "score": 11.09197789447352,
+    "score": 11.091977894159905,
     "title": "Come and See",
     "title_en": "Come and See",
     "media_type": "movie",
@@ -12446,7 +15053,7 @@
    },
    {
     "tmdb_id": 9558,
-    "score": 8.828665456672402,
+    "score": 8.828665456877324,
     "title": "King of New York",
     "title_en": "King of New York",
     "media_type": "movie",
@@ -12465,7 +15072,7 @@
    },
    {
     "tmdb_id": 321528,
-    "score": 11.01811968955714,
+    "score": 11.018119689317503,
     "title": "Batman vs. Robin",
     "title_en": "Batman vs. Robin",
     "media_type": "movie",
@@ -12479,7 +15086,7 @@
    },
    {
     "tmdb_id": 11975,
-    "score": 10.92245260954488,
+    "score": 10.922452609741791,
     "title": "The Rainmaker",
     "title_en": "The Rainmaker",
     "media_type": "movie",
@@ -12499,7 +15106,7 @@
    },
    {
     "tmdb_id": 75612,
-    "score": 10.902266098361903,
+    "score": 10.902266098109504,
     "title": "Oblivion",
     "title_en": "Oblivion",
     "media_type": "movie",
@@ -12520,7 +15127,7 @@
    },
    {
     "tmdb_id": 620683,
-    "score": 10.76604384005528,
+    "score": 10.766043840194396,
     "title": "My Mom Is a Character 3",
     "title_en": "My Mom Is a Character 3",
     "media_type": "movie",
@@ -12538,7 +15145,7 @@
    },
    {
     "tmdb_id": 3176,
-    "score": 10.746525819979952,
+    "score": 10.74652581999692,
     "title": "Battle Royale",
     "title_en": "Battle Royale",
     "media_type": "movie",
@@ -12558,7 +15165,7 @@
    },
    {
     "tmdb_id": 680,
-    "score": 6.493922125826297,
+    "score": 6.493922125852804,
     "title": "Pulp Fiction",
     "title_en": "Pulp Fiction",
     "media_type": "movie",
@@ -12578,7 +15185,7 @@
    },
    {
     "tmdb_id": 58857,
-    "score": 10.728888374965138,
+    "score": 10.728888374814238,
     "title": "13 Assassins",
     "title_en": "13 Assassins",
     "media_type": "movie",
@@ -12598,7 +15205,7 @@
    },
    {
     "tmdb_id": 49051,
-    "score": 10.68757025092062,
+    "score": 10.68757025090098,
     "title": "The Hobbit: An Unexpected Journey",
     "title_en": "The Hobbit: An Unexpected Journey",
     "media_type": "movie",
@@ -12618,7 +15225,7 @@
    },
    {
     "tmdb_id": 8879,
-    "score": 10.602241441257927,
+    "score": 10.602241441658347,
     "title": "Pale Rider",
     "title_en": "Pale Rider",
     "media_type": "movie",
@@ -12637,7 +15244,7 @@
    },
    {
     "tmdb_id": 654299,
-    "score": 10.524285317099002,
+    "score": 10.524285316955023,
     "title": "Out of the Clear Blue Sky",
     "title_en": "Out of the Clear Blue Sky",
     "media_type": "movie",
@@ -12657,7 +15264,7 @@
    },
    {
     "tmdb_id": 414906,
-    "score": 4.24833107619433,
+    "score": 4.248331076168174,
     "title": "The Batman",
     "title_en": "The Batman",
     "media_type": "movie",
@@ -12677,7 +15284,7 @@
    },
    {
     "tmdb_id": 903,
-    "score": 10.470329642248894,
+    "score": 10.470329641876495,
     "title": "Cool Hand Luke",
     "title_en": "Cool Hand Luke",
     "media_type": "movie",
@@ -12696,7 +15303,7 @@
    },
    {
     "tmdb_id": 114410,
-    "score": 10.366412709608568,
+    "score": 10.366412709863173,
     "title": "Chainsaw Man",
     "title_en": "Chainsaw Man",
     "media_type": "tv",
@@ -12710,7 +15317,7 @@
    },
    {
     "tmdb_id": 117376,
-    "score": 6.318352289233273,
+    "score": 6.3183522894332285,
     "title": "Vincenzo",
     "title_en": "Vincenzo",
     "media_type": "tv",
@@ -12732,7 +15339,7 @@
    },
    {
     "tmdb_id": 62914,
-    "score": 5.586296532124395,
+    "score": 5.586296532171632,
     "title": "Merlí",
     "title_en": "Merlí",
     "media_type": "tv",
@@ -12751,7 +15358,7 @@
    },
    {
     "tmdb_id": 94796,
-    "score": 5.388602301411354,
+    "score": 5.388602301460857,
     "title": "Crash Landing on You",
     "title_en": "Crash Landing on You",
     "media_type": "tv",

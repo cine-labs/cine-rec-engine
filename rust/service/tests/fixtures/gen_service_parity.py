@@ -162,6 +162,11 @@ async def main() -> None:
              "seeds": [(shared_id_titles.SHARED, "movie"), (shared_id_titles.SHARED, "tv"),
                        (picks["movie"], "movie")],
              "seed_weights": {str(shared_id_titles.SHARED): 2.0}, "limit": 30},
+            # the extras pass the filters as well
+            {"name": "filtered_extras", "seeds": [(picks["movie"], "movie")],
+             "allow_cross_media": True, "limit": None,
+             "filters": {"year_min": 2000, "exclude_genre_ids": [18]},
+             "uvec_extra": ([f for f in uvec], 60)},
             {"name": "recommend_910001_core", "seeds": plan_seeds,
              "limit": 30, "uvec_extra": ([f for f in uvec], 60)},
         ]

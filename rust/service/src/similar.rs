@@ -1726,7 +1726,10 @@ pub async fn compute_find_similar(
     let guard = seed_guard_keys(&seeds);
     let mut pool = recall_pool(db, &seed_infos, &args, &filters, &guard).await?;
     let mut degraded = pool.degraded;
-    if pool.candidates.is_empty() {
+    // seen_keys is the pool before the filters. When they emptied it, the
+    // extras can still answer (they are filtered on their own below).
+    let has_extras = spec.uvec_extra.is_some();
+    if pool.seen_keys.is_empty() || (pool.candidates.is_empty() && !has_extras) {
         return Ok(ComputeResult { degraded, ..Default::default() });
     }
 
@@ -1734,8 +1737,8 @@ pub async fn compute_find_similar(
     let all_genres: Vec<String> =
         seed_infos.iter().flat_map(|s| s.genres.clone()).collect();
     pool.candidates = optimize_candidate_selection(pool.candidates, &all_genres, OPTIMIZE_TARGET);
-    if pool.candidates.is_empty() {
-        return Ok(ComputeResult::default());
+    if pool.candidates.is_empty() && !has_extras {
+        return Ok(ComputeResult { degraded, ..Default::default() });
     }
 
     // 5. batch-enrich
@@ -1782,12 +1785,19 @@ pub async fn compute_find_similar(
             degraded = true;
             Vec::new()
         });
-        for c in extras {
-            let key = cand_key(&c);
-            if !pool.guard.contains(&key) && pool.seen_keys.insert(key) {
-                pool.candidates.push(c);
-            }
-        }
+        let mut fresh: Vec<CandidateRow> = extras
+            .into_iter()
+            .filter(|c| {
+                let key = cand_key(c);
+                !pool.guard.contains(&key) && pool.seen_keys.insert(key)
+            })
+            .collect();
+        // recalled after the prefilter: the session filters see them here
+        // (empty filters let everything through, without a query)
+        let keys: Vec<CandKey> = fresh.iter().map(cand_key).collect();
+        let eligible = cine_rec_db::info::apply_recall_filters(db, &keys, &filters).await?;
+        fresh.retain(|c| eligible.contains(&cand_key(c)));
+        pool.candidates.extend(fresh);
     }
 
     // 6–8. the scoring loop
