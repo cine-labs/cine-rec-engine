@@ -38,11 +38,18 @@ versions follow [SemVer](https://semver.org/).
   the seed's embedding from the catalog only, so a given vector counted
   for nothing — and for a seed that has some of the blend's columns it
   took the similarity of every candidate away, since the given column
-  had no pairs. Each given vector is now compared with the candidates,
-  and it works for a seed that is not in the catalog (`/by-text` with an
-  encoder). A request without `seed_vectors` scores as before. The Rust
-  service takes no `seed_vectors`.
-- The first two fixes are in the Rust crates too (`rust/db`, `rust/service`), with
+  had no pairs. The similarity of every candidate to that seed is now
+  measured from the given vector, instead of the stored one and also when
+  the seed has no row in the catalog. A vector of the wrong dimension is
+  dropped alone, with a warning. The KNN channel still searches by the
+  stored vector. A request without `seed_vectors` scores as before. The
+  Rust service takes no `seed_vectors`.
+  `/by-text` with an encoder sends one, so its scores change. That is not
+  an improvement to count on: over 60 queries on the demo catalog, the 20
+  nearest titles had 3.93 places in the top 20 on average, from 3.72, and
+  the title the text came from was there 42 times, from 43. The encoder's
+  own nearest titles join after the similarity step and still get none.
+- The first two fixes are in the Rust crates too, with
   two parity cases on a movie and a series that share id 69557. The Rust
   side also matches cinematic tags on (id, media_type) when the table
   carries the column, as Python has since 1.4.0, and the auteur channel
@@ -54,7 +61,10 @@ versions follow [SemVer](https://semver.org/).
 
 ### Changed
 - On a version tag, the PyPI release, the container image and the Rust
-  wheels wait for the test workflows to pass on the tagged commit.
+  wheels each wait for both test workflows, Python's and Rust's, to pass
+  on the tagged commit.
+- The cache format version is 5: entries of 1.4.1 are not read, so no
+  score from before the fixes above is served after an upgrade.
 
 ### Added
 - `scoring.semantic_similarity_by_key(pool, seeds, candidates)`: the
