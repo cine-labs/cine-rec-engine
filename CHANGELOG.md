@@ -16,6 +16,19 @@ versions follow [SemVer](https://semver.org/).
   layers' contract kit and the weight tuner. The genre and auteur
   channels no longer drop one of two such titles. A title whose id is
   not shared scores as before.
+  **Before upgrading** a catalog of your own tables: `media_type` has to
+  be right on the crew, cast, keyword, company and network rows, since a
+  row labelled with the other medium is no longer found by its id. A
+  column added later with a default of 'movie' can hold such rows for
+  series. To count them among the keywords (likewise for the others):
+
+  ```sql
+  SELECT count(*) FROM tmdb_media_keywords k
+  JOIN tmdb_media m ON m.id = k.media_id AND m.media_type = 'tv'
+  WHERE k.media_type = 'movie'
+    AND NOT EXISTS (SELECT 1 FROM tmdb_media x
+                    WHERE x.id = k.media_id AND x.media_type = 'movie');
+  ```
 - The same two titles keep their own embedding. The batched cosine query
   answered by the bare id, for candidates and for seeds, so of a movie
   and a series that share one both got the similarity of whichever row
