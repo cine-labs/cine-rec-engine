@@ -18,8 +18,13 @@ jobs:
   test:
     uses: ./.github/workflows/rust-scoring.yml
 
+  # And everything CI runs: a tag that release.yml holds back publishes no
+  # compiled wheel either.
+  test-ci:
+    uses: ./.github/workflows/ci.yml
+
   sdist:
-    needs: test
+    needs: [test, test-ci]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +41,7 @@ jobs:
           path: dist/*.tar.gz
 
   wheels:
-    needs: test
+    needs: [test, test-ci]
     strategy:
       fail-fast: false
       matrix:

@@ -29,8 +29,11 @@ jobs:
   test:
     uses: ./.github/workflows/ci.yml
 
+  test-rust:
+    uses: ./.github/workflows/rust-scoring.yml
+
   publish:
-    needs: test
+    needs: [test, test-rust]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -88,7 +91,7 @@ jobs:
   # block GHCR.
   # Consumers: docker pull ghcr.io/cine-labs/cine-rec-engine:X.Y.Z
   docker:
-    needs: test
+    needs: [test, test-rust]
     runs-on: ubuntu-latest
     permissions:
       contents: read
