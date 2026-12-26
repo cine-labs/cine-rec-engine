@@ -232,13 +232,23 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
                 out[sid] = picked
         return out
 
+    async def semantic_by_key(pool, seeds, candidates, **kwargs):
+        # the same canned answers, for the statement that knows the medium
+        by_id = await semantic(pool, [sid for sid, _ in seeds],
+                               list(dict.fromkeys(cid for cid, _ in candidates)), **kwargs)
+        return {seed: {cand: by_id[seed[0]][cand[0]] for cand in candidates
+                       if cand[0] in by_id[seed[0]]}
+                for seed in seeds if seed[0] in by_id}
+
     async def synced(_pool, seeds):
         sync_calls.append(sorted(seeds))
 
     async def register_vector(_conn):
         return None
 
+    # by bare id: what 1.3.1 called, and what its values are recorded with
     _patch_everywhere(monkeypatch, "semantic_overview_similarity_batch", semantic)
+    _patch_everywhere(monkeypatch, "semantic_similarity_by_key", semantic_by_key)
     _patch_everywhere(monkeypatch, "ensure_seeds_synced", synced)
     _patch_everywhere(monkeypatch, "start_background_sync",
                       lambda *_a, **_k: sync_calls.append("background"))

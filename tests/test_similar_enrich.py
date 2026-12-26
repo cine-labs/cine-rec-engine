@@ -26,7 +26,7 @@ def _state(candidates, seeds=(155,), **kwargs) -> SimilarState:
         seed_infos=[{"id": i, "media_type": "movie", "genres": ["Crime"]} for i in seeds],
         candidates=list(candidates),
         seen_keys={(c["id"], c["media_type"]) for c in candidates},
-        seed_sim_by_seed={155: {(1, "movie"): 0.9}},
+        seed_sim_by_seed={(155, "movie"): {(1, "movie"): 0.9}},
     )
 
 
@@ -101,14 +101,14 @@ def _fakes(monkeypatch, **overrides) -> list:
         calls.append(("enrich", list(keys)))
         return {key: {"director_ids": [key[0] * 100]} for key in keys}
 
-    async def semantic(pool, seed_ids, candidate_ids, columns=None, weights=None,
+    async def semantic(pool, seeds, candidates, columns=None, weights=None,
                        seed_vectors=None):
-        calls.append(("semantic", list(seed_ids), list(candidate_ids), columns, weights,
+        calls.append(("semantic", list(seeds), list(candidates), columns, weights,
                       seed_vectors))
         return {}
 
     fakes = dict(enrich_by_key=enrich,
-                 semantic_overview_similarity_batch=semantic)
+                 semantic_similarity_by_key=semantic)
     fakes.update(overrides)
     for name, fn in fakes.items():
         monkeypatch.setattr(stage, name, fn)
@@ -123,7 +123,8 @@ async def test_the_recalled_candidates_are_enriched_then_measured(monkeypatch):
 
     assert calls == [
         ("enrich", [(1, "movie"), (2, "tv")]),
-        ("semantic", [155], [1, 2], ["embedding_minilm"], [1.0], None),
+        ("semantic", [(155, "movie")], [(1, "movie"), (2, "tv")], ["embedding_minilm"], [1.0],
+         None),
     ]
     assert st.enriched == {(1, "movie"): {"director_ids": [100]},
                            (2, "tv"): {"director_ids": [200]}}
@@ -143,48 +144,44 @@ async def test_the_process_default_measures_no_column_and_the_callers_vectors_pa
 async def test_measured_similarities_fill_the_harvested_ones_in_without_replacing_them(
         monkeypatch):
     async def semantic(*_args, **_kwargs):
-        return {155: {1: 0.1, 2: 0.4}, 27205: {2: 0.7}}
+        return {(155, "movie"): {(1, "movie"): 0.1, (2, "movie"): 0.4},
+                (27205, "movie"): {(2, "movie"): 0.7}}
 
-    _fakes(monkeypatch, semantic_overview_similarity_batch=semantic)
+    _fakes(monkeypatch, semantic_similarity_by_key=semantic)
     st = _state([_row(1), _row(2)], seeds=(155, 27205))
 
     await stage.enrich_pool(_Svc(), st)
 
-    assert st.seed_sim_by_seed == {155: {(1, "movie"): 0.9, (2, "movie"): 0.4},
-                                   27205: {(2, "movie"): 0.7}}
+    assert st.seed_sim_by_seed == {(155, "movie"): {(1, "movie"): 0.9, (2, "movie"): 0.4},
+                                   (27205, "movie"): {(2, "movie"): 0.7}}
 
 
-async def test_a_measured_similarity_by_bare_id_reaches_both_titles_with_that_id(
-        monkeypatch):
-    """The cosine queries answer by bare id; the movie and the series that
-    share it each get it under their own key, and the KNN harvest of one
-    of them is not replaced."""
-    calls = _fakes(monkeypatch, semantic_overview_similarity_batch=None)
+async def test_two_titles_with_one_id_are_measured_apart(monkeypatch):
+    """The movie and the series that share an id each get their own
+    cosine, and the KNN harvest of one of them is not replaced."""
+    async def semantic(pool, seeds, candidates, **_kwargs):
+        assert candidates == [(42, "movie"), (42, "tv")]
+        return {(155, "movie"): {(42, "movie"): 0.2, (42, "tv"): 0.3}}
 
-    async def semantic(pool, seed_ids, candidate_ids, **_kwargs):
-        calls.append(("semantic", list(candidate_ids)))
-        return {155: {42: 0.3}}
-
-    monkeypatch.setattr(stage, "semantic_overview_similarity_batch", semantic)
+    _fakes(monkeypatch, semantic_similarity_by_key=semantic)
     st = _state([_row(42), _row(42, "tv")])
-    st.seed_sim_by_seed = {155: {(42, "movie"): 0.9}}
+    st.seed_sim_by_seed = {(155, "movie"): {(42, "movie"): 0.9}}
 
     await stage.enrich_pool(_Svc(), st)
 
-    assert ("semantic", [42]) in calls  # each id asked once
-    assert st.seed_sim_by_seed == {155: {(42, "movie"): 0.9, (42, "tv"): 0.3}}
+    assert st.seed_sim_by_seed == {(155, "movie"): {(42, "movie"): 0.9, (42, "tv"): 0.3}}
 
 
 async def test_a_failing_measurement_leaves_the_harvested_similarities(monkeypatch):
     async def boom(*_args, **_kwargs):
         raise RuntimeError("no vector extension")
 
-    _fakes(monkeypatch, semantic_overview_similarity_batch=boom)
+    _fakes(monkeypatch, semantic_similarity_by_key=boom)
     st = _state([_row(1), _row(2)])
 
     await stage.enrich_pool(_Svc(), st)
 
-    assert st.seed_sim_by_seed == {155: {(1, "movie"): 0.9}}
+    assert st.seed_sim_by_seed == {(155, "movie"): {(1, "movie"): 0.9}}
 
 
 async def test_an_empty_pool_measures_nothing(monkeypatch):
@@ -214,7 +211,7 @@ async def test_outside_candidates_join_last_enriched_by_nobody_and_measured_by_n
     assert [c["id"] for c in st.candidates] == [1, 7, 8]
     assert calls == [
         ("enrich", [(1, "movie")]),
-        ("semantic", [155], [1], None, None, None),
+        ("semantic", [(155, "movie")], [(1, "movie")], None, None, None),
     ]
     assert (7, "movie") not in st.enriched
     assert st.candidates[1] is EXTRAS[0]  # the caller's row, tags and cosine included

@@ -97,8 +97,8 @@ class SimilarState:
     seen_keys: Set[MediaKey] = field(default_factory=set)
     # the catalog's enrichment (queries.enrich_by_key)
     enriched: Dict[MediaKey, dict] = field(default_factory=dict)
-    # {seed_id: {(cand_id, media_type): cosine}}
-    seed_sim_by_seed: Dict[int, Dict[MediaKey, float]] = field(default_factory=dict)
+    # {(seed_id, media_type): {(cand_id, media_type): cosine}}
+    seed_sim_by_seed: Dict[MediaKey, Dict[MediaKey, float]] = field(default_factory=dict)
     results: List[dict] = field(default_factory=list)
     # {(cand_id, media_type): {seed_id: score}}
     raw_per_seed: Dict[MediaKey, Dict[int, float]] = field(default_factory=dict)

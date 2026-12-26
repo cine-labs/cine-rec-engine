@@ -388,10 +388,9 @@ async def test_a_seed_with_no_vector_in_the_space_recalls_nothing(monkeypatch):
 async def test_pair_similarity_is_one_query_over_seeds_and_candidates(monkeypatch):
     bound_space = own_space(monkeypatch)
     pool = FakePool(("WITH s AS", [
-        {"seed_id": 1, "cand_id": 10, "sim": 0.8},
-        {"seed_id": 1, "cand_id": 11, "sim": 0.3},
-        {"seed_id": 2, "cand_id": 10, "sim": 0.5},
-    ]))
+        dict(zip(("seed_id", "seed_type", "cand_id", "cand_type", "sim"), row)) for row in (
+            (1, "movie", 10, "movie", 0.8), (1, "movie", 11, "movie", 0.3),
+            (2, "tv", 10, "tv", 0.5))]))
     got = await spaces.pair_similarity(
         pool, bound_space, [(1, "movie"), (2, "tv")], [(10, "movie"), (11, "movie"), (10, "tv")])
 
@@ -399,7 +398,8 @@ async def test_pair_similarity_is_one_query_over_seeds_and_candidates(monkeypatc
     assert sql.count("FROM ext_crew_layer.vectors") == 2
     assert "(s.v <=> c.v)" in sql and "s.v IS NOT NULL AND c.v IS NOT NULL" in sql
     assert args == ([1, 2], ["movie", "tv"], [10, 11, 10], ["movie", "movie", "tv"])
-    assert got == {1: {10: 0.8, 11: 0.3}, 2: {10: 0.5}}
+    assert got == {(1, "movie"): {(10, "movie"): 0.8, (11, "movie"): 0.3},
+                   (2, "tv"): {(10, "tv"): 0.5}}
 
 
 async def test_nothing_to_compare_means_no_query(monkeypatch):
@@ -482,7 +482,7 @@ async def test_the_similarity_a_knn_row_carries_is_harvested(monkeypatch):
     assemble_pool(st)
     assert st.channel_names[1] == "KNN" and st.channel_rows[1] == [[canned]]
     assert st.candidates == [canned]
-    assert st.seed_sim_by_seed == {1: {(4242, "movie"): 0.95}}
+    assert st.seed_sim_by_seed == {(1, "movie"): {(4242, "movie"): 0.95}}
 
 
 async def test_enrich_pool_takes_the_layers_cosine_and_keeps_what_knn_harvested(monkeypatch):
@@ -490,24 +490,25 @@ async def test_enrich_pool_takes_the_layers_cosine_and_keeps_what_knn_harvested(
 
     async def cosine(pool, space, seeds, cands):
         seen.append((seeds, cands))
-        return {1: {11: 0.4, 4242: 0.1}}
+        return {(1, "movie"): {(11, "movie"): 0.4, (4242, "movie"): 0.1}}
 
     async def refuse(*_args, **_kwargs):
         raise AssertionError("the engine's cosine query must not run for a layer's table")
 
     monkeypatch.setattr(spaces, "pair_similarity", cosine)
     monkeypatch.setattr(stage_six, "enrich_by_key", nothing)
-    monkeypatch.setattr(stage_six, "semantic_overview_similarity_batch", refuse)
+    monkeypatch.setattr(stage_six, "semantic_similarity_by_key", refuse)
     own_tables(monkeypatch, **{f"{LAYER}__{OWN}": OWN_TABLE})
     req = resolve_request([1], rec_model=f"{LAYER}.v", layers=await registry_with(own()))
     st = state_for(req, cands=((11, "movie"), (4242, "movie")))
-    st.seed_sim_by_seed = {1: {(4242, "movie"): 0.95}}  # what the KNN channel already knew
+    # what the KNN channel already knew
+    st.seed_sim_by_seed = {(1, "movie"): {(4242, "movie"): 0.95}}
 
     await stage_six.enrich_pool(SimpleNamespace(pool=None), st)
 
     assert seen == [([(1, "movie")], [(11, "movie"), (4242, "movie")])]
     # the harvested value stands
-    assert st.seed_sim_by_seed == {1: {(4242, "movie"): 0.95, (11, "movie"): 0.4}}
+    assert st.seed_sim_by_seed == {(1, "movie"): {(4242, "movie"): 0.95, (11, "movie"): 0.4}}
 
 
 @pytest.fixture()
@@ -529,7 +530,7 @@ async def test_a_catalog_space_runs_through_the_engines_queries_like_a_registere
         seen.setdefault("cosine", []).append((tuple(columns or ()), tuple(weights or ())))
         return {}
 
-    _patch_everywhere(monkeypatch, "semantic_overview_similarity_batch", cosine)
+    _patch_everywhere(monkeypatch, "semantic_similarity_by_key", cosine)
     monkeypatch.setattr("cine_rec_engine.similar.recall.generate_knn_candidates", knn)
     # The public reference space's own column, declared by a layer instead
     await pipeline_harness.enable_layers(monkeypatch, StubLayer(
@@ -558,7 +559,7 @@ async def test_a_layer_table_space_feeds_the_knn_channel_and_the_cosine(pipeline
 
     async def cosine(pool, space, seeds, cands):
         asked.append((space.name, seeds))
-        return {seeds[0][0]: {4242: 0.5}}
+        return {seeds[0]: {(4242, "movie"): 0.5}}
 
     async def refuse(*_args, **_kwargs):
         raise AssertionError("the engine's own queries must not run for a layer's table")
@@ -566,7 +567,7 @@ async def test_a_layer_table_space_feeds_the_knn_channel_and_the_cosine(pipeline
     monkeypatch.setattr(spaces, "knn", knn)
     monkeypatch.setattr(spaces, "pair_similarity", cosine)
     monkeypatch.setattr("cine_rec_engine.similar.recall.generate_knn_candidates", refuse)
-    _patch_everywhere(monkeypatch, "semantic_overview_similarity_batch", refuse)
+    _patch_everywhere(monkeypatch, "semantic_similarity_by_key", refuse)
     await pipeline_harness.enable_layers(monkeypatch, StubLayer(LAYER, spaces=(own(),)))
 
     rows = await pipeline_run(_NoCache(), rec_model=f"{LAYER}.v")

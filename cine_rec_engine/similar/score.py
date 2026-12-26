@@ -48,6 +48,7 @@ def score_candidates(st: SimilarState) -> None:
     results: List[dict] = []
     # Per-entity profiles built ONCE (not once per pair) + the request's
     # weights as a list — the pair loop below is pure set ops + math.
+    seed_keys = [media_key(seed) for seed in seed_infos]
     seed_profiles = [_svc._entity_profile(seed, None) for seed in seed_infos]
     w_list = list(req.score_weights.values()) if req.score_weights \
         else _svc.HEURISTIC_ACTIVE_LIST
@@ -61,8 +62,9 @@ def score_candidates(st: SimilarState) -> None:
 
         seed_score_map: dict[int, float] = {}
         weighted_scores: list[float] = []
-        for si, ((seed, w), sp) in enumerate(zip(zip(seed_infos, weights), seed_profiles)):
-            overview_sim = seed_sim_by_seed.get(seed["id"], {}).get(ckey, 0.0)
+        for si, (seed, seed_key, w, sp) in enumerate(
+                zip(seed_infos, seed_keys, weights, seed_profiles)):
+            overview_sim = seed_sim_by_seed.get(seed_key, {}).get(ckey, 0.0)
             # `score`, not `s`: a seed is a dict — one name, one type
             # keeps checkers honest.
             score = _svc._score_pair_fast(

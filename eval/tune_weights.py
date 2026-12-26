@@ -155,14 +155,13 @@ async def materialize(pool, judgments: list, use_embeddings: bool = True,
     async def fetch(columns, weights):
         out = {}
         for mt, sids in seeds_by_type.items():
-            cids = cands_by_type.get(mt, [])
-            if not cids:
-                continue
-            by_seed = await scoring.semantic_overview_similarity_batch(
-                pool, sids, cids, columns=columns, weights=weights)
-            for sid, cmap in by_seed.items():
-                for cid, s in cmap.items():
-                    out[((sid, mt), (cid, mt))] = s
+            by_seed = await scoring.semantic_similarity_by_key(
+                pool, [(i, mt) for i in sids],
+                [(i, mt) for i in cands_by_type.get(mt, [])],
+                columns=columns, weights=weights)
+            for seed, sims in by_seed.items():
+                for cand, s in sims.items():
+                    out[(seed, cand)] = s
         return out
 
     sim: dict = {}

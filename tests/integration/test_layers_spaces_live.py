@@ -175,8 +175,9 @@ async def test_pair_similarity_is_the_cosine_of_each_pair(own_table, titles):
     got = await spaces.pair_similarity(
         own_table, space, [(seed, "movie"), (999, "movie")], [(near, "movie"), (side, "movie")])
 
-    assert got == {seed: {near: pytest.approx(0.8, abs=1e-6), side: pytest.approx(0.0, abs=1e-6)}}
-    assert 999 not in got  # a seed with no vector in the space
+    assert got == {(seed, "movie"): {(near, "movie"): pytest.approx(0.8, abs=1e-6),
+                                    (side, "movie"): pytest.approx(0.0, abs=1e-6)}}
+    assert (999, "movie") not in got  # a seed with no vector in the space
 
 
 async def test_the_engine_finds_the_neighbours_of_a_layer_space(own_table, titles):

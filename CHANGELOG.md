@@ -16,8 +16,18 @@ versions follow [SemVer](https://semver.org/).
   layers' contract kit and the weight tuner. The genre and auteur
   channels no longer drop one of two such titles. A title whose id is
   not shared scores as before.
+- The same two titles keep their own embedding. The batched cosine query
+  answered by the bare id, for candidates and for seeds, so of a movie
+  and a series that share one both got the similarity of whichever row
+  came last. It is measured by (id, media_type) now, in the engine's
+  space and in one on a layer's own table.
+- `eval/tune_weights.py` hands a layer's features the overview cosine it
+  measured; they were always given 0.
 
 ### Added
+- `scoring.semantic_similarity_by_key(pool, seeds, candidates)`: the
+  batched cosine by (id, media_type). `semantic_overview_similarity_batch`
+  keeps its signature and its answer by bare id.
 - `queries.enrich_by_key(pool, keys)`: the enrichment by
   (id, media_type). `enrich_candidates_batch` keeps its signature and
   its answer by bare id; its docstring says what that cannot hold.

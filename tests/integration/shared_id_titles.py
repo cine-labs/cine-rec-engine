@@ -3,7 +3,8 @@ real database.
 
 Everything about the two differs — people, keywords, companies, language,
 collection, embedding — and the seed movie (SEED) has a lot in common
-with the series and nothing with the movie but the genre. So a lookup by
+with the series and nothing with the movie but the genre. All three are
+popular enough for the genre channel to recall them. So a lookup by
 the bare id shows: the movie takes the series' data, and its score.
 
 `add` puts the three titles in, `remove` takes them out. The Rust parity
@@ -86,7 +87,7 @@ async def _add_title(conn, medium: str, tid: int, t: dict, emb_column: str) -> N
         conn,
         f"INSERT INTO {{t_{fact}}} (id, {name}, original_language, overview, {day},"
         f" vote_average, vote_count, popularity, {emb_column}{extra})"
-        f" VALUES ($1, $2, $3, $4, $5::text::date, 8.0, 5000, 10.0, $6::text::vector{value})"
+        f" VALUES ($1, $2, $3, $4, $5::text::date, 8.0, 5000, 900.0, $6::text::vector{value})"
         " ON CONFLICT DO NOTHING",
         tid, t["title"], t["lang"], t["title"], t["date"], vector)
 
