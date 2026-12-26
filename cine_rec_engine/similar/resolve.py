@@ -173,7 +173,7 @@ def build_cache_key(svc, req: SimilarRequest) -> str:
         f":xc={extra_tag}"
         f":fl={filters_fingerprint(req.session_filters)}"
         f":cs={_caller_seed_fingerprint(req.seed_info_override, req.seed_vectors)}"
-        f":v=5"  # cache format version — bump on any result-shape change
+        f":v=6"  # cache format version — bump on any result-shape change
     )
 
 

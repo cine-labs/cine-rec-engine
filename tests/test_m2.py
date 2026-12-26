@@ -235,7 +235,7 @@ class TestByText:
                 assert seeds == [text_query.VIRTUAL_SEED_ID]
                 return []
 
-        async def fake_popular(pool, limit=120, filters=None):
+        async def fake_popular(pool, limit=120, filters=None, failures=None):
             return [{"tmdb_id": 1, "via": "text"}]
 
         monkeypatch.setattr(q, "generate_popular_candidates", fake_popular)
@@ -324,12 +324,12 @@ class TestDiscoverRow:
             return [0.1, 0.2]
 
         async def fake_discovery(pool, uvec, exclude_ids, limit=60,
-                                 emb_column=None):
+                                 emb_column=None, filters=None, failures=None):
             assert exclude_ids == [80]
             return [{"tmdb_id": 777, "media_type": "movie",
                      "title": "Far Out", "knn_similarity": 0.7}]
 
-        async def fake_top_genres(pool, user_id, limit=3):
+        async def fake_top_genres(pool, user_id, limit=3, failures=None):
             return [80]
 
         monkeypatch.setattr(uv, "ensure_user_vector", fake_ensure)
@@ -351,7 +351,7 @@ class TestDiscoverRow:
                             max_age_hours=None):
             return None
 
-        async def fake_top_genres(pool, user_id, limit=3):
+        async def fake_top_genres(pool, user_id, limit=3, failures=None):
             return [80]
 
         monkeypatch.setattr(uv, "ensure_user_vector", no_vector)

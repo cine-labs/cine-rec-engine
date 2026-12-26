@@ -57,6 +57,7 @@ async def recommend_for_user(
     explore: Optional[float] = None,
     user_context: Optional[dict] = None,
     sync_mode: Optional[str] = None,
+    filters: Optional[dict] = None,
 ) -> dict:
     """§F end-to-end: user_id in, personalized list out.
 
@@ -85,6 +86,12 @@ async def recommend_for_user(
     (e.g. "minilm"): the vector, the ANN recall, and the scorer's
     cosine all run in that space's embedding column for the whole
     request; unknown/absent → the default space.
+
+    filters: the session filters of find_similar (year_min, year_max,
+    genre_ids, exclude_genre_ids, max_runtime), applied to the recall
+    before scoring. One that cannot be read raises FilterUnavailable
+    (the server answers 503) — never a list that holds what the caller
+    asked to leave out.
     """
     # generate_user_vector_candidates is patched by tests on the SERVICE
     # namespace — resolve it through the module at call time
@@ -177,6 +184,7 @@ async def recommend_for_user(
         extra_factory=extra_factory,
         extra_limit=60,
         sync_mode=sync_mode,
+        filters=filters,
     )
 
     why: dict = {}

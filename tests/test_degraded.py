@@ -1,9 +1,13 @@
 """What a failure on the way does to an answer: a failure that may pass is
 a warning, a `degraded` answer and a minute in the cache; a vector input
 that is not installed is one warning and a line in /health and /metrics.
+A page row (/v1/page) and /by-text say the same of their own reads.
 """
 
 from __future__ import annotations
+
+import sys
+from types import SimpleNamespace
 
 import asyncpg
 import pytest
@@ -14,10 +18,13 @@ import pipeline_harness
 import snapshot_harness as h
 from cine_rec_engine import cache as cache_mod
 from cine_rec_engine import find_similar as fs
-from cine_rec_engine import metrics, queries, vector_status
+from cine_rec_engine import metrics, queries, text_query, vector_status
+from cine_rec_engine.page import compose_page
 from cine_rec_engine.serve import create_app
 from cine_rec_engine.service import RecommendationService, similar_answer
 from cine_rec_engine.similar import enrich, recall
+from cine_rec_engine.similar.resolve import build_cache_key, resolve_request
+from cine_rec_engine.text_query import by_text
 
 
 @pytest.fixture()
@@ -45,6 +52,9 @@ class _Cache(cache_mod._TTLCache):
     async def set(self, key, value, ttl=None):
         self.ttls.append(ttl)
         await super().set(key, value, ttl=ttl)
+
+    def keys(self) -> list:
+        return list(self._data)
 
 
 @pytest.fixture()
@@ -114,6 +124,236 @@ async def test_find_similar_still_returns_the_list(engine, monkeypatch):
     rows = await engine.find_similar(27205, limit=20)
     assert isinstance(rows, list)
     assert rows == (await fs.find_similar_detailed(engine, 27205, limit=20)).results
+
+
+# --- page rows (/v1/page) ---------------------------------------------------
+
+
+def _page_row(medium: str = "movie", tmdb_id: int = 5) -> dict:
+    """One row in the shape the direct page rows answer."""
+    return {"tmdb_id": tmdb_id, "title": "T", "title_en": "T",
+            "media_type": medium, "rating": 8.0, "vote_count": 100,
+            "popularity": 99.0, "poster_path": None, "release_year": 2001}
+
+
+class _Lost:
+    """A pool whose reads are lost until `up` is set; then every medium
+    answers one row. `side` names the only medium that is lost."""
+
+    def __init__(self, side=None) -> None:
+        self.side = side
+        self.up = False
+
+    def acquire(self):
+        return h._Acquire(self)
+
+    async def fetch(self, sql, *_args):
+        if (self.side is None or self.side in sql) and not self.up:
+            raise ConnectionError("connection lost")
+        return [_page_row("tv" if "tmdb_tv" in sql else "movie")]
+
+
+class _Answers:
+    """A pool that answers one row to every read."""
+
+    def acquire(self):
+        return h._Acquire(self)
+
+    async def fetch(self, sql, *_args):
+        return [_page_row("tv" if "tmdb_tv" in sql else "movie")]
+
+
+def _row_keys(cache) -> list:
+    """The page rows' cache keys (the per-user watched sets share the cache)."""
+    return [k for k in cache.keys() if k.startswith("page:row:")]
+
+
+@pytest.mark.parametrize("rows", ["trending:80", "hidden_gems"])
+async def test_a_page_row_whose_read_was_lost_is_shown_degraded_and_not_kept(
+        engine, warnings, rows):
+    pool = _Lost(side="tmdb_movies")  # the movie side is lost, the series answers
+    engine.pool = pool
+
+    short = await compose_page(engine, rows=rows, row_limit=6)
+    (row,) = short["rows"]
+    assert [t["media_type"] for t in row["titles"]] == ["tv"]  # what was read
+    assert short["degraded"] is True
+    assert _row_keys(engine.cache) == []  # a row read from a lost database is not kept
+    (said,) = warnings  # the query layer's one line
+    assert "connection lost" in said
+
+    pool.up = True  # the database is back
+    whole = await compose_page(engine, rows=rows, row_limit=6)
+    assert whole["degraded"] is False
+    assert [t["media_type"] for t in whole["rows"][0]["titles"]] == ["movie", "tv"]
+    assert len(_row_keys(engine.cache)) == 1  # and this one is kept
+
+
+async def test_a_page_row_over_a_missing_table_is_empty_not_degraded(engine, warnings):
+    class NoTable:
+        def acquire(self):
+            return h._Acquire(self)
+
+        async def fetch(self, *_args):
+            raise asyncpg.UndefinedTableError('relation "tmdb_movies" does not exist')
+
+    engine.pool = NoTable()
+    page = await compose_page(engine, rows="trending:80")
+    assert page["rows"] == [] and page["degraded"] is False
+    assert warnings == []  # a state of the installation: a debug line
+
+
+async def test_a_discover_row_whose_read_was_lost_is_degraded_and_not_kept(
+        engine, monkeypatch, warnings):
+    import cine_rec_engine.user_vector as uv
+
+    async def vector(*_args, **_kwargs):
+        return [0.1, 0.2]
+
+    async def top_genres(_pool, _user_id, limit=3, failures=None):
+        return [80]
+
+    monkeypatch.setattr(uv, "ensure_user_vector", vector)
+    monkeypatch.setattr(queries, "top_user_genre_ids", top_genres)
+    pool = _Lost()
+    engine.pool = pool
+
+    page = await compose_page(engine, user_id=42, rows="discover")
+    assert page["rows"] == [] and page["degraded"] is True
+    assert _row_keys(engine.cache) == []
+    (said,) = warnings  # the user-context reads that failed say it at debug
+    assert "connection lost" in said
+
+    pool.up = True
+    page = await compose_page(engine, user_id=42, rows="discover")
+    assert page["degraded"] is False and [r["kind"] for r in page["rows"]] == ["discover"]
+    assert _row_keys(engine.cache) == ["page:row:discover:u=42:n=12:fl=none"]
+
+
+async def test_a_user_context_that_could_not_be_read_degrades_the_page(
+        engine, monkeypatch, warnings):
+    """The rows built on it are shown, but a row read without the user's
+    scope must not be kept under the key of a row read with it."""
+    import cine_rec_engine.user_vector as uv
+
+    async def lost(*_args, **_kwargs):
+        raise ConnectionError("vector store lost")
+
+    async def reports(_pool, _user_id, limit=3, failures=None):
+        failures.append(ConnectionError("genre stats lost"))
+        return []
+
+    monkeypatch.setattr(uv, "ensure_user_vector", lost)
+    monkeypatch.setattr(queries, "top_user_genre_ids", reports)
+    engine.pool = _Answers()
+
+    page = await compose_page(engine, user_id=42, rows="hidden_gems,discover")
+    assert [r["kind"] for r in page["rows"]] == ["hidden_gems"]
+    assert page["degraded"] is True
+    assert _row_keys(engine.cache) == []
+    assert warnings == ["page: user vector for 42 failed: ConnectionError('vector store lost')"]
+
+    page = await compose_page(engine, user_id=42, rows="trending:80")
+    assert [r["kind"] for r in page["rows"]] == ["trending"]  # not built on the context
+    assert _row_keys(engine.cache) == ["page:row:trend:g=80:n=12:fl=none"]  # so it is kept
+
+
+# --- /by-text ---------------------------------------------------------------
+
+
+class _TextService:
+    """A stand-in engine: similar_answer asks it through find_similar and
+    never calls its lists degraded."""
+
+    pool = object()
+
+    async def find_similar(self, seeds, **kwargs):
+        return [{"tmdb_id": 1, "media_type": "movie", "title": "A"}]
+
+
+@pytest.fixture()
+def encoder(monkeypatch):
+    """Set the encoder the process is configured with (None: none)."""
+    def configure(fn) -> None:
+        if fn is None:
+            monkeypatch.delenv("CINE_REC_ENCODER", raising=False)
+        else:
+            monkeypatch.setenv("CINE_REC_ENCODER", "fake_enc:encode")
+            monkeypatch.setitem(sys.modules, "fake_enc", SimpleNamespace(encode=fn))
+        text_query._encoder_cache.clear()
+
+    yield configure
+    text_query._encoder_cache.clear()
+
+
+async def test_an_encoder_that_fails_degrades_by_text_and_still_answers(
+        encoder, monkeypatch, warnings):
+    def broken(_text):
+        raise RuntimeError("encoder down")
+
+    encoder(broken)
+
+    async def popular(pool, limit=120, filters=None, failures=None):
+        return [{"tmdb_id": 1, "via": "text"}]
+
+    monkeypatch.setattr(queries, "generate_popular_candidates", popular)
+    out = await by_text(_TextService(), "a heist")
+    assert out["results"] and out["vector_used"] is False
+    assert out["degraded"] is True
+    (said,) = warnings
+    assert "encoder down" in said
+
+
+async def test_a_failed_vector_recall_degrades_by_text(encoder, monkeypatch, warnings):
+    encoder(lambda text: [0.1, 0.2])
+    monkeypatch.setattr(queries, "generate_user_vector_candidates", _boom)
+
+    async def popular(pool, limit=120, filters=None, failures=None):
+        return [{"tmdb_id": 1, "via": "text"}]
+
+    monkeypatch.setattr(queries, "generate_popular_candidates", popular)
+    out = await by_text(_TextService(), "a heist")
+    assert out["results"] and out["degraded"] is True
+    assert "connection lost" in warnings[0]
+
+
+async def test_a_popular_recall_that_was_lost_degrades_by_text(encoder, warnings):
+    encoder(None)
+    svc = _TextService()
+    svc.pool = _Lost()
+    out = await by_text(svc, "a heist")
+    assert out["results"] and out["degraded"] is True
+    assert len(warnings) == 2 and all("connection lost" in w for w in warnings)  # a side each
+
+
+@pytest.mark.parametrize("recall", ["no encoder", "no embedding column"])
+async def test_what_is_not_installed_does_not_degrade_by_text(
+        encoder, monkeypatch, warnings, recall):
+    async def popular(pool, limit=120, filters=None, failures=None):
+        return [{"tmdb_id": 1, "via": "text"}]
+
+    monkeypatch.setattr(queries, "generate_popular_candidates", popular)
+    if recall == "no encoder":
+        encoder(None)
+    else:
+        encoder(lambda text: [0.1, 0.2])
+
+        async def no_column(pool, uvec, limit=60, emb_column=None):
+            return []  # what the recall answers without the column
+
+        monkeypatch.setattr(queries, "generate_user_vector_candidates", no_column)
+
+    out = await by_text(_TextService(), "a heist")
+    assert out["results"] and out["degraded"] is False
+    assert warnings == []
+
+
+# --- the cache key ----------------------------------------------------------
+
+
+def test_the_cache_key_carries_the_new_format_version():
+    key = build_cache_key(pipeline_harness.Svc(None), resolve_request(27205, limit=20))
+    assert key.endswith(":v=6")
 
 
 # --- not installed ----------------------------------------------------------

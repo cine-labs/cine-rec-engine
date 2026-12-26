@@ -1294,8 +1294,53 @@ async def apply_recall_filters(pool, candidates: list, filters: dict) -> list:
                 eligible |= {(r["id"], "tv") for r in rows}
     except Exception as e:
         raise FilterUnavailable(f"the session filters failed: {e!r}") from e
-    return [c for c in candidates
-            if (c["id"], c.get("media_type")) in eligible]
+    # media_key: a row without a media_type is a movie here as everywhere
+    # else — `(c["id"], None)` would drop it however eligible it is
+    return [c for c in candidates if media_key(c) in eligible]
+
+
+# A table, a column or an object the installation does not have: a state
+# of the installation, not a read that failed.
+_NOT_INSTALLED = (asyncpg.UndefinedTableError, asyncpg.UndefinedColumnError,
+                  asyncpg.UndefinedObjectError)
+
+
+def _failed(what: str, e: Exception, failures: Optional[list]) -> None:
+    """Say what a failed read was. What is not installed is a debug line
+    and no failure; anything else may pass, so it is a warning and is
+    appended to `failures` — the caller shows the answer degraded."""
+    if isinstance(e, _NOT_INSTALLED):
+        logger.debug(f"{what} degraded: {e}")
+        return
+    logger.warning(f"{what} failed: {e!r}")
+    if failures is not None:
+        failures.append(e)
+
+
+def _filter_clauses(filters: Optional[dict], params: list, *,
+                    date_col: str, genre_map: str, genre_col: str,
+                    id_col: str, runtime_col: Optional[str] = None) -> List[str]:
+    """The session filters as WHERE clauses for one medium, appending
+    their parameters to `params` so each `$N` stays in step with it.
+    `runtime_col` is None for a series — the tv schema has no runtime."""
+    f_ = filters or {}
+    clauses: List[str] = []
+    if f_.get("year_min") is not None:
+        params.append(f_["year_min"])
+        clauses.append(f"EXTRACT(YEAR FROM {date_col}) >= ${len(params)}")
+    if f_.get("year_max") is not None:
+        params.append(f_["year_max"])
+        clauses.append(f"EXTRACT(YEAR FROM {date_col}) <= ${len(params)}")
+    for key, negation in (("genre_ids", ""), ("exclude_genre_ids", "NOT ")):
+        if f_.get(key):
+            params.append(f_[key])
+            clauses.append(
+                f"{negation}EXISTS (SELECT 1 FROM {genre_map} g "
+                f"WHERE g.{genre_col} = {id_col} AND g.genre_id = ANY(${len(params)}))")
+    if runtime_col and f_.get("max_runtime") is not None:
+        params.append(f_["max_runtime"])
+        clauses.append(f"{runtime_col} <= ${len(params)}")
+    return clauses
 
 
 # ---------------------------------------------------------------------------
@@ -1307,9 +1352,11 @@ HIDDEN_GEMS_VOTES_MAX = 2000   # above this it's a hit, not hidden
 HIDDEN_GEMS_VOTES_MIN = 30     # below this is 12-votes noise
 
 
-async def top_user_genre_ids(pool, user_id: int, limit: int = 3) -> list:
+async def top_user_genre_ids(pool, user_id: int, limit: int = 3,
+                             failures: Optional[list] = None) -> list:
     """The user's top genre clusters by weighted watch share. Degrades
-    to [] — the caller falls back to global rows."""
+    to [] — the caller falls back to global rows; a read that failed on
+    the way (not a missing table) is appended to `failures`."""
     try:
         rows = await db.fetch(pool,
             """SELECT genre_id, SUM(weighted_sum) AS w
@@ -1318,7 +1365,8 @@ async def top_user_genre_ids(pool, user_id: int, limit: int = 3) -> list:
             user_id, limit,
         )
         return [r["genre_id"] for r in rows]
-    except Exception:
+    except Exception as e:
+        _failed(f"top user genres for {user_id}", e, failures)
         return []
 
 
@@ -1342,13 +1390,15 @@ async def genre_names_for_ids(pool, genre_ids: list) -> set:
 
 async def generate_popular_candidates(
     pool, limit: int = 120, filters: Optional[dict] = None,
+    failures: Optional[list] = None,
 ) -> List[dict]:
     """Popularity slice above the vote floor — the /by-text recall
     fallback when no encoder is configured (RFC §3 Phase B). Rows carry
     via="text" so the genre gate exempts them. Deterministic; degrades
-    to []."""
+    to []. `failures`: errors that may pass are appended here; the
+    answer is what was read."""
     rows = await _gem_or_trending_rows(
-        pool, limit, None, filters, mode="popular")
+        pool, limit, None, filters, mode="popular", failures=failures)
     for r in rows:
         r["id"] = r["tmdb_id"]  # internal recall-pool shape (find_similar)
         r["via"] = "text"
@@ -1366,7 +1416,7 @@ _DISCOVERY_RECALL = """
         FROM {t_tmdb_movies} m
         WHERE m.{emb} IS NOT NULL AND m.vote_average >= 5.5
           AND NOT EXISTS (SELECT 1 FROM {t_tmdb_movie_genres_map} g
-                          WHERE g.movie_id = m.id AND g.genre_id = ANY($2))
+                          WHERE g.movie_id = m.id AND g.genre_id = ANY($2)){movie_filters}
         UNION ALL
         SELECT t.id, t.name, t.name AS title_en, 'tv'::text,
                t.overview, t.overview,
@@ -1377,44 +1427,61 @@ _DISCOVERY_RECALL = """
         FROM {t_tmdb_tv} t
         WHERE t.{emb} IS NOT NULL AND t.vote_average >= 5.5
           AND NOT EXISTS (SELECT 1 FROM {t_tmdb_tv_genres_map} g
-                          WHERE g.tv_id = t.id AND g.genre_id = ANY($2))
+                          WHERE g.tv_id = t.id AND g.genre_id = ANY($2)){series_filters}
     ) d
     ORDER BY d.knn_similarity DESC, d.id ASC
-    LIMIT $3
+    LIMIT {limit_param}
 """
 
 
 async def generate_discovery_candidates(
     pool, user_vector: list, exclude_genre_ids: list,
     limit: int = 60, emb_column: Optional[str] = None,
+    filters: Optional[dict] = None, failures: Optional[list] = None,
 ) -> List[dict]:
     """The dedicated discovery row (RFC §2): titles NEAREST the user
     vector among those OUTSIDE her top genre clusters — novel by the
-    SQL exclusion, relevant by ANN distance. Deterministic; degrades
-    to [] (missing column/extension/tables)."""
-    import asyncpg as _asyncpg
-
+    SQL exclusion, relevant by ANN distance. The session filters, when
+    given, are read inside the statement, before its LIMIT (a filter
+    applied after it would cut the row short). Deterministic; degrades
+    to [] (missing column/extension/tables). `failures`: errors that
+    may pass are appended here; with filters such an error is
+    FilterUnavailable, as for the other page rows. A column that is not
+    installed leaves the row empty, filters or not."""
     if not _knn_available(emb_column):
         return []
     from .config import EMBEDDING_COLUMN
 
     col = emb_column or EMBEDDING_COLUMN
-    try:
-        from pgvector.asyncpg import register_vector
-    except ImportError:
-        return []
+    # one parameter list for both arms: the clauses number into it
+    params: list = [user_vector, sorted(set(exclude_genre_ids)) or [0]]
+    movies = _filter_clauses(
+        filters, params, date_col="m.release_date",
+        genre_map=tables.name("tmdb_movie_genres_map"),
+        genre_col="movie_id", id_col="m.id", runtime_col="m.runtime")
+    series = _filter_clauses(
+        filters, params, date_col="t.first_air_date",
+        genre_map=tables.name("tmdb_tv_genres_map"),
+        genre_col="tv_id", id_col="t.id")
+    # resolve() swaps the {t_*} placeholders first — so the filter slots
+    # are named without that prefix, and the clauses (resolved table
+    # names included) are filled in by the format after it
+    sql = tables.resolve(_DISCOVERY_RECALL).format(
+        emb=col,
+        movie_filters="".join(f"\n          AND {c}" for c in movies),
+        series_filters="".join(f"\n          AND {c}" for c in series),
+        limit_param=f"${len(params) + 1}",
+    )
     try:
         async with pool.acquire() as conn:
-            try:
-                await register_vector(conn)
-            except Exception:
-                return []
-            rows = await db.fetch(conn,
-                tables.resolve(_DISCOVERY_RECALL).format(emb=col),
-                user_vector, sorted(set(exclude_genre_ids)) or [0], limit,
-            )
-    except (_asyncpg.UndefinedColumnError, _asyncpg.UndefinedObjectError,
-            _asyncpg.UndefinedTableError, Exception):
+            if not await attach_codec(conn):
+                return []  # no pgvector here: a state of the installation
+            rows = await db.fetch(conn, sql, *params, limit)
+    except Exception as e:
+        if filters and not isinstance(e, _NOT_INSTALLED):
+            raise FilterUnavailable(
+                f"page row (discover) with session filters failed: {e!r}") from e
+        _failed("page row (discover)", e, failures)
         return []
     out = []
     for r in rows:
@@ -1427,32 +1494,39 @@ async def generate_discovery_candidates(
 
 async def generate_hidden_gems(
     pool, limit: int = 12, genre_ids: Optional[list] = None,
-    filters: Optional[dict] = None,
+    filters: Optional[dict] = None, failures: Optional[list] = None,
 ) -> List[dict]:
     """High-rated, under-seen titles (optionally inside given genres).
 
     Ranked rating DESC, votes ASC — the better AND lesser-known a title
     is, the higher. Deterministic. Degrades to [] when tables are
     missing. Rows are API-shaped (tmdb_id, rating, ...), not scored.
+    `failures`: errors that may pass are appended here; the answer is
+    what was read.
     """
     return await _gem_or_trending_rows(
-        pool, limit, genre_ids, filters, mode="gems")
+        pool, limit, genre_ids, filters, mode="gems", failures=failures)
 
 
 async def generate_trending_genre(
     pool, genre_id: int, limit: int = 12,
-    filters: Optional[dict] = None,
+    filters: Optional[dict] = None, failures: Optional[list] = None,
 ) -> List[dict]:
     """Most-popular titles in one genre, above the per-medium vote
-    floor. Deterministic (popularity DESC, id ASC). Degrades to []."""
+    floor. Deterministic (popularity DESC, id ASC). Degrades to [].
+    `failures`: errors that may pass are appended here; the answer is
+    what was read."""
     return await _gem_or_trending_rows(
-        pool, limit, [genre_id], filters, mode="trending")
+        pool, limit, [genre_id], filters, mode="trending", failures=failures)
 
 
-async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[dict]:
+async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode,
+                                failures: Optional[list] = None) -> List[dict]:
     """The rows of one page row. A failing read costs its side of the row
     — unless the caller asked for filters: then it is FilterUnavailable,
-    as for the recall pool."""
+    as for the recall pool. What failed on the way (and may pass) is
+    appended to `failures`: the caller shows the answer degraded and
+    keeps it out of the cache."""
     per_medium = max(limit, 1)
     out: List[dict] = []
 
@@ -1471,24 +1545,9 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[d
             where.append(
                 f"EXISTS (SELECT 1 FROM {gmap} g WHERE g.{gcol} = m.id "
                 f"AND g.genre_id = ANY(${len(p)}))")
-        f_ = filters or {}
-        if f_.get("year_min") is not None:
-            p.append(f_["year_min"])
-            where.append(f"EXTRACT(YEAR FROM {date_col}) >= ${len(p)}")
-        if f_.get("year_max") is not None:
-            p.append(f_["year_max"])
-            where.append(f"EXTRACT(YEAR FROM {date_col}) <= ${len(p)}")
-        if f_.get("genre_ids"):
-            p.append(f_["genre_ids"])
-            where.append(f"EXISTS (SELECT 1 FROM {gmap} g WHERE g.{gcol} = m.id "
-                         f"AND g.genre_id = ANY(${len(p)}))")
-        if f_.get("exclude_genre_ids"):
-            p.append(f_["exclude_genre_ids"])
-            where.append(f"NOT EXISTS (SELECT 1 FROM {gmap} g WHERE g.{gcol} = m.id "
-                         f"AND g.genre_id = ANY(${len(p)}))")
-        if media_type == "movie" and f_.get("max_runtime") is not None:
-            p.append(f_["max_runtime"])
-            where.append(f"runtime <= ${len(p)}")
+        where += _filter_clauses(
+            filters, p, date_col=date_col, genre_map=gmap, genre_col=gcol,
+            id_col="m.id", runtime_col="runtime" if media_type == "movie" else None)
         order = ("vote_average DESC, vote_count ASC, id ASC" if mode == "gems"
                  else "popularity DESC, id ASC")
         return [dict(r) for r in await db.fetch(conn,
@@ -1505,7 +1564,7 @@ async def _gem_or_trending_rows(pool, limit, genre_ids, filters, mode) -> List[d
     def degrade(what: str, e: Exception) -> None:
         if filters:
             raise FilterUnavailable(f"{what} with session filters failed: {e!r}") from e
-        logger.debug(f"{what} degraded: {e}")
+        _failed(what, e, failures)
 
     movies: List[dict] = []
     tvs: List[dict] = []

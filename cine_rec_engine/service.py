@@ -222,13 +222,16 @@ class RecommendationService:
         explore: Optional[float] = None,
         user_context: Optional[dict] = None,
         sync_mode: Optional[str] = None,
+        filters: Optional[dict] = None,
     ) -> dict:
         """§F end-to-end: user_id in, personalized list out:
-        delegates to recommend.recommend_for_user."""
+        delegates to recommend.recommend_for_user. `filters` is the
+        session-filter dict of find_similar (see that docstring)."""
         return await _recommend.recommend_for_user(
             self, user_id, limit=limit, randomness=randomness,
             vector_space=vector_space, include_why=include_why,
-            explore=explore, user_context=user_context, sync_mode=sync_mode)
+            explore=explore, user_context=user_context, sync_mode=sync_mode,
+            filters=filters)
 
     async def _seed_info_for(self, seed: tuple) -> Optional[dict]:
         """Full info dict for one (id, media_type) seed (why rendering).

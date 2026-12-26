@@ -216,15 +216,17 @@ class TestPage:
     def page_client(self, monkeypatch):
         import cine_rec_engine.queries as q
 
-        async def fake_gems(pool, limit=12, genre_ids=None, filters=None):
+        async def fake_gems(pool, limit=12, genre_ids=None, filters=None,
+                            failures=None):
             return [{"tmdb_id": 9, "media_type": "movie", "rating": 8.1,
                      "title": "G", "title_en": "G"}]
 
-        async def fake_trending(pool, genre_id, limit=12, filters=None):
+        async def fake_trending(pool, genre_id, limit=12, filters=None,
+                                failures=None):
             return [{"tmdb_id": 5, "media_type": "movie", "title": "T",
                      "title_en": "T"}]
 
-        async def fake_top_genres(pool, user_id, limit=3):
+        async def fake_top_genres(pool, user_id, limit=3, failures=None):
             return [80]
 
         monkeypatch.setattr(q, "generate_hidden_gems", fake_gems)

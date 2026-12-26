@@ -64,7 +64,7 @@ versions follow [SemVer](https://semver.org/).
   kept one media type per id, so the pair became the series twice. The
   list is now balanced between both, each has its own scores, and a
   weight by id in `seed_weights` applies to both. The cache keeps the
-  per-seed scores by "<id>:<media_type>" and its format version is 5:
+  per-seed scores by "<id>:<media_type>" and its format version is 6:
   entries written before are not read.
 - On a version tag, the PyPI release, the container image and the Rust
   wheels each wait for both test workflows, Python's and Rust's, to pass
@@ -82,12 +82,23 @@ versions follow [SemVer](https://semver.org/).
   `/v1/by-text`, read only the years; they read the genres and the
   runtime too. An outside row that is not in the catalog cannot be
   checked, and a request with filters leaves it out.
+- `/v1/page` hands its filters to the `top_picks` and `discover` rows too;
+  they ignored them. `recommend_for_user` takes `filters`, as
+  `find_similar` does. A candidate without a `media_type` is a movie for
+  the filters, as everywhere else, and is no longer always left out.
 - **Session filters that fail are an error.** When the filter query
   failed, `find_similar(filters=...)` returned the unfiltered list, so a
   request for "no horror" could get horror. `queries.FilterUnavailable`
   (a `RuntimeError`) is raised instead, and the HTTP routes answer 503;
   the page's filtered rows and `/v1/by-text` do the same. Requests
   without filters are not affected.
+- A row of `/v1/page` whose read fails is a warning, marks the page
+  `degraded` and is not cached. It was an empty row, kept for ten
+  minutes. A page whose user vector or top genres cannot be read is
+  degraded too.
+- `/v1/by-text` is `degraded` when the encoder, the vector recall or the
+  popularity fallback fails. No encoder, or no embedding column, is the
+  documented fallback and is not.
 - The Rust crates follow: two seeds that share an id, `degraded` in the
   compute result, and an error for filters that cannot be read. A failed
   overview cosine there degrades the answer, where it failed the request.

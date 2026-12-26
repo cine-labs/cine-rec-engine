@@ -146,17 +146,19 @@ def patched_rows(monkeypatch):
 
     calls = {}
 
-    async def fake_gems(pool, limit=12, genre_ids=None, filters=None):
+    async def fake_gems(pool, limit=12, genre_ids=None, filters=None,
+                        failures=None):
         calls["gems"] = (genre_ids, filters)
         return [{"tmdb_id": 9, "media_type": "movie", "rating": 8.1,
                  "title": "G"}]
 
-    async def fake_trending(pool, genre_id, limit=12, filters=None):
+    async def fake_trending(pool, genre_id, limit=12, filters=None,
+                            failures=None):
         calls["trending"] = (genre_id, filters)
         return [{"tmdb_id": 5, "media_type": "movie", "popularity": 99.0,
                  "title": "T"}]
 
-    async def fake_top_genres(pool, user_id, limit=3):
+    async def fake_top_genres(pool, user_id, limit=3, failures=None):
         calls["top_genres"] = user_id
         return [80]
 
@@ -193,7 +195,8 @@ class TestComposePage:
     async def test_failing_row_omitted_page_survives(self, patched_rows):
         import cine_rec_engine.queries as q
 
-        async def exploding(pool, genre_id, limit=12, filters=None):
+        async def exploding(pool, genre_id, limit=12, filters=None,
+                            failures=None):
             raise RuntimeError("genre table gone")
 
         orig = q.generate_trending_genre

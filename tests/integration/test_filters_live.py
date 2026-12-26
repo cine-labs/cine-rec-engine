@@ -1,17 +1,24 @@
 """Session filters over the demo catalog: whatever brings a title, a title
-the filters exclude is not in the answer."""
+the filters exclude is not in the answer — the direct page rows, and
+top_picks, which is recommend_for_user.
+"""
 
 from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from cine_rec_engine import find_similar as fs
 from cine_rec_engine import queries
+from cine_rec_engine.page import compose_page
 from cine_rec_engine.text_query import by_text
+from cine_rec_engine.user_stats import record_event
 
 pytestmark = pytest.mark.integration
 
 FILTERS = {"exclude_genre_ids": [18], "max_runtime": 130, "year_min": 1990}
+HISTORY_USER = 990007  # inserted by the test below, forgotten after it
 
 
 @pytest.fixture()
@@ -52,3 +59,46 @@ async def test_the_page_rows_read_the_genres_and_the_runtime(env):
                  await queries.generate_popular_candidates(pool, 60, filters=FILTERS)):
         assert rows
         assert await _excluded(pool, rows) == []
+
+
+async def _give_history(pool, user_id: int) -> None:
+    """Three watched titles: enough for a persona, so top_picks has seeds."""
+    now = datetime.now(timezone.utc)
+    for i, (tid, mt) in enumerate([(155, "movie"), (27205, "movie"), (1396, "tv")]):
+        await record_event(pool, dict(
+            user_id=user_id, tmdb_id=tid, media_type=mt,
+            watched_at=now - timedelta(days=1 + i),
+            watched_sec=8000, duration_sec=8000, completed=True))
+
+
+async def _forget(pool, user_id: int) -> None:
+    for table in ("user_vectors", "user_title_stats", "user_stats",
+                  "user_watch_events", "user_feedback", "user_genre_stats"):
+        await pool.execute(f"DELETE FROM {table} WHERE user_id = $1", user_id)
+
+
+async def test_top_picks_on_the_page_read_the_filters(env):
+    """The one page row that is not direct SQL: /v1/page hands its filters
+    to recommend_for_user, which hands them to find_similar."""
+    pool = env["pool"]
+    await _forget(pool, HISTORY_USER)
+    await _give_history(pool, HISTORY_USER)
+    try:
+        plain = await compose_page(env["service"], user_id=HISTORY_USER,
+                                   rows="top_picks", row_limit=30)
+        plain_titles = [t for row in plain["rows"] for t in row["titles"]]
+        assert await _excluded(pool, plain_titles)  # there is something to exclude
+
+        page = await compose_page(env["service"], user_id=HISTORY_USER,
+                                  rows="top_picks", row_limit=30, filters=FILTERS)
+        titles = [t for row in page["rows"] for t in row["titles"]]
+        assert [row["kind"] for row in page["rows"]] == ["top_picks"]
+        assert titles, "top_picks came back empty"
+        assert await _excluded(pool, titles) == []
+
+        # the same row through its own entry point
+        out = await env["service"].recommend_for_user(HISTORY_USER, limit=30, filters=FILTERS)
+        assert out["reason"] == "personalized" and out["results"]
+        assert await _excluded(pool, out["results"]) == []
+    finally:
+        await _forget(pool, HISTORY_USER)
