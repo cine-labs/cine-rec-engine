@@ -28,6 +28,12 @@ versions follow [SemVer](https://semver.org/).
   keeps the query's order between equally popular titles.
 - `eval/tune_weights.py` hands a layer's features the overview cosine it
   measured; they were always given 0.
+- The pre-commit hook is found: its file is now `.pre-commit-config.yaml`.
+- README: the scorer has 28 features, 22 of them with learned weights.
+
+### Changed
+- On a version tag, the PyPI release, the container image and the Rust
+  wheels wait for the test workflows to pass on the tagged commit.
 
 ### Added
 - `scoring.semantic_similarity_by_key(pool, seeds, candidates)`: the

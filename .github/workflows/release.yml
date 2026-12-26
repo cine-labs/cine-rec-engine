@@ -24,7 +24,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Everything CI runs, on the tagged commit: nothing is published from a
+  # tag whose tests fail.
+  test:
+    uses: ./.github/workflows/ci.yml
+
   publish:
+    needs: test
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -77,11 +83,12 @@ jobs:
         with:
           attestations: true
 
-  # Official container image — same tag gate as PyPI (vX.Y.Z), but
-  # independent of Trusted Publishing so a PyPI config mismatch cannot
+  # Official container image — same tag gate as PyPI (vX.Y.Z) and the
+  # same tests, but independent of Trusted Publishing so a PyPI config mismatch cannot
   # block GHCR.
   # Consumers: docker pull ghcr.io/cine-labs/cine-rec-engine:X.Y.Z
   docker:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -13,7 +13,13 @@ permissions:
   contents: write
 
 jobs:
+  # The extension's own tests, on the tagged commit: no wheel is built
+  # from a tag whose tests fail.
+  test:
+    uses: ./.github/workflows/rust-scoring.yml
+
   sdist:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +36,7 @@ jobs:
           path: dist/*.tar.gz
 
   wheels:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
