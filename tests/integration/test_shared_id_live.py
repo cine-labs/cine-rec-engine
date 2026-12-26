@@ -9,7 +9,7 @@ import pytest
 import shared_id_titles as titles
 from cine_rec_engine import cache as cache_mod
 from cine_rec_engine import find_similar as fs
-from cine_rec_engine import queries, scoring
+from cine_rec_engine import db, queries, scoring
 from cine_rec_engine.similar import recall
 
 pytestmark = pytest.mark.integration
@@ -111,3 +111,76 @@ async def test_the_bare_id_form_still_answers_by_id_with_the_series(shared):
     got = await scoring.semantic_overview_similarity_batch(
         shared["pool"], [titles.SEED], [titles.SHARED], **COLUMN)
     assert got == {titles.SEED: {titles.SHARED: pytest.approx(0.6)}}
+
+
+def _vector(x: float, y: float) -> list:
+    return [x, y] + [0.0] * 382
+
+
+async def test_a_given_seed_vector_stands_in_for_one_the_catalog_lacks(shared):
+    """`seed_vectors` is what a caller computed for a seed whose own
+    column is NULL: the cosines are measured from it."""
+    pool, seed = shared["pool"], (titles.SEED, "movie")
+    await db.execute(pool, "UPDATE {t_tmdb_movies} SET embedding_minilm = NULL WHERE id = $1",
+                     titles.SEED)
+    keys = [MOVIE, SERIES]
+    assert await scoring.semantic_similarity_by_key(pool, [seed], keys, **COLUMN) == {}
+
+    given = {titles.SEED: {"embedding_minilm": _vector(1.0, 0.0)}}
+    got = await scoring.semantic_similarity_by_key(
+        pool, [seed], keys, **COLUMN, seed_vectors=given)
+    assert got == {seed: {MOVIE: pytest.approx(0.9, abs=1e-3), SERIES: pytest.approx(0.6)}}
+    got = await scoring.semantic_overview_similarity_batch(
+        pool, [titles.SEED], [titles.SHARED], **COLUMN, seed_vectors=given)
+    assert got == {titles.SEED: {titles.SHARED: pytest.approx(0.6)}}
+    # and the form for one seed, which reads both media of a bare id
+    got = await scoring.semantic_overview_similarity(
+        pool, titles.SEED, [titles.SEED, 1396], **COLUMN, seed_vectors=given[titles.SEED])
+    assert titles.SEED not in got and 0.0 <= got[1396] <= 1.0
+
+
+async def test_a_given_vector_serves_a_seed_that_is_not_in_the_catalog(shared):
+    """/by-text's seed is virtual: id 0, no row anywhere."""
+    got = await scoring.semantic_similarity_by_key(
+        shared["pool"], [(0, "movie")], [MOVIE, SERIES], **COLUMN,
+        seed_vectors={0: {"embedding_minilm": _vector(0.0, 1.0)}})
+    assert got == {(0, "movie"): {MOVIE: pytest.approx(0.436, abs=1e-3),
+                                  SERIES: pytest.approx(0.8)}}
+
+
+async def test_a_given_vector_joins_the_columns_the_seed_has(shared):
+    """A seed with only part of the blend: the given column is blended
+    with the stored one, and no candidate is lost for it. The other seed
+    of the request keeps its stored vectors."""
+    pool, seed = shared["pool"], (titles.SEED, "movie")
+    for table in ("tmdb_movies", "tmdb_tv"):
+        await db.execute(pool, f"ALTER TABLE {{t_{table}}} ADD COLUMN embedding_blend vector(384)")
+    try:
+        for table in ("tmdb_movies", "tmdb_tv"):
+            await db.execute(
+                pool, f"UPDATE {{t_{table}}} SET embedding_blend = embedding_minilm"
+                      " WHERE id = $1", titles.SHARED)
+        blend = dict(columns=["embedding_minilm", "embedding_blend"], weights=[3.0, 1.0])
+        given = {titles.SEED: {"embedding_blend": _vector(0.0, 1.0)}}
+        got = await scoring.semantic_similarity_by_key(
+            pool, [seed, MOVIE], [SERIES], **blend, seed_vectors=given)
+        assert got[seed] == {SERIES: pytest.approx(0.75 * 0.6 + 0.25 * 0.8)}
+        plain = await scoring.semantic_similarity_by_key(pool, [MOVIE], [SERIES], **blend)
+        assert got[MOVIE] == plain[MOVIE]
+    finally:
+        for table in ("tmdb_movies", "tmdb_tv"):
+            await db.execute(pool, f"ALTER TABLE {{t_{table}}} DROP COLUMN embedding_blend")
+
+
+async def test_find_similar_scores_with_the_given_vector(shared):
+    """The whole path: a seed whose embedding was given scores its
+    candidates as the same seed with the embedding stored."""
+    stored = await _scores(shared)
+    await db.execute(shared["pool"],
+                     "UPDATE {t_tmdb_movies} SET embedding_minilm = NULL WHERE id = $1",
+                     titles.SEED)
+    without = await _scores(shared)
+    given = await _scores(
+        shared, seed_vectors={titles.SEED: {"embedding_minilm": _vector(1.0, 0.0)}})
+    assert without[MOVIE] != stored[MOVIE]
+    assert given[MOVIE] == stored[MOVIE]

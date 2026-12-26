@@ -441,12 +441,10 @@ async def semantic_overview_similarity(
 
         seed_vecs = {c: (seed_row[c] if seed_row else None) for c in cols}
         if seed_vectors:
-            import numpy as _np
-
             for c in cols:
                 override = seed_vectors.get(c)
-                if override:
-                    seed_vecs[c] = _np.asarray(override, dtype=_np.float32)
+                if override is not None and len(override):
+                    seed_vecs[c] = list(override)
         if all(v is None for v in seed_vecs.values()):
             return {}
 
@@ -520,14 +518,17 @@ async def semantic_similarity_by_key(
     and answered by (tmdb_id, media_type): a movie and a series that share
     an id have an embedding each.
 
-    One round trip per blend column, whatever the number of seeds. Same
-    blend math and the same skip rule as `semantic_overview_similarity`:
-    a candidate needs every column that is active for the seed (a NULL
-    similarity drops the pair). Returns {seed: {candidate: sim}}; seeds
-    with no usable vector are omitted.
+    One round trip per blend column, whatever the number of seeds, and
+    one more per vector in `seed_vectors`. Same blend math and the same
+    skip rule as `semantic_overview_similarity`: a candidate needs every
+    column that is active for the seed (a NULL similarity drops the
+    pair). Returns {seed: {candidate: sim}}; seeds with no usable vector
+    are omitted.
 
-    `seed_vectors` is keyed by bare id, as `find_similar` takes it, and
-    stands for the seed with that id in either medium.
+    `seed_vectors` ({id: {column: vector}}) is keyed by bare id, as
+    `find_similar` takes it, and stands for the seed with that id in
+    either medium. A given vector is used instead of the stored one, and
+    the seed needs no row in the catalog.
     """
     return await _pair_similarities(
         pool, _by_medium(seeds), _by_medium(candidates), columns, weights, seed_vectors)
@@ -607,9 +608,19 @@ async def _pair_similarities(
 
         seed_vecs: Dict[MediaKey, Dict[str, object]] = {
             (row["id"], row["media_type"]): {c: row[c] for c in cols} for row in seed_rows}
-        for (sid, _mt), vecs in seed_vecs.items():
-            overrides = (seed_vectors or {}).get(sid) or {}
-            vecs.update({c: v for c, v in overrides.items() if v})
+        # The vectors the caller gave: they win over the stored ones, and
+        # are all there is for a seed the catalog does not hold.
+        given: Dict[MediaKey, Dict[str, list]] = {}
+        if seed_vectors:
+            stored_ids = {sid for sid, _mt in seed_vecs}
+            for ids, mt in zip(seeds, ("movie", "tv")):
+                for sid in ids:
+                    vectors = {c: v for c, v in (seed_vectors.get(sid) or {}).items()
+                               if c in col_weights and v is not None and len(v)}
+                    key = (sid, mt)
+                    if vectors and (key in seed_vecs or sid not in stored_ids):
+                        given[key] = vectors
+                        seed_vecs.setdefault(key, {}).update(vectors)
 
         usable = {
             key: vecs for key, vecs in seed_vecs.items()
@@ -619,10 +630,22 @@ async def _pair_similarities(
             return {}
 
         # One cross-join query per column with at least one usable seed:
-        # seeds × candidates cosine pairs computed server-side.
+        # seeds × candidates cosine pairs computed server-side. A given
+        # vector is not in the tables, so it takes a query of its own.
         sims_by_col: Dict[str, Dict[MediaKey, Dict[MediaKey, float]]] = {}
         for col in cols:
-            if not any(vecs.get(col) is not None for vecs in usable.values()):
+            by_seed = sims_by_col.setdefault(col, {})
+            for seed, vectors in given.items():
+                if col not in vectors:
+                    continue
+                try:
+                    by_seed[seed] = await _similarities_to_vector(
+                        conn, col, vectors[col], candidates)
+                except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError):
+                    return {}
+            stored = [key for key, vecs in usable.items()
+                      if vecs.get(col) is not None and col not in given.get(key, {})]
+            if not stored:
                 continue
             try:
                 rows = await db.fetch(conn,
@@ -634,11 +657,10 @@ async def _pair_similarities(
                     CROSS JOIN {_fact_emb_titles(col, '$3', '$4')} c
                     WHERE s.{col} IS NOT NULL AND c.{col} IS NOT NULL
                     """,
-                    *_by_medium(usable), *candidates,
+                    *_by_medium(stored), *candidates,
                 )
             except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError):
                 return {}
-            by_seed = sims_by_col.setdefault(col, {})
             for r in rows:
                 by_seed.setdefault((r["seed_id"], r["seed_type"]), {})[
                     (r["cand_id"], r["cand_type"])] = float(r["sim"])
@@ -658,6 +680,22 @@ async def _pair_similarities(
         if per_cand:
             out[seed] = per_cand
     return out
+
+
+async def _similarities_to_vector(
+    conn, col: str, vector: list, candidates: _IdsByMedium,
+) -> Dict[MediaKey, float]:
+    """The cosine of each candidate's `col` to one vector."""
+    rows = await db.fetch(conn,
+        f"""
+        SELECT c.id AS cand_id, c.media_type AS cand_type,
+               GREATEST(0.0, 1 - (c.{col} <=> $1::vector)) AS sim
+        FROM {_fact_emb_titles(col, '$2', '$3')} c
+        WHERE c.{col} IS NOT NULL
+        """,
+        list(vector), *candidates,
+    )
+    return {(r["cand_id"], r["cand_type"]): float(r["sim"]) for r in rows}
 
 
 def _modality(genres, original_language) -> str:

@@ -525,6 +525,8 @@ fn embedding_missing(e: &DbError) -> bool {
 /// Python); `default_column` is EMBEDDING_COLUMN — the caller owns
 /// config, this layer stays config-free. `seed_vectors` is keyed by
 /// bare id, as in Python, and stands for the seed in either medium.
+/// GAP: a given vector marks its column active but is not compared with
+/// the candidates, as Python does; every caller passes None.
 ///
 /// DEVIATION (documented): Python reads the seed VECTORS and keeps
 /// them in memory; downstream only tests them for None. We decode and

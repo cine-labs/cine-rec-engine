@@ -34,7 +34,15 @@ versions follow [SemVer](https://semver.org/).
   and a series that share one both got the similarity of whichever row
   came last. It is measured by (id, media_type) now, in the engine's
   space and in one on a layer's own table.
-- Both fixes are in the Rust crates too (`rust/db`, `rust/service`), with
+- `find_similar(seed_vectors=...)` is used. The batched cosine query read
+  the seed's embedding from the catalog only, so a given vector counted
+  for nothing — and for a seed that has some of the blend's columns it
+  took the similarity of every candidate away, since the given column
+  had no pairs. Each given vector is now compared with the candidates,
+  and it works for a seed that is not in the catalog (`/by-text` with an
+  encoder). A request without `seed_vectors` scores as before. The Rust
+  service takes no `seed_vectors`.
+- The first two fixes are in the Rust crates too (`rust/db`, `rust/service`), with
   two parity cases on a movie and a series that share id 69557. The Rust
   side also matches cinematic tags on (id, media_type) when the table
   carries the column, as Python has since 1.4.0, and the auteur channel
