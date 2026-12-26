@@ -5,7 +5,7 @@
 
 use std::path::Path;
 
-use cine_rec_db::recall::{enrich_candidates_batch, generate_candidates, generate_knn_candidates};
+use cine_rec_db::recall::{enrich_by_key, generate_candidates, generate_knn_candidates};
 use cine_rec_db::recall2::{
     fetch_embeddings_batch, generate_director_candidates, generate_director_candidates_batch,
     generate_discovery_candidates, generate_popular_candidates, generate_tmdb_rec_candidates,
@@ -274,21 +274,16 @@ async fn live_parity_replays_python_fields() {
     assert_eq!(got, want, "embeddings keys");
 
     // enrichment (spot fields per candidate)
-    let ids: Vec<i64> = same.iter().take(25).map(|c| c.id).collect();
-    let mts: Vec<String> = same
-        .iter()
-        .take(25)
-        .map(|c| c.media_type.clone().unwrap_or_default())
-        .collect();
-    let enr = enrich_candidates_batch(&db, &ids, Some(&mts))
-        .await
-        .unwrap();
+    let keys: Vec<_> = same.iter().take(25).map(|c| c.key()).collect();
+    let enr = enrich_by_key(&db, &keys).await.unwrap();
     let py_enr = cases["enrich"].as_object().unwrap();
     assert_eq!(enr.len(), py_enr.len(), "enrich: bundle count");
     for (k, want) in py_enr {
         let id: i64 = k.parse().unwrap();
-        let got = enr
-            .get(&id)
+        let got = keys
+            .iter()
+            .find(|key| key.0 == id)
+            .and_then(|key| enr.get(key))
             .unwrap_or_else(|| panic!("enrich missing {id}"));
         assert_eq!(
             got.director.as_deref(),

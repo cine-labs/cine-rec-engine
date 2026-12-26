@@ -65,7 +65,7 @@ def caller(monkeypatch):
     async def register_vector(_conn):
         return None
 
-    _patch_everywhere(monkeypatch, "semantic_overview_similarity_batch", semantic)
+    _patch_everywhere(monkeypatch, "semantic_similarity_by_key", semantic)
     _patch_everywhere(monkeypatch, "ensure_seeds_synced", synced)
     monkeypatch.setattr("pgvector.asyncpg.register_vector", register_vector)
     monkeypatch.setattr(cache_mod, "_client", None)

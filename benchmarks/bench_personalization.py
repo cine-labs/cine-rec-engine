@@ -170,19 +170,19 @@ def _install_probes():
     for n in ("generate_candidates", "generate_knn_candidates",
               "generate_tmdb_rec_candidates", "generate_tmdb_rec_candidates_batch",
               "generate_director_candidates", "generate_director_candidates_batch", "generate_user_vector_candidates",
-              "enrich_candidates_batch", "get_movie_info_batch"):
+              "enrich_by_key", "get_movie_info_batch"):
         if hasattr(Q, n):
             _wrap_async(Q, n, key="q:" + n)
     _wrap_async(SC, "semantic_overview_similarity", key="q:semantic_overview_similarity")
-    if hasattr(SC, "semantic_overview_similarity_batch"):
-        _wrap_async(SC, "semantic_overview_similarity_batch",
-                    key="q:semantic_overview_similarity_batch")
+    if hasattr(SC, "semantic_similarity_by_key"):
+        _wrap_async(SC, "semantic_similarity_by_key",
+                    key="q:semantic_similarity_by_key")
     # service.py imported some names before our patch — rebind there too
     for n in ("generate_candidates", "generate_knn_candidates",
               "generate_tmdb_rec_candidates", "generate_tmdb_rec_candidates_batch",
-              "generate_director_candidates", "generate_director_candidates_batch", "enrich_candidates_batch",
+              "generate_director_candidates", "generate_director_candidates_batch", "enrich_by_key",
               "get_movie_info_batch", "semantic_overview_similarity",
-              "semantic_overview_similarity_batch",
+              "semantic_similarity_by_key",
               "generate_user_vector_candidates"):
         if hasattr(S, n):
             setattr(S, n, getattr(Q if hasattr(Q, n) else SC, n))

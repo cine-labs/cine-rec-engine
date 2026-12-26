@@ -184,7 +184,7 @@ def _pair_inputs(st: Any, provider: Any) -> PairInputs:
     `feature_vector` call per pair, so they are built only for a provider
     that asked for them."""
     cands = st.candidates
-    overview = [[st.seed_sim_by_seed.get(seed["id"], {}).get(key_of(cand), 0.0)
+    overview = [[st.seed_sim_by_seed.get(key_of(seed), {}).get(key_of(cand), 0.0)
                  for cand in cands] for seed in st.seed_infos]
     core = None
     if getattr(provider, "needs_core_vector", False):
@@ -196,7 +196,7 @@ def _pair_inputs(st: Any, provider: Any) -> PairInputs:
             for ci, cand in enumerate(cands):
                 genres = cand.get("genres", [])
                 row.append(list(_svc.feature_vector(
-                    cand, st.enriched.get(cand["id"], {}), genres, seed, overview[si][ci])))
+                    cand, st.enriched.get(key_of(cand), {}), genres, seed, overview[si][ci])))
             core.append(row)
     return PairInputs(overview_sim=overview, core_vectors=core)
 
@@ -434,7 +434,8 @@ async def knn(svc: Any, seeds: List[dict], req: Any, limit: int,
                                 return_exceptions=True)
 
 
-async def pair_similarity(svc: Any, st: Any) -> Optional[Dict[int, Dict[int, float]]]:
+async def pair_similarity(
+        svc: Any, st: Any) -> Optional[Dict[MediaKey, Dict[MediaKey, float]]]:
     """Stage 6, the cosine of every (seed, candidate) pair for a space on
     a layer's own table. None when the request's space is the engine's
     own; `{}` when the query failed, as the engine's own answers then."""

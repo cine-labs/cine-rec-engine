@@ -3611,6 +3611,6301 @@
    "raw_per_seed": null
   },
   {
+   "name": "shared_id_one",
+   "spec": {
+    "seeds": [
+     [
+      990557,
+      "movie"
+     ]
+    ],
+    "media_type": null,
+    "limit": 20,
+    "allow_cross_media": false,
+    "seed_weights": null,
+    "emb_column": "embedding_minilm",
+    "knn_ft_enabled": true,
+    "filters": {},
+    "weights": {
+     "active": [
+      10.0,
+      3.0,
+      4.0,
+      0.5,
+      3.0,
+      3.0,
+      3.5,
+      3.5,
+      4.0,
+      2.0,
+      3.0,
+      0.75,
+      1.5,
+      0.5,
+      -1.0,
+      -1.0,
+      1.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      -2.0,
+      1.5,
+      5.0,
+      4.0,
+      2.0,
+      4.0,
+      0.0
+     ],
+     "heuristic27": [
+      10.0,
+      3.0,
+      4.0,
+      0.5,
+      3.0,
+      3.0,
+      3.5,
+      3.5,
+      4.0,
+      2.0,
+      3.0,
+      0.75,
+      1.5,
+      0.5,
+      -1.0,
+      -1.0,
+      1.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      -2.0,
+      1.5,
+      5.0,
+      4.0,
+      2.0,
+      4.0
+     ]
+    },
+    "decay": {
+     "auteur_factors": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "genre_mismatch_factor": 0.5,
+     "mmr_enabled": true,
+     "mmr_lambda": 0.8
+    },
+    "uvec_extra": null
+   },
+   "movie_ratio": 1.0,
+   "results": [
+    {
+     "tmdb_id": 69557,
+     "score": 17.0,
+     "title": "The Movie Of 69557",
+     "title_en": "The Movie Of 69557",
+     "media_type": "movie",
+     "rating": 8.0,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": null,
+     "collection_id": 990700,
+     "release_year": 1991,
+     "director_ids": [
+      990005
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 568332,
+     "score": 10.464,
+     "title": "Taylor Swift: Reputation Stadium Tour",
+     "title_en": "Taylor Swift: Reputation Stadium Tour",
+     "media_type": "movie",
+     "rating": 8.199,
+     "genres": [
+      "Music"
+     ],
+     "poster_path": "/u6oXUTtOuJRPdUgUuPAVVJPSKCo.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      572551
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 40096,
+     "score": 10.809,
+     "title": "A Dog's Will",
+     "title_en": "A Dog's Will",
+     "media_type": "movie",
+     "rating": 8.4,
+     "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/z9Au9XtK0ARzkKGsZCzMkmKgMPf.jpg",
+     "collection_id": 1219938,
+     "release_year": 2000,
+     "director_ids": [
+      102560
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1931,
+     "score": 11.033,
+     "title": "Stomp the Yard",
+     "title_en": "Stomp the Yard",
+     "media_type": "movie",
+     "rating": 7.168,
+     "genres": [
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/dald9tUbRmGQ91CUJnzaBAjjvUf.jpg",
+     "collection_id": 160727,
+     "release_year": 2007,
+     "director_ids": [
+      31119
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 255709,
+     "score": 11.593,
+     "title": "Hope",
+     "title_en": "Hope",
+     "media_type": "movie",
+     "rating": 8.397,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/x9yjkm9gIz5qI5fJMUTfBnWiB2o.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [
+      126809
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 761053,
+     "score": 10.642,
+     "title": "Gabriel's Inferno: Part III",
+     "title_en": "Gabriel's Inferno: Part III",
+     "media_type": "movie",
+     "rating": 8.332,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/fYtHxTxlhzD4QWfEbrC1rypysSD.jpg",
+     "collection_id": 729322,
+     "release_year": 2020,
+     "director_ids": [
+      935563
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 25237,
+     "score": 10.111,
+     "title": "Come and See",
+     "title_en": "Come and See",
+     "media_type": "movie",
+     "rating": 8.19,
+     "genres": [
+      "Drama",
+      "History",
+      "War",
+      "Horror"
+     ],
+     "poster_path": "/qNbMsKVzigERgJUbwf8pKyZogpb.jpg",
+     "collection_id": null,
+     "release_year": 1985,
+     "director_ids": [
+      93406
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 654299,
+     "score": 10.766,
+     "title": "Out of the Clear Blue Sky",
+     "title_en": "Out of the Clear Blue Sky",
+     "media_type": "movie",
+     "rating": 8.277,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Music"
+     ],
+     "poster_path": "/o9cSEHrXzPOO4OIoT9yrdxc216w.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1118818
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 62835,
+     "score": 10.019,
+     "title": "Colombiana",
+     "title_en": "Colombiana",
+     "media_type": "movie",
+     "rating": 6.648,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/rEdGDgRB3gducezNSIyx2lbKQy4.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      75035
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 644479,
+     "score": 10.452,
+     "title": "Dedicated to my ex",
+     "title_en": "Dedicated to my ex",
+     "media_type": "movie",
+     "rating": 8.3,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/xc4bTXVwYNXi10jG9dwcaYt5IpU.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1640511
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 878361,
+     "score": 10.097,
+     "title": "Big George Foreman",
+     "title_en": "Big George Foreman",
+     "media_type": "movie",
+     "rating": 7.627,
+     "genres": [
+      "Drama",
+      "History"
+     ],
+     "poster_path": "/fdVd6thTstt0MQ4dUC1IXiOXpxv.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      66121
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 4982,
+     "score": 10.089,
+     "title": "American Gangster",
+     "title_en": "American Gangster",
+     "media_type": "movie",
+     "rating": 7.595,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/sX9idXDqRUxE5ffww3n3RV5gL55.jpg",
+     "collection_id": null,
+     "release_year": 2007,
+     "director_ids": [
+      578
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 779816,
+     "score": 9.89,
+     "title": "White Bird",
+     "title_en": "White Bird",
+     "media_type": "movie",
+     "rating": 7.829,
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/s2igE99PVBEMsry3qEGEH3rM83K.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      12995
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 614945,
+     "score": 10.255,
+     "title": "Voicemails for Isabelle",
+     "title_en": "Voicemails for Isabelle",
+     "media_type": "movie",
+     "rating": 8.317,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/canZTWSxACSnAluir3dCtMxKpA1.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      1189072
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1330021,
+     "score": 9.663,
+     "title": "Remarkably Bright Creatures",
+     "title_en": "Remarkably Bright Creatures",
+     "media_type": "movie",
+     "rating": 8.4,
+     "genres": [
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/9HcEqn3D4J6b2Z0jK54id9nA0fr.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      1668008
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 157336,
+     "score": 9.313,
+     "title": "Interstellar",
+     "title_en": "Interstellar",
+     "media_type": "movie",
+     "rating": 8.488,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Drama"
+     ],
+     "poster_path": "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 4922,
+     "score": 9.983,
+     "title": "The Curious Case of Benjamin Button",
+     "title_en": "The Curious Case of Benjamin Button",
+     "media_type": "movie",
+     "rating": 7.602,
+     "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance"
+     ],
+     "poster_path": "/26wEWZYt6yJkwRVkjcbwJEFh9IS.jpg",
+     "collection_id": null,
+     "release_year": 2008,
+     "director_ids": [
+      7467
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 68718,
+     "score": 9.457,
+     "title": "Django Unchained",
+     "title_en": "Django Unchained",
+     "media_type": "movie",
+     "rating": 8.2,
+     "genres": [
+      "Drama",
+      "Western"
+     ],
+     "poster_path": "/7oWY8VDWW7thTzWh3OKYRkWUlD5.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [
+      138
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1232449,
+     "score": 10.183,
+     "title": "Young Hearts",
+     "title_en": "Young Hearts",
+     "media_type": "movie",
+     "rating": 8.591,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/iGCtYxfuvXfy0BD5m6p7vKuPOxS.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      1274776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 12493,
+     "score": 9.443,
+     "title": "High and Low",
+     "title_en": "High and Low",
+     "media_type": "movie",
+     "rating": 8.38,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/tgNjemQPG96uIezpiUiXFcer5ga.jpg",
+     "collection_id": null,
+     "release_year": 1963,
+     "director_ids": [
+      5026
+     ],
+     "user_affinity": null
+    }
+   ],
+   "raw_per_seed": null
+  },
+  {
+   "name": "shared_id_both",
+   "spec": {
+    "seeds": [
+     [
+      990557,
+      "movie"
+     ],
+     [
+      43,
+      "tv"
+     ]
+    ],
+    "media_type": null,
+    "limit": null,
+    "allow_cross_media": true,
+    "seed_weights": null,
+    "emb_column": "embedding_minilm",
+    "knn_ft_enabled": true,
+    "filters": {},
+    "weights": {
+     "active": [
+      10.0,
+      3.0,
+      4.0,
+      0.5,
+      3.0,
+      3.0,
+      3.5,
+      3.5,
+      4.0,
+      2.0,
+      3.0,
+      0.75,
+      1.5,
+      0.5,
+      -1.0,
+      -1.0,
+      1.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      -2.0,
+      1.5,
+      5.0,
+      4.0,
+      2.0,
+      4.0,
+      0.0
+     ],
+     "heuristic27": [
+      10.0,
+      3.0,
+      4.0,
+      0.5,
+      3.0,
+      3.0,
+      3.5,
+      3.5,
+      4.0,
+      2.0,
+      3.0,
+      0.75,
+      1.5,
+      0.5,
+      -1.0,
+      -1.0,
+      1.5,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      -2.0,
+      1.5,
+      5.0,
+      4.0,
+      2.0,
+      4.0
+     ]
+    },
+    "decay": {
+     "auteur_factors": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "genre_mismatch_factor": 0.5,
+     "mmr_enabled": true,
+     "mmr_lambda": 0.8
+    },
+    "uvec_extra": null
+   },
+   "movie_ratio": 0.5,
+   "results": [
+    {
+     "tmdb_id": 36189,
+     "score": 12.646,
+     "title": "Boris",
+     "title_en": "Boris",
+     "media_type": "tv",
+     "rating": 8.581,
+     "genres": [
+      "Comedy"
+     ],
+     "poster_path": "/iR7ufink0F23Wx19SetKaYqhjAZ.jpg",
+     "collection_id": null,
+     "release_year": 2007,
+     "director_ids": [
+      227918,
+      126624,
+      210768,
+      227919
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1931,
+     "score": 11.858,
+     "title": "Stomp the Yard",
+     "title_en": "Stomp the Yard",
+     "media_type": "movie",
+     "rating": 7.168,
+     "genres": [
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/dald9tUbRmGQ91CUJnzaBAjjvUf.jpg",
+     "collection_id": 160727,
+     "release_year": 2007,
+     "director_ids": [
+      31119
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 62914,
+     "score": 11.711,
+     "title": "Merlí",
+     "title_en": "Merlí",
+     "media_type": "tv",
+     "rating": 8.597,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/wQaGnuwIHhmB1jgY6CM3rJgScYR.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      1475420
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 69557,
+     "score": 11.625,
+     "title": "The Series Of 69557",
+     "title_en": "The Series Of 69557",
+     "media_type": "tv",
+     "rating": 8.0,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": null,
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      990012
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 94796,
+     "score": 11.59,
+     "title": "Crash Landing on You",
+     "title_en": "Crash Landing on You",
+     "media_type": "tv",
+     "rating": 8.53,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/fgBNLPr6mC8pxuR79ENAJY4nBmj.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      2971576
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 85077,
+     "score": 11.56,
+     "title": "The Chosen",
+     "title_en": "The Chosen",
+     "media_type": "tv",
+     "rating": 8.808,
+     "genres": [
+      "Drama",
+      "Family",
+      "Action & Adventure"
+     ],
+     "poster_path": "/dqVUFuNrMFWt7uGNWlpo91VKYOI.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1161617,
+     "score": 11.35,
+     "title": "Code 3",
+     "title_en": "Code 3",
+     "media_type": "movie",
+     "rating": 7.092,
+     "genres": [
+      "Drama",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/gIAYMDb5mIAeCAj76q1sRsKjkzo.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      1234970
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 644479,
+     "score": 11.166,
+     "title": "Dedicated to my ex",
+     "title_en": "Dedicated to my ex",
+     "media_type": "movie",
+     "rating": 8.3,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/xc4bTXVwYNXi10jG9dwcaYt5IpU.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1640511
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 68595,
+     "score": 10.966,
+     "title": "Planet Earth II",
+     "title_en": "Planet Earth II",
+     "media_type": "tv",
+     "rating": 8.642,
+     "genres": [
+      "Family",
+      "Documentary"
+     ],
+     "poster_path": "/tUKomxy50suT4MyxjYfOJDkZUq3.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      67589
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1429520,
+     "score": 10.849,
+     "title": "Sidelined 2: Intercepted",
+     "title_en": "Sidelined 2: Intercepted",
+     "media_type": "movie",
+     "rating": 7.068,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/sEIP1pTVXa8BJaYSuVeVG3wFN10.jpg",
+     "collection_id": 1434906,
+     "release_year": 2025,
+     "director_ids": [
+      2681771
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 97186,
+     "score": 10.794,
+     "title": "Love, Victor",
+     "title_en": "Love, Victor",
+     "media_type": "tv",
+     "rating": 8.551,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/pcT1vivabBnBk0tZgVBO1I8aK75.jpg",
+     "collection_id": null,
+     "release_year": 2020,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 568332,
+     "score": 10.779,
+     "title": "Taylor Swift: Reputation Stadium Tour",
+     "title_en": "Taylor Swift: Reputation Stadium Tour",
+     "media_type": "movie",
+     "rating": 8.199,
+     "genres": [
+      "Music"
+     ],
+     "poster_path": "/u6oXUTtOuJRPdUgUuPAVVJPSKCo.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      572551
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 276161,
+     "score": 10.683,
+     "title": "Teach You a Lesson",
+     "title_en": "Teach You a Lesson",
+     "media_type": "tv",
+     "rating": 9.383,
+     "genres": [
+      "Drama",
+      "Action & Adventure",
+      "Comedy"
+     ],
+     "poster_path": "/fMECSPrTmRClSViMsXFYmiYIcWP.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      1856374
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1232449,
+     "score": 10.675,
+     "title": "Young Hearts",
+     "title_en": "Young Hearts",
+     "media_type": "movie",
+     "rating": 8.591,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/iGCtYxfuvXfy0BD5m6p7vKuPOxS.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      1274776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 654299,
+     "score": 10.645,
+     "title": "Out of the Clear Blue Sky",
+     "title_en": "Out of the Clear Blue Sky",
+     "media_type": "movie",
+     "rating": 8.277,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Music"
+     ],
+     "poster_path": "/o9cSEHrXzPOO4OIoT9yrdxc216w.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1118818
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 74313,
+     "score": 10.54,
+     "title": "Blue Planet II",
+     "title_en": "Blue Planet II",
+     "media_type": "tv",
+     "rating": 8.647,
+     "genres": [
+      "Family",
+      "Documentary"
+     ],
+     "poster_path": "/j1NsoYYDYHnPkRr7Enqr8tlexgO.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [
+      67589
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 89901,
+     "score": 10.523,
+     "title": "Dickinson",
+     "title_en": "Dickinson",
+     "media_type": "tv",
+     "rating": 8.491,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/dDdcAfHBZ6Aalv53iR6o35CSLWA.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 109443,
+     "score": 10.464,
+     "title": "Anchorman 2: The Legend Continues",
+     "title_en": "Anchorman 2: The Legend Continues",
+     "media_type": "movie",
+     "rating": 6.145,
+     "genres": [
+      "Comedy"
+     ],
+     "poster_path": "/BAdmxMdCqzjs6hx3KuEtnoWP8d.jpg",
+     "collection_id": 93791,
+     "release_year": 2013,
+     "director_ids": [
+      55710
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 123025,
+     "score": 10.347,
+     "title": "Batman: The Dark Knight Returns, Part 1",
+     "title_en": "Batman: The Dark Knight Returns, Part 1",
+     "media_type": "movie",
+     "rating": 7.742,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Mystery",
+      "Animation"
+     ],
+     "poster_path": "/rVr2Tdp2LcL3DheXUrVN345Myhg.jpg",
+     "collection_id": 248534,
+     "release_year": 2012,
+     "director_ids": [
+      105643
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 24188,
+     "score": 10.174,
+     "title": "Il Sorpasso",
+     "title_en": "Il Sorpasso",
+     "media_type": "movie",
+     "rating": 8.232,
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/4h1ckrJQVcQYjeOkqS8i9BqZ9MI.jpg",
+     "collection_id": null,
+     "release_year": 1962,
+     "director_ids": [
+      57641
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1044,
+     "score": 10.173,
+     "title": "Planet Earth",
+     "title_en": "Planet Earth",
+     "media_type": "tv",
+     "rating": 8.638,
+     "genres": [
+      "Documentary"
+     ],
+     "poster_path": "/bNcNxUtZ520d5de5s78onoiSiwQ.jpg",
+     "collection_id": null,
+     "release_year": 2006,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 200727,
+     "score": 10.081,
+     "title": "Love, Rosie",
+     "title_en": "Love, Rosie",
+     "media_type": "movie",
+     "rating": 7.812,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/2HOd431LX9ggqSpBIJ7qyYhATyo.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      63820
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 12104,
+     "score": 10.069,
+     "title": "Pink Floyd: The Wall",
+     "title_en": "Pink Floyd: The Wall",
+     "media_type": "movie",
+     "rating": 7.956,
+     "genres": [
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/aElHyIdF5jmctFGhlhhaPFsbBJC.jpg",
+     "collection_id": null,
+     "release_year": 1982,
+     "director_ids": [
+      9168
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 77696,
+     "score": 9.896,
+     "title": "Run BTS!",
+     "title_en": "Run BTS!",
+     "media_type": "tv",
+     "rating": 8.625,
+     "genres": [
+      "Reality"
+     ],
+     "poster_path": "/xi6fnObkhQI7onZWeSB9rA80Abs.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 35690,
+     "score": 9.844,
+     "title": "The Last Song",
+     "title_en": "The Last Song",
+     "media_type": "movie",
+     "rating": 7.229,
+     "genres": [
+      "Drama",
+      "Family",
+      "Romance"
+     ],
+     "poster_path": "/76twEOHXAM2oKnvZYBI5bP6GeDu.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [
+      114597
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 15058,
+     "score": 9.734,
+     "title": "Speak",
+     "title_en": "Speak",
+     "media_type": "movie",
+     "rating": 7.091,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/oRjQJG2PziTl2bUvzUCFS16ncfj.jpg",
+     "collection_id": null,
+     "release_year": 2004,
+     "director_ids": [
+      77831
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 67915,
+     "score": 9.721,
+     "title": "Guardian: The Lonely and Great God",
+     "title_en": "Guardian: The Lonely and Great God",
+     "media_type": "tv",
+     "rating": 8.615,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/sPkxHNw5BFvuCFGWw825TS7n6X3.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      1724565,
+      1489454,
+      3134966
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 345938,
+     "score": 9.672,
+     "title": "The Shack",
+     "title_en": "The Shack",
+     "media_type": "movie",
+     "rating": 7.522,
+     "genres": [
+      "Drama",
+      "Family"
+     ],
+     "poster_path": "/doAzav9kfdtsoSdw1MDFvjKq3J4.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [
+      105239
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 77338,
+     "score": 9.634,
+     "title": "The Intouchables",
+     "title_en": "The Intouchables",
+     "media_type": "movie",
+     "rating": 8.272,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/1QU7HKgsQbGpzsJbJK4pAVQV9F5.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      84426,
+      84425
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 637,
+     "score": 9.586,
+     "title": "Life Is Beautiful",
+     "title_en": "Life Is Beautiful",
+     "media_type": "movie",
+     "rating": 8.436,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/74hLDKjD5aGYOotO6esUVaeISa2.jpg",
+     "collection_id": null,
+     "release_year": 1997,
+     "director_ids": [
+      4818
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 356298,
+     "score": 9.581,
+     "title": "Don't Think Twice",
+     "title_en": "Don't Think Twice",
+     "media_type": "movie",
+     "rating": 6.4,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/f8PuoewhI3qeROdfXSw2Utjf1On.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      113373
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 126506,
+     "score": 9.573,
+     "title": "Smiling Friends",
+     "title_en": "Smiling Friends",
+     "media_type": "tv",
+     "rating": 8.5,
+     "genres": [
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/q3CSxl3G06MBc73TpHWwBYYTPxL.jpg",
+     "collection_id": null,
+     "release_year": 2020,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 86829,
+     "score": 9.517,
+     "title": "Inside Llewyn Davis",
+     "title_en": "Inside Llewyn Davis",
+     "media_type": "movie",
+     "rating": 7.181,
+     "genres": [
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/nNxK3pC3DMpPpWKMvo2p3liREVT.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [
+      1224,
+      1223
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 144288,
+     "score": 9.509,
+     "title": "Berserk: The Golden Age Arc III - The Advent",
+     "title_en": "Berserk: The Golden Age Arc III - The Advent",
+     "media_type": "movie",
+     "rating": 7.667,
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/hZ7bjwg3x4uQHVmeeyoGgifWdyS.jpg",
+     "collection_id": 118415,
+     "release_year": 2013,
+     "director_ids": [
+      1056311
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 42705,
+     "score": 9.504,
+     "title": "Fighting Spirit",
+     "title_en": "Fighting Spirit",
+     "media_type": "tv",
+     "rating": 8.671,
+     "genres": [
+      "Drama",
+      "Action & Adventure",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/fEYVJu08En9A7n0e5TTpeoSjtIm.jpg",
+     "collection_id": null,
+     "release_year": 2000,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 70785,
+     "score": 9.502,
+     "title": "Anne with an E",
+     "title_en": "Anne with an E",
+     "media_type": "tv",
+     "rating": 8.65,
+     "genres": [
+      "Drama",
+      "Family"
+     ],
+     "poster_path": "/6P6tXhjT5tK3qOXzxF9OMLlG7iz.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 261145,
+     "score": 9.475,
+     "title": "The Amazing Digital Circus",
+     "title_en": "The Amazing Digital Circus",
+     "media_type": "tv",
+     "rating": 8.665,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/lpfrgfomX8uNFxv4VaEzvJGs9TK.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8488,
+     "score": 9.449,
+     "title": "Hitch",
+     "title_en": "Hitch",
+     "media_type": "movie",
+     "rating": 6.582,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/x3W9H3nhGQbWSlyI8Amp2F6Z6cz.jpg",
+     "collection_id": null,
+     "release_year": 2005,
+     "director_ids": [
+      17167
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 2898,
+     "score": 9.441,
+     "title": "As Good as It Gets",
+     "title_en": "As Good as It Gets",
+     "media_type": "movie",
+     "rating": 7.4,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/xXxuJPNUDZ0vjsAXca0O5p3leVB.jpg",
+     "collection_id": null,
+     "release_year": 1997,
+     "director_ids": [
+      3388
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 490132,
+     "score": 9.412,
+     "title": "Green Book",
+     "title_en": "Green Book",
+     "media_type": "movie",
+     "rating": 8.224,
+     "genres": [
+      "Drama",
+      "History",
+      "Comedy"
+     ],
+     "poster_path": "/7BsvSuDQuoqhWmU2fL7W2GOcZHU.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      7396
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 61663,
+     "score": 9.366,
+     "title": "Your Lie in April",
+     "title_en": "Your Lie in April",
+     "media_type": "tv",
+     "rating": 8.57,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/92P9cD5uOzLVgx0QDTnwkXffjEG.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 763148,
+     "score": 9.346,
+     "title": "Time Is Up",
+     "title_en": "Time Is Up",
+     "media_type": "movie",
+     "rating": 6.484,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/dxWHyMY4HoXH8LiEhYlga2OtK5B.jpg",
+     "collection_id": 888484,
+     "release_year": 2021,
+     "director_ids": [
+      128452
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 515248,
+     "score": 9.335,
+     "title": "Someone Great",
+     "title_en": "Someone Great",
+     "media_type": "movie",
+     "rating": 6.368,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/h0nz5lIBXeUZChBNfwL08bLWQaU.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1721377
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 60863,
+     "score": 9.299,
+     "title": "Haikyu!!",
+     "title_en": "Haikyu!!",
+     "media_type": "tv",
+     "rating": 8.61,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/8WEr48swcqe89Zsy5sdrGCASlIg.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 515001,
+     "score": 9.261,
+     "title": "Jojo Rabbit",
+     "title_en": "Jojo Rabbit",
+     "media_type": "movie",
+     "rating": 7.973,
+     "genres": [
+      "Drama",
+      "War",
+      "Comedy"
+     ],
+     "poster_path": "/1mqL7VG4Ix8wmxwypmCA1HTHBky.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      55934
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 840430,
+     "score": 9.259,
+     "title": "The Holdovers",
+     "title_en": "The Holdovers",
+     "media_type": "movie",
+     "rating": 7.6,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/VHSzNBTwxV8vh7wylo7O9CLdac.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      13235
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 514439,
+     "score": 9.251,
+     "title": "Breakthrough",
+     "title_en": "Breakthrough",
+     "media_type": "movie",
+     "rating": 7.652,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/lUd2FNC8cMCcHyRMNZtVC48p3xH.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      34396
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 19404,
+     "score": 9.045,
+     "title": "Dilwale Dulhania Le Jayenge",
+     "title_en": "Dilwale Dulhania Le Jayenge",
+     "media_type": "movie",
+     "rating": 8.504,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/lfRkUr7DYdHldAqi3PwdQGBRBPM.jpg",
+     "collection_id": null,
+     "release_year": 1995,
+     "director_ids": [
+      35771
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 76121,
+     "score": 8.93,
+     "title": "DARLING in the FRANXX",
+     "title_en": "DARLING in the FRANXX",
+     "media_type": "tv",
+     "rating": 8.51,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/m6R8gI3brohD6izeVCXFmuGeV2m.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      109192
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 439,
+     "score": 8.929,
+     "title": "La Dolce Vita",
+     "title_en": "La Dolce Vita",
+     "media_type": "movie",
+     "rating": 8.023,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/dZ2v0DAX4aCZartCzZdg4ZinSW2.jpg",
+     "collection_id": null,
+     "release_year": 1960,
+     "director_ids": [
+      4415
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 92685,
+     "score": 8.921,
+     "title": "The Owl House",
+     "title_en": "The Owl House",
+     "media_type": "tv",
+     "rating": 8.674,
+     "genres": [
+      "Family",
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/cZLxKTslrf9gzRomVy8BhaYjg7n.jpg",
+     "collection_id": null,
+     "release_year": 2020,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 119464,
+     "score": 8.719,
+     "title": "Navillera",
+     "title_en": "Navillera",
+     "media_type": "tv",
+     "rating": 8.6,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/pBd6pEhszsWk95TrUqo4bdXhH8T.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 975773,
+     "score": 8.672,
+     "title": "Wicked Little Letters",
+     "title_en": "Wicked Little Letters",
+     "media_type": "movie",
+     "rating": 6.9,
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Comedy"
+     ],
+     "poster_path": "/scAU7YudKNVeZlOfgSEWntAUSJ.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      1096867
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 183011,
+     "score": 8.608,
+     "title": "Justice League: The Flashpoint Paradox",
+     "title_en": "Justice League: The Flashpoint Paradox",
+     "media_type": "movie",
+     "rating": 7.883,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/hg6RYpSb3vU4i3yQDtE1YhSZNh5.jpg",
+     "collection_id": 256287,
+     "release_year": 2013,
+     "director_ids": [
+      105643
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 779816,
+     "score": 8.561,
+     "title": "White Bird",
+     "title_en": "White Bird",
+     "media_type": "movie",
+     "rating": 7.829,
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/s2igE99PVBEMsry3qEGEH3rM83K.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      12995
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 69557,
+     "score": 8.5,
+     "title": "The Movie Of 69557",
+     "title_en": "The Movie Of 69557",
+     "media_type": "movie",
+     "rating": 8.0,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": null,
+     "collection_id": 990700,
+     "release_year": 1991,
+     "director_ids": [
+      990005
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 79744,
+     "score": 8.455,
+     "title": "The Rookie",
+     "title_en": "The Rookie",
+     "media_type": "tv",
+     "rating": 8.539,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/70kTz0OmjjZe7zHvIDrq2iKW7PJ.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 10098,
+     "score": 8.45,
+     "title": "The Kid",
+     "title_en": "The Kid",
+     "media_type": "movie",
+     "rating": 8.136,
+     "genres": [
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/A9NWYyn7eX0H9XIjaOvfWJ9mCGA.jpg",
+     "collection_id": null,
+     "release_year": 1921,
+     "director_ids": [
+      13848
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 284,
+     "score": 8.446,
+     "title": "The Apartment",
+     "title_en": "The Apartment",
+     "media_type": "movie",
+     "rating": 8.184,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/hhSRt1KKfRT0yEhEtRW3qp31JFU.jpg",
+     "collection_id": null,
+     "release_year": 1960,
+     "director_ids": [
+      3146
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 321528,
+     "score": 8.406,
+     "title": "Batman vs. Robin",
+     "title_en": "Batman vs. Robin",
+     "media_type": "movie",
+     "rating": 7.219,
+     "genres": [
+      "Crime",
+      "Adventure",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/aGp9XDXmVM5lCKHWtgBC15S7XLr.jpg",
+     "collection_id": 334996,
+     "release_year": 2015,
+     "director_ids": [
+      105643
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 13,
+     "score": 8.375,
+     "title": "Forrest Gump",
+     "title_en": "Forrest Gump",
+     "media_type": "movie",
+     "rating": 8.461,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/Cw4hIUIAmSYfK9QfaUW5igp9La.jpg",
+     "collection_id": null,
+     "release_year": 1994,
+     "director_ids": [
+      24
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8491,
+     "score": 8.253,
+     "title": "Weekend at Bernie's",
+     "title_en": "Weekend at Bernie's",
+     "media_type": "movie",
+     "rating": 6.4,
+     "genres": [
+      "Crime",
+      "Comedy"
+     ],
+     "poster_path": "/4RtjBkBSqHG46uieHgTtM7oKlpo.jpg",
+     "collection_id": 118221,
+     "release_year": 1989,
+     "director_ids": [
+      16544
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1585,
+     "score": 8.251,
+     "title": "It's a Wonderful Life",
+     "title_en": "It's a Wonderful Life",
+     "media_type": "movie",
+     "rating": 8.278,
+     "genres": [
+      "Drama",
+      "Family",
+      "Fantasy"
+     ],
+     "poster_path": "/bSqt9rhDZx1Q7UZ86dBPKdNomp2.jpg",
+     "collection_id": null,
+     "release_year": 1946,
+     "director_ids": [
+      2662
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 110420,
+     "score": 8.218,
+     "title": "Wolf Children",
+     "title_en": "Wolf Children",
+     "media_type": "movie",
+     "rating": 8.216,
+     "genres": [
+      "Drama",
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/vHMvBkr42Gh3OORcnmfCFfqJ1E.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [
+      81718
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 346698,
+     "score": 8.216,
+     "title": "Barbie",
+     "title_en": "Barbie",
+     "media_type": "movie",
+     "rating": 6.907,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Comedy"
+     ],
+     "poster_path": "/iuFNMS8U5cb6xfzi51Dbkovj7vM.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      45400
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 125910,
+     "score": 8.206,
+     "title": "Young Royals",
+     "title_en": "Young Royals",
+     "media_type": "tv",
+     "rating": 8.497,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/qiSYSGYuF7sEwWmtISh1sWhnyBK.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [
+      1263820
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 878361,
+     "score": 8.204,
+     "title": "Big George Foreman",
+     "title_en": "Big George Foreman",
+     "media_type": "movie",
+     "rating": 7.627,
+     "genres": [
+      "Drama",
+      "History"
+     ],
+     "poster_path": "/fdVd6thTstt0MQ4dUC1IXiOXpxv.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      66121
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 901,
+     "score": 8.172,
+     "title": "City Lights",
+     "title_en": "City Lights",
+     "media_type": "movie",
+     "rating": 8.245,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/ugmakEL5y294I5bXgiBqApuZpwc.jpg",
+     "collection_id": null,
+     "release_year": 1931,
+     "director_ids": [
+      13848
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 94954,
+     "score": 8.123,
+     "title": "Hazbin Hotel",
+     "title_en": "Hazbin Hotel",
+     "media_type": "tv",
+     "rating": 8.537,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/aVYHMW8pdzJ9qG1OGRMKyGy9xor.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1560520,
+     "score": 8.082,
+     "title": "Batman: Knightfall Part 1: Knightfall",
+     "title_en": "Batman: Knightfall Part 1: Knightfall",
+     "media_type": "movie",
+     "rating": 9.158,
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/360qdtu2hLnqMu8SVHMywn420w1.jpg",
+     "collection_id": 1560779,
+     "release_year": 2026,
+     "director_ids": [
+      2927725
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 3082,
+     "score": 8.074,
+     "title": "Modern Times",
+     "title_en": "Modern Times",
+     "media_type": "movie",
+     "rating": 8.281,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/AthaPakkuCLROdKxtRbKWclkDBK.jpg",
+     "collection_id": null,
+     "release_year": 1936,
+     "director_ids": [
+      13848
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 61222,
+     "score": 8.016,
+     "title": "BoJack Horseman",
+     "title_en": "BoJack Horseman",
+     "media_type": "tv",
+     "rating": 8.53,
+     "genres": [
+      "Drama",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/6JFWzlChcGgLiIUo2COgNlWGFKy.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 31356,
+     "score": 7.932,
+     "title": "Big Time Rush",
+     "title_en": "Big Time Rush",
+     "media_type": "tv",
+     "rating": 8.566,
+     "genres": [
+      "Kids",
+      "Comedy"
+     ],
+     "poster_path": "/34y5JjZYj2paoxA0RXEppU5LRpb.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 3498,
+     "score": 7.9,
+     "title": "Wizards of Waverly Place",
+     "title_en": "Wizards of Waverly Place",
+     "media_type": "tv",
+     "rating": 8.626,
+     "genres": [
+      "Kids",
+      "Comedy",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/spVI8Zns4Ep30zzxcoO7f7nwfck.jpg",
+     "collection_id": null,
+     "release_year": 2007,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 507241,
+     "score": 7.899,
+     "title": "The Killer's Game",
+     "title_en": "The Killer's Game",
+     "media_type": "movie",
+     "rating": 6.431,
+     "genres": [
+      "Thriller",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/4bKlTeOUr5AKrLky8mwWvlQqyVd.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      131532
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 496243,
+     "score": 7.79,
+     "title": "Parasite",
+     "title_en": "Parasite",
+     "media_type": "movie",
+     "rating": 8.49,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Comedy"
+     ],
+     "poster_path": "/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      21684
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 9160,
+     "score": 7.729,
+     "title": "Candy Candy",
+     "title_en": "Candy Candy",
+     "media_type": "tv",
+     "rating": 8.525,
+     "genres": [
+      "Drama",
+      "Kids",
+      "Animation"
+     ],
+     "poster_path": "/uO9V1FkqLTJdAodHn9Sdg3Nwy1.jpg",
+     "collection_id": null,
+     "release_year": 1976,
+     "director_ids": [
+      97373,
+      558744
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 20526,
+     "score": 7.68,
+     "title": "TRON: Legacy",
+     "title_en": "TRON: Legacy",
+     "media_type": "movie",
+     "rating": 6.549,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/xcO8Uun0mfmE3N9CaiCy0tvjpiu.jpg",
+     "collection_id": 63043,
+     "release_year": 2010,
+     "director_ids": [
+      86270
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 576,
+     "score": 7.591,
+     "title": "The Wild Bunch",
+     "title_en": "The Wild Bunch",
+     "media_type": "movie",
+     "rating": 7.59,
+     "genres": [
+      "Western"
+     ],
+     "poster_path": "/8j9yEC3xjy1PJDSizIbaxcHaSph.jpg",
+     "collection_id": null,
+     "release_year": 1969,
+     "director_ids": [
+      7767
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 15370,
+     "score": 7.587,
+     "title": "The Cat Returns",
+     "title_en": "The Cat Returns",
+     "media_type": "movie",
+     "rating": 7.1,
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/pqyY7IEWkCWNZ7EuRStQaJITEta.jpg",
+     "collection_id": null,
+     "release_year": 2002,
+     "director_ids": [
+      78173
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 11975,
+     "score": 7.563,
+     "title": "The Rainmaker",
+     "title_en": "The Rainmaker",
+     "media_type": "movie",
+     "rating": 7.021,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/twLGHXPjQtS8UyVGp5GXmhJiTM7.jpg",
+     "collection_id": null,
+     "release_year": 1997,
+     "director_ids": [
+      1776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1621552,
+     "score": 7.555,
+     "title": "Facing El Chapo",
+     "title_en": "Facing El Chapo",
+     "media_type": "movie",
+     "rating": 8.792,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/alpf5v4UqSFawPmG9RX03Or4BDk.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      964826
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 804095,
+     "score": 7.539,
+     "title": "The Fabelmans",
+     "title_en": "The Fabelmans",
+     "media_type": "movie",
+     "rating": 7.556,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/h7llKkqkkJtJrTOaDLuVeUYDQ7I.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      488
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1356039,
+     "score": 7.534,
+     "title": "Counterattack",
+     "title_en": "Counterattack",
+     "media_type": "movie",
+     "rating": 8.3,
+     "genres": [
+      "Thriller",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/kxnFdLJhi37ZVFDCL1ka0yeQVU5.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      964826
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 188927,
+     "score": 7.496,
+     "title": "Star Trek Beyond",
+     "title_en": "Star Trek Beyond",
+     "media_type": "movie",
+     "rating": 6.791,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/wI5VghYNYLktDRPUa5rrVcVA1h7.jpg",
+     "collection_id": 115575,
+     "release_year": 2016,
+     "director_ids": [
+      58189
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 28136,
+     "score": 7.373,
+     "title": "Rurouni Kenshin",
+     "title_en": "Rurouni Kenshin",
+     "media_type": "tv",
+     "rating": 8.522,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/lQ4p6OF9KjagTfs8otZt0VTe3Al.jpg",
+     "collection_id": null,
+     "release_year": 1996,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 72637,
+     "score": 7.359,
+     "title": "Once",
+     "title_en": "Once",
+     "media_type": "tv",
+     "rating": 8.628,
+     "genres": [
+      "Family",
+      "Soap",
+      "Comedy"
+     ],
+     "poster_path": "/d4vPg3QsTJJh6C5MHARTb5CyqOu.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [
+      81161
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 25237,
+     "score": 7.299,
+     "title": "Come and See",
+     "title_en": "Come and See",
+     "media_type": "movie",
+     "rating": 8.19,
+     "genres": [
+      "Drama",
+      "History",
+      "War",
+      "Horror"
+     ],
+     "poster_path": "/qNbMsKVzigERgJUbwf8pKyZogpb.jpg",
+     "collection_id": null,
+     "release_year": 1985,
+     "director_ids": [
+      93406
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 281,
+     "score": 7.172,
+     "title": "Strange Days",
+     "title_en": "Strange Days",
+     "media_type": "movie",
+     "rating": 7.024,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Science Fiction"
+     ],
+     "poster_path": "/rY5BrDRcYAKE0BYmmT66YG6Uy5Q.jpg",
+     "collection_id": null,
+     "release_year": 1995,
+     "director_ids": [
+      14392
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 118340,
+     "score": 7.063,
+     "title": "Guardians of the Galaxy",
+     "title_en": "Guardians of the Galaxy",
+     "media_type": "movie",
+     "rating": 7.908,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action"
+     ],
+     "poster_path": "/r7vmZjiyZw9rpJMQJdXpjgiCOk9.jpg",
+     "collection_id": 284433,
+     "release_year": 2014,
+     "director_ids": [
+      15218
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 57737,
+     "score": 7.005,
+     "title": "Barbie: A Fairy Secret",
+     "title_en": "Barbie: A Fairy Secret",
+     "media_type": "movie",
+     "rating": 6.9,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/wn2aoYKOonwMNKkzfgO5y4ji8pB.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      45927,
+      80948
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1535,
+     "score": 6.927,
+     "title": "Spy Game",
+     "title_en": "Spy Game",
+     "media_type": "movie",
+     "rating": 6.922,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/6y8M1rxjKofQCRKKe6xeV91K2Fc.jpg",
+     "collection_id": null,
+     "release_year": 2001,
+     "director_ids": [
+      893
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 250480,
+     "score": 6.911,
+     "title": "The Many Adventures of Winnie the Pooh",
+     "title_en": "The Many Adventures of Winnie the Pooh",
+     "media_type": "movie",
+     "rating": 7.2,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/nefc61WQGahSWoNRrndoqinrZQu.jpg",
+     "collection_id": null,
+     "release_year": 1977,
+     "director_ids": [
+      69003,
+      57314
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1584,
+     "score": 6.761,
+     "title": "The School of Rock",
+     "title_en": "The School of Rock",
+     "media_type": "movie",
+     "rating": 7.09,
+     "genres": [
+      "Family",
+      "Comedy",
+      "Music"
+     ],
+     "poster_path": "/zXLXaepIBvFVLU25DH3wv4IPSbe.jpg",
+     "collection_id": null,
+     "release_year": 2003,
+     "director_ids": [
+      564
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 3854,
+     "score": 6.742,
+     "title": "The Spectacular Spider-Man",
+     "title_en": "The Spectacular Spider-Man",
+     "media_type": "tv",
+     "rating": 8.624,
+     "genres": [
+      "Family",
+      "Kids",
+      "Action & Adventure",
+      "Animation"
+     ],
+     "poster_path": "/dCNxOhXT7c4lqYuRpdM3m8s9XDp.jpg",
+     "collection_id": null,
+     "release_year": 2008,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8392,
+     "score": 6.638,
+     "title": "My Neighbor Totoro",
+     "title_en": "My Neighbor Totoro",
+     "media_type": "movie",
+     "rating": 8.068,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/rtGDOeG9LzoerkDGZF9dnVeLppL.jpg",
+     "collection_id": null,
+     "release_year": 1988,
+     "director_ids": [
+      608
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 512895,
+     "score": 6.609,
+     "title": "Lady and the Tramp",
+     "title_en": "Lady and the Tramp",
+     "media_type": "movie",
+     "rating": 7.2,
+     "genres": [
+      "Family",
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/8wBEye516IKul9sW7JKGcFXVGfV.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1218988
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 10144,
+     "score": 6.585,
+     "title": "The Little Mermaid",
+     "title_en": "The Little Mermaid",
+     "media_type": "movie",
+     "rating": 7.4,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/plcZXvI310FkbwIptvd6rqk63LP.jpg",
+     "collection_id": 33085,
+     "release_year": 1989,
+     "director_ids": [
+      15811,
+      15810
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 100,
+     "score": 6.574,
+     "title": "I Am Not an Animal",
+     "title_en": "I Am Not an Animal",
+     "media_type": "tv",
+     "rating": 8.602,
+     "genres": [
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/zXhtWhYtlJVyyp5MdT7ggMJn5si.jpg",
+     "collection_id": null,
+     "release_year": 2004,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 467244,
+     "score": 6.406,
+     "title": "The Zone of Interest",
+     "title_en": "The Zone of Interest",
+     "media_type": "movie",
+     "rating": 7.011,
+     "genres": [
+      "Drama",
+      "History",
+      "War"
+     ],
+     "poster_path": "/hUu9zyZmDd8VZegKi1iK1Vk0RYS.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      66728
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 862,
+     "score": 6.357,
+     "title": "Toy Story",
+     "title_en": "Toy Story",
+     "media_type": "movie",
+     "rating": 7.989,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/uXDfjJbdP4ijW5hWSBrPrlKpxab.jpg",
+     "collection_id": 10194,
+     "release_year": 1995,
+     "director_ids": [
+      7879
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 411,
+     "score": 6.338,
+     "title": "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe",
+     "title_en": "The Chronicles of Narnia: The Lion, the Witch and the Wardrobe",
+     "media_type": "movie",
+     "rating": 7.145,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy"
+     ],
+     "poster_path": "/iREd0rNCjYdf5Ar0vfaW32yrkm.jpg",
+     "collection_id": 420,
+     "release_year": 2005,
+     "director_ids": [
+      5524
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 37606,
+     "score": 6.327,
+     "title": "The Amazing World of Gumball",
+     "title_en": "The Amazing World of Gumball",
+     "media_type": "tv",
+     "rating": 8.535,
+     "genres": [
+      "Family",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/VYnnyA2hyxi3VUPgCA71mMtt69.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      1254165,
+      2279899
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 2316,
+     "score": 6.199,
+     "title": "The Office",
+     "title_en": "The Office",
+     "media_type": "tv",
+     "rating": 8.6,
+     "genres": [
+      "Comedy"
+     ],
+     "poster_path": "/7DJKHzAi83BmQrWLrYYOqcoKfhR.jpg",
+     "collection_id": null,
+     "release_year": 2005,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8587,
+     "score": 6.182,
+     "title": "The Lion King",
+     "title_en": "The Lion King",
+     "media_type": "movie",
+     "rating": 8.251,
+     "genres": [
+      "Drama",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/sKCr78MXSLixwmZ8DyJLrpMsd15.jpg",
+     "collection_id": 94032,
+     "release_year": 1994,
+     "director_ids": [
+      15812,
+      18898
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1267,
+     "score": 6.137,
+     "title": "Meet the Robinsons",
+     "title_en": "Meet the Robinsons",
+     "media_type": "movie",
+     "rating": 6.947,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/naya0zF4kT401Sx15AtwB9vpcJr.jpg",
+     "collection_id": null,
+     "release_year": 2007,
+     "director_ids": [
+      16842
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1275779,
+     "score": 6.033,
+     "title": "Disclosure Day",
+     "title_en": "Disclosure Day",
+     "media_type": "movie",
+     "rating": 7.469,
+     "genres": [
+      "Thriller",
+      "Science Fiction"
+     ],
+     "poster_path": "/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      488
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 18405,
+     "score": 6.017,
+     "title": "The Last House on the Left",
+     "title_en": "The Last House on the Left",
+     "media_type": "movie",
+     "rating": 6.508,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama",
+      "Horror"
+     ],
+     "poster_path": "/2Y35XCUS8U8vC8vs0HDEVkPu1BM.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [
+      94108
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 14576,
+     "score": 5.994,
+     "title": "Shade",
+     "title_en": "Shade",
+     "media_type": "movie",
+     "rating": 6.155,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/2uK217wp1SSFgbIcwDaPrzlLd7X.jpg",
+     "collection_id": null,
+     "release_year": 2003,
+     "director_ids": [
+      77062
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 12313,
+     "score": 5.969,
+     "title": "Shadow Hunter",
+     "title_en": "Shadow Hunter",
+     "media_type": "tv",
+     "rating": 8.542,
+     "genres": [
+      "Drama",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/hOTaiR2qRDZtHgR2Kwz7RcAVqA6.jpg",
+     "collection_id": null,
+     "release_year": 2005,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 9944,
+     "score": 5.958,
+     "title": "The Pelican Brief",
+     "title_en": "The Pelican Brief",
+     "media_type": "movie",
+     "rating": 6.594,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/7B1HS0SqfJR1jbeHS6V0ZWdzLXP.jpg",
+     "collection_id": null,
+     "release_year": 1993,
+     "director_ids": [
+      6349
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 62835,
+     "score": 5.91,
+     "title": "Colombiana",
+     "title_en": "Colombiana",
+     "media_type": "movie",
+     "rating": 6.648,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/rEdGDgRB3gducezNSIyx2lbKQy4.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      75035
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 158852,
+     "score": 5.905,
+     "title": "Tomorrowland",
+     "title_en": "Tomorrowland",
+     "media_type": "movie",
+     "rating": 6.312,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Mystery"
+     ],
+     "poster_path": "/kziYpr5Nfw60P0My8aj1sgCEqed.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      7087
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 86031,
+     "score": 5.89,
+     "title": "Dr. STONE",
+     "title_en": "Dr. STONE",
+     "media_type": "tv",
+     "rating": 8.531,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/xbZQ3fDl0y5mt0ARwfeyrgQ4JTw.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 79141,
+     "score": 5.867,
+     "title": "Scissor Seven",
+     "title_en": "Scissor Seven",
+     "media_type": "tv",
+     "rating": 8.602,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/mSLSrOndwNoompAARPHBaxF2E6E.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [
+      2206664
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 466081,
+     "score": 5.86,
+     "title": "The Informer",
+     "title_en": "The Informer",
+     "media_type": "movie",
+     "rating": 6.536,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/pbGveUC8mk0QRkdXpERPLbMFnrg.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      40541
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 241554,
+     "score": 5.848,
+     "title": "Run All Night",
+     "title_en": "Run All Night",
+     "media_type": "movie",
+     "rating": 6.437,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/iGvSMoPbWZWDnIhh54yiq3sW7wH.jpg",
+     "collection_id": 1175592,
+     "release_year": 2015,
+     "director_ids": [
+      59521
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 240411,
+     "score": 5.831,
+     "title": "Dan Da Dan",
+     "title_en": "Dan Da Dan",
+     "media_type": "tv",
+     "rating": 8.519,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/6qfZAOEUFIrbUH3JvePclx1nXzz.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1084242,
+     "score": 5.801,
+     "title": "Zootopia 2",
+     "title_en": "Zootopia 2",
+     "media_type": "movie",
+     "rating": 7.672,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Mystery",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/oJ7g2CifqpStmoYQyaLQgEU32qO.jpg",
+     "collection_id": 1084247,
+     "release_year": 2025,
+     "director_ids": [
+      1318201,
+      76595
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 82728,
+     "score": 5.796,
+     "title": "Bluey",
+     "title_en": "Bluey",
+     "media_type": "tv",
+     "rating": 8.572,
+     "genres": [
+      "Family",
+      "Kids",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/9p4pNoGcuyCfHcGWKNrTopqMWtq.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 31132,
+     "score": 5.782,
+     "title": "Regular Show",
+     "title_en": "Regular Show",
+     "media_type": "tv",
+     "rating": 8.6,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/mS5SLxMYcKfUxA0utBSR5MOAWWr.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 42573,
+     "score": 5.76,
+     "title": "Slam Dunk",
+     "title_en": "Slam Dunk",
+     "media_type": "tv",
+     "rating": 8.663,
+     "genres": [
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/nmmOKeydeeO4TKucpvyMA2o6gdD.jpg",
+     "collection_id": null,
+     "release_year": 1993,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 60625,
+     "score": 5.747,
+     "title": "Rick and Morty",
+     "title_en": "Rick and Morty",
+     "media_type": "tv",
+     "rating": 8.681,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/owhkU6KRqdXoUQpjV8uyZGPtX58.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1029281,
+     "score": 5.741,
+     "title": "Strange Darling",
+     "title_en": "Strange Darling",
+     "media_type": "movie",
+     "rating": 6.9,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Horror"
+     ],
+     "poster_path": "/kWNCRgt3ocv19bYO0sk7TRuZuFY.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      1283814
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1607,
+     "score": 5.723,
+     "title": "A Bronx Tale",
+     "title_en": "A Bronx Tale",
+     "media_type": "movie",
+     "rating": 7.909,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/7Obzc6svsHSR1za0LqzkpwFsEhw.jpg",
+     "collection_id": null,
+     "release_year": 1993,
+     "director_ids": [
+      380
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 61617,
+     "score": 5.706,
+     "title": "Over the Garden Wall",
+     "title_en": "Over the Garden Wall",
+     "media_type": "tv",
+     "rating": 8.567,
+     "genres": [
+      "Family",
+      "Mystery",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/m3lU8n7WxzMecxKZcqhq5y5ESy.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      1245729
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 16672,
+     "score": 5.695,
+     "title": "Woman in the Dunes",
+     "title_en": "Woman in the Dunes",
+     "media_type": "movie",
+     "rating": 8.2,
+     "genres": [
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/xiBr3bIT2xpbuIKo5bLK7ebP4O1.jpg",
+     "collection_id": null,
+     "release_year": 1964,
+     "director_ids": [
+      96801
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1093995,
+     "score": 5.61,
+     "title": "Chief of Station",
+     "title_en": "Chief of Station",
+     "media_type": "movie",
+     "rating": 6.297,
+     "genres": [
+      "Thriller",
+      "Action"
+     ],
+     "poster_path": "/vwRpODBF9Pwt56C7fhaKfGTV2XS.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      77295
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 40075,
+     "score": 5.6,
+     "title": "Gravity Falls",
+     "title_en": "Gravity Falls",
+     "media_type": "tv",
+     "rating": 8.6,
+     "genres": [
+      "Family",
+      "Mystery",
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/qwi3p6PzKfQZ4YXBzv3CP5pO2dE.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 2493,
+     "score": 5.59,
+     "title": "The Princess Bride",
+     "title_en": "The Princess Bride",
+     "media_type": "movie",
+     "rating": 7.7,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy"
+     ],
+     "poster_path": "/2FC9L9MrjBoGHYjYZjdWQdopVYb.jpg",
+     "collection_id": null,
+     "release_year": 1987,
+     "director_ids": [
+      3026
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 62741,
+     "score": 5.582,
+     "title": "Kamisama Kiss",
+     "title_en": "Kamisama Kiss",
+     "media_type": "tv",
+     "rating": 8.629,
+     "genres": [
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/cRama3S1CMYXFu1LmUkMMPoC99O.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [
+      145351
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 438695,
+     "score": 5.577,
+     "title": "Sing 2",
+     "title_en": "Sing 2",
+     "media_type": "movie",
+     "rating": 7.831,
+     "genres": [
+      "Family",
+      "Comedy",
+      "Animation",
+      "Music"
+     ],
+     "poster_path": "/aWeKITRFbbwY8txG5uCj4rMCfSP.jpg",
+     "collection_id": 544670,
+     "release_year": 2021,
+     "director_ids": [
+      52842
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 65844,
+     "score": 5.561,
+     "title": "KONOSUBA - God's blessing on this wonderful world!",
+     "title_en": "KONOSUBA - God's blessing on this wonderful world!",
+     "media_type": "tv",
+     "rating": 8.538,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/oRaOeQlwktbGSd2T31FYAcgHZlh.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 15260,
+     "score": 5.556,
+     "title": "Adventure Time",
+     "title_en": "Adventure Time",
+     "media_type": "tv",
+     "rating": 8.5,
+     "genres": [
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/qk3eQ8jW4opJ48gFWYUXWaMT4l.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1824,
+     "score": 5.548,
+     "title": "50 First Dates",
+     "title_en": "50 First Dates",
+     "media_type": "movie",
+     "rating": 6.9,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/lzUI2Cg7OMfcUNv3f7MywYNBjs6.jpg",
+     "collection_id": null,
+     "release_year": 2004,
+     "director_ids": [
+      13426
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 7518,
+     "score": 5.515,
+     "title": "Over the Hedge",
+     "title_en": "Over the Hedge",
+     "media_type": "movie",
+     "rating": 6.61,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/jtZnymorbnHY7mOiBXR14ZDJseM.jpg",
+     "collection_id": null,
+     "release_year": 2006,
+     "director_ids": [
+      52870,
+      52845
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 16056,
+     "score": 5.514,
+     "title": "Winged Creatures",
+     "title_en": "Winged Creatures",
+     "media_type": "movie",
+     "rating": 5.855,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/mkKSPO5CuYogooyUzRlNckoJTkd.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [
+      61346
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8834,
+     "score": 5.499,
+     "title": "Conspiracy Theory",
+     "title_en": "Conspiracy Theory",
+     "media_type": "movie",
+     "rating": 6.623,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Action",
+      "Mystery"
+     ],
+     "poster_path": "/sTyTKZVikQU6g50HE8HR1tBSRxj.jpg",
+     "collection_id": null,
+     "release_year": 1997,
+     "director_ids": [
+      7187
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 787723,
+     "score": 5.481,
+     "title": "13 Minutes",
+     "title_en": "13 Minutes",
+     "media_type": "movie",
+     "rating": 5.8,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/oKng4fEr4QgS869UuWLSjAsR2rz.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [
+      1936718
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 504562,
+     "score": 5.478,
+     "title": "Motherless Brooklyn",
+     "title_en": "Motherless Brooklyn",
+     "media_type": "movie",
+     "rating": 6.684,
+     "genres": [
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/2wm20cbkH1L8nA54Gtwfgz2hTqo.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      819
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 83121,
+     "score": 5.475,
+     "title": "Kaguya-sama: Love Is War",
+     "title_en": "Kaguya-sama: Love Is War",
+     "media_type": "tv",
+     "rating": 8.53,
+     "genres": [
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/5khbC6AuNgnvnoDbjIMKCOhEtIc.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 945937,
+     "score": 5.462,
+     "title": "Fast Charlie",
+     "title_en": "Fast Charlie",
+     "media_type": "movie",
+     "rating": 6.246,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/3y72ffwYRUPOj4yOQbiTaN897Tm.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      13015
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 592,
+     "score": 5.438,
+     "title": "The Conversation",
+     "title_en": "The Conversation",
+     "media_type": "movie",
+     "rating": 7.499,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/dHqVBwcv1SGymOpUueRoKzcmdes.jpg",
+     "collection_id": null,
+     "release_year": 1974,
+     "director_ids": [
+      1776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 102651,
+     "score": 5.419,
+     "title": "Maleficent",
+     "title_en": "Maleficent",
+     "media_type": "movie",
+     "rating": 7.089,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Action",
+      "Romance"
+     ],
+     "poster_path": "/ik8PugpL41s137RAWEGTAWu0dPo.jpg",
+     "collection_id": 531331,
+     "release_year": 2014,
+     "director_ids": [
+      1032536
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 5175,
+     "score": 5.411,
+     "title": "Rush Hour 2",
+     "title_en": "Rush Hour 2",
+     "media_type": "movie",
+     "rating": 6.779,
+     "genres": [
+      "Crime",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/aBQf2vMiCINeVC9v6BGVYKXurTh.jpg",
+     "collection_id": 90863,
+     "release_year": 2001,
+     "director_ids": [
+      11091
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1022787,
+     "score": 5.387,
+     "title": "Elio",
+     "title_en": "Elio",
+     "media_type": "movie",
+     "rating": 6.925,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/7z8jDiTZZco9moIKpTUImFtTy7o.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      1171950,
+      2009739,
+      1684652
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 835113,
+     "score": 5.366,
+     "title": "Woman of the Hour",
+     "title_en": "Woman of the Hour",
+     "media_type": "movie",
+     "rating": 6.387,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/nc9ZqrJFbcUdlMg9lxXXtJb24jU.jpg",
+     "collection_id": null,
+     "release_year": 2024,
+     "director_ids": [
+      84223
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8835,
+     "score": 5.351,
+     "title": "Legally Blonde",
+     "title_en": "Legally Blonde",
+     "media_type": "movie",
+     "rating": 6.816,
+     "genres": [
+      "Comedy"
+     ],
+     "poster_path": "/9ohlMrJHQqKhfUKh7Zr3JQqHNLZ.jpg",
+     "collection_id": 86024,
+     "release_year": 2001,
+     "director_ids": [
+      36797
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 120089,
+     "score": 5.342,
+     "title": "SPY x FAMILY",
+     "title_en": "SPY x FAMILY",
+     "media_type": "tv",
+     "rating": 8.502,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/7NAvPYPAu7MeHwP8E9sn81PqsRh.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 583083,
+     "score": 5.337,
+     "title": "The Kissing Booth 2",
+     "title_en": "The Kissing Booth 2",
+     "media_type": "movie",
+     "rating": 7.599,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/mb7wQv0adK3kjOUr9n93mANHhPJ.jpg",
+     "collection_id": 726619,
+     "release_year": 2020,
+     "director_ids": [
+      1066705
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 124834,
+     "score": 5.293,
+     "title": "Heartstopper",
+     "title_en": "Heartstopper",
+     "media_type": "tv",
+     "rating": 8.562,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/dQc0QbDiHjGmWxTfKtBgYtS4bj5.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      1937977
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 43949,
+     "score": 5.291,
+     "title": "Flipped",
+     "title_en": "Flipped",
+     "media_type": "movie",
+     "rating": 8.017,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/6zDYFigohwncqFL00MKbFV01dWb.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [
+      3026
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 41154,
+     "score": 5.261,
+     "title": "Men in Black 3",
+     "title_en": "Men in Black 3",
+     "media_type": "movie",
+     "rating": 6.548,
+     "genres": [
+      "Science Fiction",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/90DdoEStzeObs96fsYf4GG544iN.jpg",
+     "collection_id": 86055,
+     "release_year": 2012,
+     "director_ids": [
+      5174
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 848791,
+     "score": 5.257,
+     "title": "The Stranger",
+     "title_en": "The Stranger",
+     "media_type": "movie",
+     "rating": 6.163,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/bqhU34c2mWSUiOPP7vHP7Vdc112.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      1212871
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 57706,
+     "score": 5.249,
+     "title": "Ranma ½",
+     "title_en": "Ranma ½",
+     "media_type": "tv",
+     "rating": 8.615,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/qb1R5iLZcjIgdDIfXFQXmJadQPI.jpg",
+     "collection_id": null,
+     "release_year": 1989,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 60574,
+     "score": 5.216,
+     "title": "Peaky Blinders",
+     "title_en": "Peaky Blinders",
+     "media_type": "tv",
+     "rating": 8.525,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/vUUqzWa2LnHIVqkaKVlVGkVcZIW.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 400160,
+     "score": 5.212,
+     "title": "The SpongeBob Movie: Sponge on the Run",
+     "title_en": "The SpongeBob Movie: Sponge on the Run",
+     "media_type": "movie",
+     "rating": 7.4,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/jlJ8nDhMhCYJuzOw3f52CP1W8MW.jpg",
+     "collection_id": 275402,
+     "release_year": 2020,
+     "director_ids": [
+      49903
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 412117,
+     "score": 5.21,
+     "title": "The Secret Life of Pets 2",
+     "title_en": "The Secret Life of Pets 2",
+     "media_type": "movie",
+     "rating": 6.95,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/s9xg4V5EDKiphgIksVJ9gewBM11.jpg",
+     "collection_id": 427084,
+     "release_year": 2019,
+     "director_ids": [
+      124748
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 45950,
+     "score": 5.199,
+     "title": "High School DxD",
+     "title_en": "High School DxD",
+     "media_type": "tv",
+     "rating": 8.501,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/5a9vaaLDAZTYjgfWIw7ZYhL1m1A.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1327690,
+     "score": 5.198,
+     "title": "One Mile: Chapter Two",
+     "title_en": "One Mile: Chapter Two",
+     "media_type": "movie",
+     "rating": 6.694,
+     "genres": [
+      "Crime",
+      "Action"
+     ],
+     "poster_path": "/3sjc9qXXmQoUWKQ3qIjS1nZaUJy.jpg",
+     "collection_id": 1327693,
+     "release_year": 2026,
+     "director_ids": [
+      160177
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 696806,
+     "score": 5.19,
+     "title": "The Adam Project",
+     "title_en": "The Adam Project",
+     "media_type": "movie",
+     "rating": 6.982,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Comedy"
+     ],
+     "poster_path": "/wFjboE0aFZNbVOF05fzrka9Fqyx.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      17825
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 76492,
+     "score": 5.189,
+     "title": "Hotel Transylvania",
+     "title_en": "Hotel Transylvania",
+     "media_type": "movie",
+     "rating": 6.971,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/eJGvzGrsfe2sqTUPv5IwLWXjVuR.jpg",
+     "collection_id": 185103,
+     "release_year": 2012,
+     "director_ids": [
+      185438
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 587807,
+     "score": 5.173,
+     "title": "Tom & Jerry",
+     "title_en": "Tom & Jerry",
+     "media_type": "movie",
+     "rating": 6.716,
+     "genres": [
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/8XZI9QZ7Pm3fVkigWJPbrXCMzjq.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [
+      20400
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 299167,
+     "score": 5.17,
+     "title": "Dutton Ranch",
+     "title_en": "Dutton Ranch",
+     "media_type": "tv",
+     "rating": 9.131,
+     "genres": [
+      "Drama",
+      "Western"
+     ],
+     "poster_path": "/xsiecCxd8lkcAluw0wWwbW5CwSv.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 19885,
+     "score": 5.148,
+     "title": "Sherlock",
+     "title_en": "Sherlock",
+     "media_type": "tv",
+     "rating": 8.505,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/7WTsnHkbA0FaG6R9twfFde0I9hl.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 250307,
+     "score": 5.142,
+     "title": "The Pitt",
+     "title_en": "The Pitt",
+     "media_type": "tv",
+     "rating": 8.7,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/kvFSpESyBZMjaeOJDx7RS3P1jey.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 16859,
+     "score": 5.142,
+     "title": "Kiki's Delivery Service",
+     "title_en": "Kiki's Delivery Service",
+     "media_type": "movie",
+     "rating": 7.839,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/Aufa4YdZIv4AXpR9rznwVA5SEfd.jpg",
+     "collection_id": null,
+     "release_year": 1989,
+     "director_ids": [
+      608
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 46896,
+     "score": 5.138,
+     "title": "The Originals",
+     "title_en": "The Originals",
+     "media_type": "tv",
+     "rating": 8.585,
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/keJOhJXGiLL54EW6QocbyvQGquA.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 15512,
+     "score": 5.128,
+     "title": "Monsters vs Aliens",
+     "title_en": "Monsters vs Aliens",
+     "media_type": "movie",
+     "rating": 6.3,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/hpHarddVj34j53T7NsoUGdKj4mP.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [
+      65630,
+      12080
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1226863,
+     "score": 5.122,
+     "title": "The Super Mario Galaxy Movie",
+     "title_en": "The Super Mario Galaxy Movie",
+     "media_type": "movie",
+     "rating": 8.222,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/eJGWx219ZcEMVQJhAgMiqo8tYY.jpg",
+     "collection_id": 1434561,
+     "release_year": 2026,
+     "director_ids": [
+      113901,
+      1719706
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 37854,
+     "score": 5.112,
+     "title": "One Piece",
+     "title_en": "One Piece",
+     "media_type": "tv",
+     "rating": 8.749,
+     "genres": [
+      "Action & Adventure",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/dB4EDhre2dsC2kxYDavyKWqLQwi.jpg",
+     "collection_id": null,
+     "release_year": 1999,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 135157,
+     "score": 5.104,
+     "title": "Alchemy of Souls",
+     "title_en": "Alchemy of Souls",
+     "media_type": "tv",
+     "rating": 8.581,
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Action & Adventure",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/gvOZN1NlAoL8iz9ghpES1zWA3w3.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 8355,
+     "score": 5.101,
+     "title": "Ice Age: Dawn of the Dinosaurs",
+     "title_en": "Ice Age: Dawn of the Dinosaurs",
+     "media_type": "movie",
+     "rating": 6.8,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/cXOLaxcNjNAYmEx1trZxOTKhK3Q.jpg",
+     "collection_id": 8354,
+     "release_year": 2009,
+     "director_ids": [
+      5714
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 14574,
+     "score": 5.096,
+     "title": "The Boy in the Striped Pyjamas",
+     "title_en": "The Boy in the Striped Pyjamas",
+     "media_type": "movie",
+     "rating": 7.818,
+     "genres": [
+      "Drama",
+      "History",
+      "War"
+     ],
+     "poster_path": "/2C8QCXdMlojTxZjfBlINr4FWcb6.jpg",
+     "collection_id": null,
+     "release_year": 2008,
+     "director_ids": [
+      55299
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 315162,
+     "score": 5.095,
+     "title": "Puss in Boots: The Last Wish",
+     "title_en": "Puss in Boots: The Last Wish",
+     "media_type": "movie",
+     "rating": 8.218,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/kuf6dutpsT0vSVehic3EZIqkOBt.jpg",
+     "collection_id": 94602,
+     "release_year": 2022,
+     "director_ids": [
+      1450348
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 529203,
+     "score": 5.087,
+     "title": "The Croods: A New Age",
+     "title_en": "The Croods: A New Age",
+     "media_type": "movie",
+     "rating": 7.438,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/tbVZ3Sq88dZaCANlUcewQuHQOaE.jpg",
+     "collection_id": 464577,
+     "release_year": 2020,
+     "director_ids": [
+      1450348
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 301507,
+     "score": 5.083,
+     "title": "Heated Rivalry",
+     "title_en": "Heated Rivalry",
+     "media_type": "tv",
+     "rating": 8.7,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/3YCKbtAkYWCMDLHvkUjGhG7eWoS.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [
+      93396
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 219246,
+     "score": 5.068,
+     "title": "When Life Gives You Tangerines",
+     "title_en": "When Life Gives You Tangerines",
+     "media_type": "tv",
+     "rating": 8.813,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/1VC3sEFxYXYDqQUCAnvWfUsYg1s.jpg",
+     "collection_id": null,
+     "release_year": 2025,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 273240,
+     "score": 5.067,
+     "title": "Off Campus",
+     "title_en": "Off Campus",
+     "media_type": "tv",
+     "rating": 8.89,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/tcPc5ZMBO4y2BtCJMe3o2nwZb2B.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 60059,
+     "score": 5.066,
+     "title": "Better Call Saul",
+     "title_en": "Better Call Saul",
+     "media_type": "tv",
+     "rating": 8.714,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/fC2HDm5t0kHl7mTm7jxMR31b7by.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 4982,
+     "score": 5.044,
+     "title": "American Gangster",
+     "title_en": "American Gangster",
+     "media_type": "movie",
+     "rating": 7.595,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/sX9idXDqRUxE5ffww3n3RV5gL55.jpg",
+     "collection_id": null,
+     "release_year": 2007,
+     "director_ids": [
+      578
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 50014,
+     "score": 5.043,
+     "title": "The Help",
+     "title_en": "The Help",
+     "media_type": "movie",
+     "rating": 8.206,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/3kmfoWWEc9Vtyuaf9v5VipRgdjx.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      55789
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 44264,
+     "score": 5.031,
+     "title": "True Grit",
+     "title_en": "True Grit",
+     "media_type": "movie",
+     "rating": 7.304,
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Western"
+     ],
+     "poster_path": "/tCrB8pcjadZjsDk7rleGJaIv78k.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [
+      1224,
+      1223
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 4922,
+     "score": 4.991,
+     "title": "The Curious Case of Benjamin Button",
+     "title_en": "The Curious Case of Benjamin Button",
+     "media_type": "movie",
+     "rating": 7.602,
+     "genres": [
+      "Drama",
+      "Fantasy",
+      "Romance"
+     ],
+     "poster_path": "/26wEWZYt6yJkwRVkjcbwJEFh9IS.jpg",
+     "collection_id": null,
+     "release_year": 2008,
+     "director_ids": [
+      7467
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 272693,
+     "score": 4.991,
+     "title": "The DUFF",
+     "title_en": "The DUFF",
+     "media_type": "movie",
+     "rating": 6.76,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/A6ScveWmIPL9vSYyULD8ObqyHDQ.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      991868
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 227306,
+     "score": 4.965,
+     "title": "Unbroken",
+     "title_en": "Unbroken",
+     "media_type": "movie",
+     "rating": 7.415,
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/vAlHUjHwLWMV5mg4epGR9WSIfiy.jpg",
+     "collection_id": 725873,
+     "release_year": 2014,
+     "director_ids": [
+      11701
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 249164,
+     "score": 4.961,
+     "title": "If I Stay",
+     "title_en": "If I Stay",
+     "media_type": "movie",
+     "rating": 7.341,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/7Twh8h3Wh7GC9npTAEUThgkxkWL.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      89814
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1184918,
+     "score": 4.943,
+     "title": "The Wild Robot",
+     "title_en": "The Wild Robot",
+     "media_type": "movie",
+     "rating": 8.309,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/wTnV3PCVW5O92JMrFvvrRcV39RU.jpg",
+     "collection_id": 1370345,
+     "release_year": 2024,
+     "director_ids": [
+      66193
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 7980,
+     "score": 4.887,
+     "title": "The Lovely Bones",
+     "title_en": "The Lovely Bones",
+     "media_type": "movie",
+     "rating": 7.057,
+     "genres": [
+      "Drama",
+      "Fantasy"
+     ],
+     "poster_path": "/kIa9CyK2yiE4CAy7RJPGe7lztse.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [
+      108
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 129,
+     "score": 4.874,
+     "title": "Spirited Away",
+     "title_en": "Spirited Away",
+     "media_type": "movie",
+     "rating": 8.535,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/39wmItIWsg5sZMyRUHLkWBcuVCM.jpg",
+     "collection_id": null,
+     "release_year": 2001,
+     "director_ids": [
+      608
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 527774,
+     "score": 4.869,
+     "title": "Raya and the Last Dragon",
+     "title_en": "Raya and the Last Dragon",
+     "media_type": "movie",
+     "rating": 7.79,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Action",
+      "Animation"
+     ],
+     "poster_path": "/5nVhgCzxKbK47OLIKxCR1syulOn.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [
+      1932178,
+      227439
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 641,
+     "score": 4.823,
+     "title": "Requiem for a Dream",
+     "title_en": "Requiem for a Dream",
+     "media_type": "movie",
+     "rating": 8.005,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/9BTwsLaMVHOGFlmsSlx5QYCaXb.jpg",
+     "collection_id": null,
+     "release_year": 2000,
+     "director_ids": [
+      6431
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 200709,
+     "score": 4.82,
+     "title": "Weak Hero",
+     "title_en": "Weak Hero",
+     "media_type": "tv",
+     "rating": 8.691,
+     "genres": [
+      "Drama",
+      "Action & Adventure"
+     ],
+     "poster_path": "/hS9VVF5ffTVWNoC9B48QNsZFGy9.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      3124179,
+      2304866
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 228205,
+     "score": 4.802,
+     "title": "The Longest Ride",
+     "title_en": "The Longest Ride",
+     "media_type": "movie",
+     "rating": 7.638,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/qdUVfvPBvT6cetDDM7rn8y2CNZE.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      66121
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 381341,
+     "score": 4.763,
+     "title": "Perfect Strangers",
+     "title_en": "Perfect Strangers",
+     "media_type": "movie",
+     "rating": 7.85,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/3wknM629Vryofb1HNo2YnLQnQyn.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      225160
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 68718,
+     "score": 4.729,
+     "title": "Django Unchained",
+     "title_en": "Django Unchained",
+     "media_type": "movie",
+     "rating": 8.2,
+     "genres": [
+      "Drama",
+      "Western"
+     ],
+     "poster_path": "/7oWY8VDWW7thTzWh3OKYRkWUlD5.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [
+      138
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 76025,
+     "score": 4.725,
+     "title": "Shame",
+     "title_en": "Shame",
+     "media_type": "movie",
+     "rating": 6.928,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/cAWLz9kFv4xc6IsEXTj2DrcqD55.jpg",
+     "collection_id": null,
+     "release_year": 2011,
+     "director_ids": [
+      72757
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 493529,
+     "score": 4.723,
+     "title": "Dungeons & Dragons: Honor Among Thieves",
+     "title_en": "Dungeons & Dragons: Honor Among Thieves",
+     "media_type": "movie",
+     "rating": 7.357,
+     "genres": [
+      "Adventure",
+      "Fantasy",
+      "Comedy"
+     ],
+     "poster_path": "/v7UF7ypAqjsFZFdjksjQ7IUpXdn.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [
+      1236679,
+      52935
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1007757,
+     "score": 4.708,
+     "title": "Swapped",
+     "title_en": "Swapped",
+     "media_type": "movie",
+     "rating": 8.868,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Fantasy",
+      "Animation"
+     ],
+     "poster_path": "/tHhxWxge06goXU6ZQH1hj7vK8Hd.jpg",
+     "collection_id": null,
+     "release_year": 2026,
+     "director_ids": [
+      121830
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 354912,
+     "score": 4.704,
+     "title": "Coco",
+     "title_en": "Coco",
+     "media_type": "movie",
+     "rating": 8.197,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Animation",
+      "Music"
+     ],
+     "poster_path": "/6Ryitt95xrO8KXuqRGm1fUuNwqF.jpg",
+     "collection_id": 1451578,
+     "release_year": 2017,
+     "director_ids": [
+      8
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 598,
+     "score": 4.68,
+     "title": "City of God",
+     "title_en": "City of God",
+     "media_type": "movie",
+     "rating": 8.4,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/k7eYdWvhYQyRQoU2TB2A2Xu2TfD.jpg",
+     "collection_id": null,
+     "release_year": 2002,
+     "director_ids": [
+      8557
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1438,
+     "score": 4.664,
+     "title": "The Wire",
+     "title_en": "The Wire",
+     "media_type": "tv",
+     "rating": 8.639,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/4lbclFySvugI51fwsyxBTOm4DqK.jpg",
+     "collection_id": null,
+     "release_year": 2002,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 290098,
+     "score": 4.657,
+     "title": "The Handmaiden",
+     "title_en": "The Handmaiden",
+     "media_type": "movie",
+     "rating": 8.175,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/dLlH4aNHdnmf62umnInL8xPlPzw.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      10099
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 157336,
+     "score": 4.657,
+     "title": "Interstellar",
+     "title_en": "Interstellar",
+     "media_type": "movie",
+     "rating": 8.488,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Drama"
+     ],
+     "poster_path": "/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 893086,
+     "score": 4.656,
+     "title": "The Good Neighbor",
+     "title_en": "The Good Neighbor",
+     "media_type": "movie",
+     "rating": 6.62,
+     "genres": [
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/mXJ2xI7B0Z9WxDjyv18anPsOxeE.jpg",
+     "collection_id": null,
+     "release_year": 2022,
+     "director_ids": [
+      1320797
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 20352,
+     "score": 4.647,
+     "title": "Despicable Me",
+     "title_en": "Despicable Me",
+     "media_type": "movie",
+     "rating": 7.3,
+     "genres": [
+      "Crime",
+      "Science Fiction",
+      "Family",
+      "Comedy",
+      "Animation"
+     ],
+     "poster_path": "/b1BT309QWjtFUlJPLmXmrcHOWEL.jpg",
+     "collection_id": 86066,
+     "release_year": 2010,
+     "director_ids": [
+      124747,
+      124748
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 637920,
+     "score": 4.638,
+     "title": "Miracle in Cell No. 7",
+     "title_en": "Miracle in Cell No. 7",
+     "media_type": "movie",
+     "rating": 8.3,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/bOth4QmNyEkalwahfPCfiXjNh1r.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      230767
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 97367,
+     "score": 4.637,
+     "title": "The Place Beyond the Pines",
+     "title_en": "The Place Beyond the Pines",
+     "media_type": "movie",
+     "rating": 6.982,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/vY5j2xQzMGWmxBuhQo0HfA4Lxqb.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [
+      139098
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 273248,
+     "score": 4.629,
+     "title": "The Hateful Eight",
+     "title_en": "The Hateful Eight",
+     "media_type": "movie",
+     "rating": 7.756,
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Western"
+     ],
+     "poster_path": "/jIywvdPjia2t3eKYbjVTcwBQlG8.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      138
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 914,
+     "score": 4.596,
+     "title": "The Great Dictator",
+     "title_en": "The Great Dictator",
+     "media_type": "movie",
+     "rating": 8.285,
+     "genres": [
+      "War",
+      "Comedy"
+     ],
+     "poster_path": "/nhMXB8GTdswYMCL9nepDZymJCOr.jpg",
+     "collection_id": null,
+     "release_year": 1940,
+     "director_ids": [
+      13848
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 205587,
+     "score": 4.593,
+     "title": "The Judge",
+     "title_en": "The Judge",
+     "media_type": "movie",
+     "rating": 7.331,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/3K93GWotLXe4FqpErri0xkpLaD5.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      42994
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 77016,
+     "score": 4.593,
+     "title": "End of Watch",
+     "title_en": "End of Watch",
+     "media_type": "movie",
+     "rating": 7.362,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/pDeVKQICkcdwwjHxGj0MeS14YJ6.jpg",
+     "collection_id": null,
+     "release_year": 2012,
+     "director_ids": [
+      19769
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 466282,
+     "score": 4.572,
+     "title": "To All the Boys I've Loved Before",
+     "title_en": "To All the Boys I've Loved Before",
+     "media_type": "movie",
+     "rating": 7.589,
+     "genres": [
+      "Romance",
+      "Comedy"
+     ],
+     "poster_path": "/hKHZhUbIyUAjcSrqJThFGYIR6kI.jpg",
+     "collection_id": 569738,
+     "release_year": 2018,
+     "director_ids": [
+      72036
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 423,
+     "score": 4.568,
+     "title": "The Pianist",
+     "title_en": "The Pianist",
+     "media_type": "movie",
+     "rating": 8.371,
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/2hFvxCCWrTmCYwfy7yum0GKRi3Y.jpg",
+     "collection_id": null,
+     "release_year": 2002,
+     "director_ids": [
+      3556
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1124,
+     "score": 4.565,
+     "title": "The Prestige",
+     "title_en": "The Prestige",
+     "media_type": "movie",
+     "rating": 8.211,
+     "genres": [
+      "Science Fiction",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/Ag2B2KHKQPukjH7WutmgnnSNurZ.jpg",
+     "collection_id": null,
+     "release_year": 2006,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 616,
+     "score": 4.555,
+     "title": "The Last Samurai",
+     "title_en": "The Last Samurai",
+     "media_type": "movie",
+     "rating": 7.61,
+     "genres": [
+      "Drama",
+      "War",
+      "Action"
+     ],
+     "poster_path": "/a8jmJPs5eZBARmnuEEvZwbjwyz4.jpg",
+     "collection_id": null,
+     "release_year": 2003,
+     "director_ids": [
+      9181
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 49047,
+     "score": 4.552,
+     "title": "Gravity",
+     "title_en": "Gravity",
+     "media_type": "movie",
+     "rating": 7.172,
+     "genres": [
+      "Thriller",
+      "Science Fiction",
+      "Drama"
+     ],
+     "poster_path": "/kZ2nZw8D681aphje8NJi8EfbL1U.jpg",
+     "collection_id": null,
+     "release_year": 2013,
+     "director_ids": [
+      11218
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 16869,
+     "score": 4.541,
+     "title": "Inglourious Basterds",
+     "title_en": "Inglourious Basterds",
+     "media_type": "movie",
+     "rating": 8.217,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/aupnPtagH9JVBuMrGEanf4iqXEQ.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [
+      138
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1408,
+     "score": 4.515,
+     "title": "House",
+     "title_en": "House",
+     "media_type": "tv",
+     "rating": 8.561,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/3Cz7ySOQJmqiuTdrc6CY0r65yDI.jpg",
+     "collection_id": null,
+     "release_year": 2004,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 398978,
+     "score": 4.502,
+     "title": "The Irishman",
+     "title_en": "The Irishman",
+     "media_type": "movie",
+     "rating": 7.57,
+     "genres": [
+      "Crime",
+      "Drama",
+      "History"
+     ],
+     "poster_path": "/mbm8k3GFhXS0ROd9AD1gqYbIFbM.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      1032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 87108,
+     "score": 4.487,
+     "title": "Chernobyl",
+     "title_en": "Chernobyl",
+     "media_type": "tv",
+     "rating": 8.727,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/hlLXt2tOPT6RRnjiUmoxyG1LTFi.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 4613,
+     "score": 4.476,
+     "title": "Band of Brothers",
+     "title_en": "Band of Brothers",
+     "media_type": "tv",
+     "rating": 8.605,
+     "genres": [
+      "Drama",
+      "War & Politics"
+     ],
+     "poster_path": "/pGzV187ogXzgJrvPRy2YPi29ofH.jpg",
+     "collection_id": null,
+     "release_year": 2001,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 499932,
+     "score": 4.47,
+     "title": "The Devil All the Time",
+     "title_en": "The Devil All the Time",
+     "media_type": "movie",
+     "rating": 7.169,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/v3wGDRhnik4HSuaMzATkgaqDJLS.jpg",
+     "collection_id": null,
+     "release_year": 2020,
+     "director_ids": [
+      56369
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 244786,
+     "score": 4.445,
+     "title": "Whiplash",
+     "title_en": "Whiplash",
+     "media_type": "movie",
+     "rating": 8.376,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/7fn624j5lj3xTme2SgiLCeuedmO.jpg",
+     "collection_id": null,
+     "release_year": 2014,
+     "director_ids": [
+      136495
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 11216,
+     "score": 4.437,
+     "title": "Cinema Paradiso",
+     "title_en": "Cinema Paradiso",
+     "media_type": "movie",
+     "rating": 8.432,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/9JhfVOveaY00o8njQu2Xrp4YWud.jpg",
+     "collection_id": null,
+     "release_year": 1988,
+     "director_ids": [
+      65314
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 537915,
+     "score": 4.43,
+     "title": "After",
+     "title_en": "After",
+     "media_type": "movie",
+     "rating": 7.104,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/u3B2YKUjWABcxXZ6Nm9h10hLUbh.jpg",
+     "collection_id": 702624,
+     "release_year": 2019,
+     "director_ids": [
+      1586194
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 3176,
+     "score": 4.414,
+     "title": "Battle Royale",
+     "title_en": "Battle Royale",
+     "media_type": "movie",
+     "rating": 7.264,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/aLGKAQKgzWpJ6egyWzzC11jXBRJ.jpg",
+     "collection_id": 16302,
+     "release_year": 2000,
+     "director_ids": [
+      31074
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 769,
+     "score": 4.41,
+     "title": "GoodFellas",
+     "title_en": "GoodFellas",
+     "media_type": "movie",
+     "rating": 8.45,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/9OkCLM73MIU2CrKZbqiT8Ln1wY2.jpg",
+     "collection_id": null,
+     "release_year": 1990,
+     "director_ids": [
+      1032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 786,
+     "score": 4.404,
+     "title": "Almost Famous",
+     "title_en": "Almost Famous",
+     "media_type": "movie",
+     "rating": 7.503,
+     "genres": [
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/3rrkyLYbgLj84AYvjhdcJot4JPx.jpg",
+     "collection_id": null,
+     "release_year": 2000,
+     "director_ids": [
+      11649
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 9366,
+     "score": 4.398,
+     "title": "Donnie Brasco",
+     "title_en": "Donnie Brasco",
+     "media_type": "movie",
+     "rating": 7.5,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/xtKLvpOfARi1XVm8u2FTdhY5Piq.jpg",
+     "collection_id": null,
+     "release_year": 1997,
+     "director_ids": [
+      10723
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 286217,
+     "score": 4.392,
+     "title": "The Martian",
+     "title_en": "The Martian",
+     "media_type": "movie",
+     "rating": 7.708,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Drama"
+     ],
+     "poster_path": "/5BHuvQ6p9kfc091Z8RiFNhCwL4b.jpg",
+     "collection_id": null,
+     "release_year": 2015,
+     "director_ids": [
+      578
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 819,
+     "score": 4.387,
+     "title": "Sleepers",
+     "title_en": "Sleepers",
+     "media_type": "movie",
+     "rating": 7.6,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/yUpiEk2EojS9ZEXb3nIQonQCYYF.jpg",
+     "collection_id": null,
+     "release_year": 1996,
+     "director_ids": [
+      8246
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 73,
+     "score": 4.385,
+     "title": "American History X",
+     "title_en": "American History X",
+     "media_type": "movie",
+     "rating": 8.323,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/x2drgoXYZ8484lqyDj7L1CEVR4T.jpg",
+     "collection_id": null,
+     "release_year": 1998,
+     "director_ids": [
+      814
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1396,
+     "score": 4.354,
+     "title": "Breaking Bad",
+     "title_en": "Breaking Bad",
+     "media_type": "tv",
+     "rating": 8.952,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+     "collection_id": null,
+     "release_year": 2008,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 320,
+     "score": 4.347,
+     "title": "Insomnia",
+     "title_en": "Insomnia",
+     "media_type": "movie",
+     "rating": 6.954,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/riVXh3EimGO0y5dgQxEWPRy5Itg.jpg",
+     "collection_id": null,
+     "release_year": 2002,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 284053,
+     "score": 4.338,
+     "title": "Thor: Ragnarok",
+     "title_en": "Thor: Ragnarok",
+     "media_type": "movie",
+     "rating": 7.579,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Action",
+      "Comedy"
+     ],
+     "poster_path": "/rzRwTcFvttcN1ZpX2xv4j3tSdJu.jpg",
+     "collection_id": 131296,
+     "release_year": 2017,
+     "director_ids": [
+      55934
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 627,
+     "score": 4.317,
+     "title": "Trainspotting",
+     "title_en": "Trainspotting",
+     "media_type": "movie",
+     "rating": 7.959,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/1jUC02qsqS2NxBMFarbIhcQtazV.jpg",
+     "collection_id": 424202,
+     "release_year": 1996,
+     "director_ids": [
+      2034
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 782,
+     "score": 4.308,
+     "title": "Gattaca",
+     "title_en": "Gattaca",
+     "media_type": "movie",
+     "rating": 7.567,
+     "genres": [
+      "Science Fiction",
+      "Drama"
+     ],
+     "poster_path": "/eSKr5Fl1MEC7zpAXaLWBWSBjgJq.jpg",
+     "collection_id": null,
+     "release_year": 1997,
+     "director_ids": [
+      8685
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1398,
+     "score": 4.293,
+     "title": "The Sopranos",
+     "title_en": "The Sopranos",
+     "media_type": "tv",
+     "rating": 8.673,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/rTc7ZXdroqjkKivFPvCPX0Ru7uw.jpg",
+     "collection_id": null,
+     "release_year": 1999,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 272,
+     "score": 4.29,
+     "title": "Batman Begins",
+     "title_en": "Batman Begins",
+     "media_type": "movie",
+     "rating": 7.73,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/sPX89Td70IDDjVr85jdSBb4rWGr.jpg",
+     "collection_id": 263,
+     "release_year": 2005,
+     "director_ids": [
+      525
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 527641,
+     "score": 4.283,
+     "title": "Five Feet Apart",
+     "title_en": "Five Feet Apart",
+     "media_type": "movie",
+     "rating": 8.213,
+     "genres": [
+      "Drama",
+      "Romance"
+     ],
+     "poster_path": "/kreTuJBkUjVWePRfhHZuYfhNE1T.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      88675
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 11324,
+     "score": 4.264,
+     "title": "Shutter Island",
+     "title_en": "Shutter Island",
+     "media_type": "movie",
+     "rating": 8.197,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/nrmXQ0zcZUL8jFLrakWc90IR8z9.jpg",
+     "collection_id": null,
+     "release_year": 2010,
+     "director_ids": [
+      1032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 936075,
+     "score": 4.223,
+     "title": "Michael",
+     "title_en": "Michael",
+     "media_type": "movie",
+     "rating": 8.628,
+     "genres": [
+      "Drama",
+      "Music"
+     ],
+     "poster_path": "/dueFqKLvjftnELZaGYwY7xinfaI.jpg",
+     "collection_id": 1687197,
+     "release_year": 2026,
+     "director_ids": [
+      20907
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 3131,
+     "score": 4.208,
+     "title": "Gangs of New York",
+     "title_en": "Gangs of New York",
+     "media_type": "movie",
+     "rating": 7.315,
+     "genres": [
+      "Crime",
+      "Drama",
+      "History"
+     ],
+     "poster_path": "/lemqKtcCuAano5aqrzxYiKC8kkn.jpg",
+     "collection_id": null,
+     "release_year": 2002,
+     "director_ids": [
+      1032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 3558,
+     "score": 4.188,
+     "title": "Girl, Interrupted",
+     "title_en": "Girl, Interrupted",
+     "media_type": "movie",
+     "rating": 7.555,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/dOBdatHIVppvmRFw2z7bf9VKJr9.jpg",
+     "collection_id": null,
+     "release_year": 1999,
+     "director_ids": [
+      366
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 105,
+     "score": 4.179,
+     "title": "Back to the Future",
+     "title_en": "Back to the Future",
+     "media_type": "movie",
+     "rating": 8.3,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Comedy"
+     ],
+     "poster_path": "/vN5B5WgYscRGcQpVhHl6p9DDTP0.jpg",
+     "collection_id": 264,
+     "release_year": 1985,
+     "director_ids": [
+      24
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 324786,
+     "score": 4.141,
+     "title": "Hacksaw Ridge",
+     "title_en": "Hacksaw Ridge",
+     "media_type": "movie",
+     "rating": 8.193,
+     "genres": [
+      "Drama",
+      "History",
+      "War"
+     ],
+     "poster_path": "/fnOMP6mjmOmZwmlC1n0K7ivrzt1.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      2461
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 6075,
+     "score": 4.137,
+     "title": "Carlito's Way",
+     "title_en": "Carlito's Way",
+     "media_type": "movie",
+     "rating": 7.828,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/g6D7mjQtndu768cusGmoEQY9fTB.jpg",
+     "collection_id": 625861,
+     "release_year": 1993,
+     "director_ids": [
+      1150
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 207,
+     "score": 4.117,
+     "title": "Dead Poets Society",
+     "title_en": "Dead Poets Society",
+     "media_type": "movie",
+     "rating": 8.295,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/tNvKkSnnn4Z6RCBThyK1gfCSSvv.jpg",
+     "collection_id": null,
+     "release_year": 1989,
+     "director_ids": [
+      2690
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 348,
+     "score": 4.114,
+     "title": "Alien",
+     "title_en": "Alien",
+     "media_type": "movie",
+     "rating": 8.174,
+     "genres": [
+      "Science Fiction",
+      "Horror"
+     ],
+     "poster_path": "/vfrQk5IPloGg1v9Rzbh2Eg3VGyM.jpg",
+     "collection_id": 8091,
+     "release_year": 1979,
+     "director_ids": [
+      578
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 98,
+     "score": 4.097,
+     "title": "Gladiator",
+     "title_en": "Gladiator",
+     "media_type": "movie",
+     "rating": 8.2,
+     "genres": [
+      "Adventure",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/wN2xWp1eIwCKOD0BHTcErTBv1Uq.jpg",
+     "collection_id": 1069584,
+     "release_year": 2000,
+     "director_ids": [
+      578
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 37094,
+     "score": 4.089,
+     "title": "Falling Down",
+     "title_en": "Falling Down",
+     "media_type": "movie",
+     "rating": 7.4,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/7ujqyF96Zg3rfrsh9M0cEF0Yzqj.jpg",
+     "collection_id": null,
+     "release_year": 1993,
+     "director_ids": [
+      5572
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 9325,
+     "score": 4.076,
+     "title": "The Jungle Book",
+     "title_en": "The Jungle Book",
+     "media_type": "movie",
+     "rating": 7.287,
+     "genres": [
+      "Adventure",
+      "Family",
+      "Animation"
+     ],
+     "poster_path": "/yN1kuupnPTLUprgfvC5WapgrxG4.jpg",
+     "collection_id": 97459,
+     "release_year": 1967,
+     "director_ids": [
+      57314
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 680,
+     "score": 4.071,
+     "title": "Pulp Fiction",
+     "title_en": "Pulp Fiction",
+     "media_type": "movie",
+     "rating": 8.48,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Comedy"
+     ],
+     "poster_path": "/vQWk5YBFWF4bZaofAbv0tShwBvQ.jpg",
+     "collection_id": null,
+     "release_year": 1994,
+     "director_ids": [
+      138
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 524,
+     "score": 4.062,
+     "title": "Casino",
+     "title_en": "Casino",
+     "media_type": "movie",
+     "rating": 7.998,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/gziIkUSnYuj9ChCi8qOu2ZunpSC.jpg",
+     "collection_id": null,
+     "release_year": 1995,
+     "director_ids": [
+      1032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 475557,
+     "score": 4.027,
+     "title": "Joker",
+     "title_en": "Joker",
+     "media_type": "movie",
+     "rating": 8.116,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/udDclJoHjfjb8Ekgsd4FDteOkCU.jpg",
+     "collection_id": 987044,
+     "release_year": 2019,
+     "director_ids": [
+      57130
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 457799,
+     "score": 4.025,
+     "title": "Extremely Wicked, Shockingly Evil and Vile",
+     "title_en": "Extremely Wicked, Shockingly Evil and Vile",
+     "media_type": "movie",
+     "rating": 7.001,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/a7dVwEBU3vupg3hZQMeyL6ksz0F.jpg",
+     "collection_id": null,
+     "release_year": 2019,
+     "director_ids": [
+      69237
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1700,
+     "score": 4.004,
+     "title": "Misery",
+     "title_en": "Misery",
+     "media_type": "movie",
+     "rating": 7.753,
+     "genres": [
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/klPO5oh1LOxiPpdDXZo1ADgpKcw.jpg",
+     "collection_id": null,
+     "release_year": 1990,
+     "director_ids": [
+      3026
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1592,
+     "score": 3.98,
+     "title": "Primal Fear",
+     "title_en": "Primal Fear",
+     "media_type": "movie",
+     "rating": 7.7,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/qJf2TzE8nRTFbFMPJNW6c8mI0KU.jpg",
+     "collection_id": null,
+     "release_year": 1996,
+     "director_ids": [
+      17812
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 346,
+     "score": 3.955,
+     "title": "Seven Samurai",
+     "title_en": "Seven Samurai",
+     "media_type": "movie",
+     "rating": 8.453,
+     "genres": [
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/lOMGc8bnSwQhS4XyE1S99uH8NXf.jpg",
+     "collection_id": null,
+     "release_year": 1954,
+     "director_ids": [
+      5026
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 103,
+     "score": 3.94,
+     "title": "Taxi Driver",
+     "title_en": "Taxi Driver",
+     "media_type": "movie",
+     "rating": 8.121,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/ekstpH614fwDX8DUln1a2Opz0N8.jpg",
+     "collection_id": null,
+     "release_year": 1976,
+     "director_ids": [
+      1032
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 241,
+     "score": 3.937,
+     "title": "Natural Born Killers",
+     "title_en": "Natural Born Killers",
+     "media_type": "movie",
+     "rating": 7.0,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/fEKZwT91gxvkAoyPgpNXo8W5fu0.jpg",
+     "collection_id": null,
+     "release_year": 1994,
+     "director_ids": [
+      1152
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 424,
+     "score": 3.937,
+     "title": "Schindler's List",
+     "title_en": "Schindler's List",
+     "media_type": "movie",
+     "rating": 8.569,
+     "genres": [
+      "Drama",
+      "History",
+      "War"
+     ],
+     "poster_path": "/sF1U4EUQS8YHUYjNl3pMGNIQyr0.jpg",
+     "collection_id": null,
+     "release_year": 1993,
+     "director_ids": [
+      488
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 510,
+     "score": 3.935,
+     "title": "One Flew Over the Cuckoo's Nest",
+     "title_en": "One Flew Over the Cuckoo's Nest",
+     "media_type": "movie",
+     "rating": 8.405,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/kjWsMh72V6d8KRLV4EOoSJLT1H7.jpg",
+     "collection_id": null,
+     "release_year": 1975,
+     "director_ids": [
+      3974
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 329865,
+     "score": 3.886,
+     "title": "Arrival",
+     "title_en": "Arrival",
+     "media_type": "movie",
+     "rating": 7.634,
+     "genres": [
+      "Science Fiction",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/pEzNVQfdzYDzVK0XqxERIw2x2se.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      137427
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 28,
+     "score": 3.877,
+     "title": "Apocalypse Now",
+     "title_en": "Apocalypse Now",
+     "media_type": "movie",
+     "rating": 8.261,
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/gQB8Y5RCMkv2zwzFHbUJX3kAhvA.jpg",
+     "collection_id": null,
+     "release_year": 1979,
+     "director_ids": [
+      1776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 857,
+     "score": 3.868,
+     "title": "Saving Private Ryan",
+     "title_en": "Saving Private Ryan",
+     "media_type": "movie",
+     "rating": 8.233,
+     "genres": [
+      "Drama",
+      "History",
+      "War"
+     ],
+     "poster_path": "/uqx37cS8cpHg8U35f9U5IBlrCV3.jpg",
+     "collection_id": null,
+     "release_year": 1998,
+     "director_ids": [
+      488
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 278,
+     "score": 3.859,
+     "title": "The Shawshank Redemption",
+     "title_en": "The Shawshank Redemption",
+     "media_type": "movie",
+     "rating": 8.731,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/9cqNxx0GxF0bflZmeSMuL5tnGzr.jpg",
+     "collection_id": null,
+     "release_year": 1994,
+     "director_ids": [
+      4027
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 315837,
+     "score": 3.858,
+     "title": "Ghost in the Shell",
+     "title_en": "Ghost in the Shell",
+     "media_type": "movie",
+     "rating": 6.113,
+     "genres": [
+      "Science Fiction",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/zCtL3UBgCoZzd7XTVGhvl6XY75E.jpg",
+     "collection_id": null,
+     "release_year": 2017,
+     "director_ids": [
+      228134
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 1580,
+     "score": 3.822,
+     "title": "Rope",
+     "title_en": "Rope",
+     "media_type": "movie",
+     "rating": 7.929,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/9ar6rxLDB8kagAnXZKn6h9smscr.jpg",
+     "collection_id": null,
+     "release_year": 1948,
+     "director_ids": [
+      2636
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 389,
+     "score": 3.816,
+     "title": "12 Angry Men",
+     "title_en": "12 Angry Men",
+     "media_type": "movie",
+     "rating": 8.572,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/zhG3vKWyDRaZYoaww1UVAi29T9h.jpg",
+     "collection_id": null,
+     "release_year": 1957,
+     "director_ids": [
+      39996
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 497,
+     "score": 3.814,
+     "title": "The Green Mile",
+     "title_en": "The Green Mile",
+     "media_type": "movie",
+     "rating": 8.506,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Fantasy"
+     ],
+     "poster_path": "/8VG8fDNiy50H4FedGwdSVUPoaJe.jpg",
+     "collection_id": null,
+     "release_year": 1999,
+     "director_ids": [
+      4027
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 550,
+     "score": 3.798,
+     "title": "Fight Club",
+     "title_en": "Fight Club",
+     "media_type": "movie",
+     "rating": 8.437,
+     "genres": [
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/jSziioSwPVrOy9Yow3XhWIBDjq1.jpg",
+     "collection_id": null,
+     "release_year": 1999,
+     "director_ids": [
+      7467
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 274,
+     "score": 3.773,
+     "title": "The Silence of the Lambs",
+     "title_en": "The Silence of the Lambs",
+     "media_type": "movie",
+     "rating": 8.346,
+     "genres": [
+      "Crime",
+      "Thriller",
+      "Drama"
+     ],
+     "poster_path": "/uS9m8OBk1A8eM9I042bx8XXpqAq.jpg",
+     "collection_id": 9743,
+     "release_year": 1991,
+     "director_ids": [
+      16294
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 567,
+     "score": 3.72,
+     "title": "Rear Window",
+     "title_en": "Rear Window",
+     "media_type": "movie",
+     "rating": 8.335,
+     "genres": [
+      "Thriller",
+      "Drama",
+      "Mystery"
+     ],
+     "poster_path": "/ILVF0eJxHMddjxeQhswFtpMtqx.jpg",
+     "collection_id": null,
+     "release_year": 1954,
+     "director_ids": [
+      2636
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 10882,
+     "score": 3.686,
+     "title": "Sleeping Beauty",
+     "title_en": "Sleeping Beauty",
+     "media_type": "movie",
+     "rating": 6.946,
+     "genres": [
+      "Family",
+      "Fantasy",
+      "Romance",
+      "Animation"
+     ],
+     "poster_path": "/pO9YMLSmj3essVSWSGygjGxX6Kw.jpg",
+     "collection_id": null,
+     "release_year": 1959,
+     "director_ids": [
+      64864
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 311,
+     "score": 3.646,
+     "title": "Once Upon a Time in America",
+     "title_en": "Once Upon a Time in America",
+     "media_type": "movie",
+     "rating": 8.369,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/i0enkzsL5dPeneWnjl1fCWm6L7k.jpg",
+     "collection_id": null,
+     "release_year": 1984,
+     "director_ids": [
+      4385
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 871,
+     "score": 3.638,
+     "title": "Planet of the Apes",
+     "title_en": "Planet of the Apes",
+     "media_type": "movie",
+     "rating": 7.7,
+     "genres": [
+      "Science Fiction",
+      "Adventure",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/2r9iKnlSYEk4daQadsXfcjHfIjQ.jpg",
+     "collection_id": 1709,
+     "release_year": 1968,
+     "director_ids": [
+      13265
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 101,
+     "score": 3.627,
+     "title": "Léon: The Professional",
+     "title_en": "Léon: The Professional",
+     "media_type": "movie",
+     "rating": 8.29,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/bxB2q91nKYp8JNzqE7t7TWBVupB.jpg",
+     "collection_id": null,
+     "release_year": 1994,
+     "director_ids": [
+      59
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 111,
+     "score": 3.61,
+     "title": "Scarface",
+     "title_en": "Scarface",
+     "media_type": "movie",
+     "rating": 8.153,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Action"
+     ],
+     "poster_path": "/iQ5ztdjvteGeboxtmRdXEChJOHh.jpg",
+     "collection_id": null,
+     "release_year": 1983,
+     "director_ids": [
+      1150
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 599,
+     "score": 3.607,
+     "title": "Sunset Boulevard",
+     "title_en": "Sunset Boulevard",
+     "media_type": "movie",
+     "rating": 8.273,
+     "genres": [
+      "Drama"
+     ],
+     "poster_path": "/zt8aQ6ksqK6p1AopC5zVTDS9pKT.jpg",
+     "collection_id": null,
+     "release_year": 1950,
+     "director_ids": [
+      3146
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 335,
+     "score": 3.594,
+     "title": "Once Upon a Time in the West",
+     "title_en": "Once Upon a Time in the West",
+     "media_type": "movie",
+     "rating": 8.263,
+     "genres": [
+      "Drama",
+      "Western"
+     ],
+     "poster_path": "/qbYgqOczabWNn2XKwgMtVrntD6P.jpg",
+     "collection_id": null,
+     "release_year": 1968,
+     "director_ids": [
+      4385
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 975,
+     "score": 3.525,
+     "title": "Paths of Glory",
+     "title_en": "Paths of Glory",
+     "media_type": "movie",
+     "rating": 8.251,
+     "genres": [
+      "Drama",
+      "War"
+     ],
+     "poster_path": "/hGg1UCQSHlXfv2HI9bDHT2OQBam.jpg",
+     "collection_id": null,
+     "release_year": 1957,
+     "director_ids": [
+      240
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 80564,
+     "score": 3.417,
+     "title": "Banana Fish",
+     "title_en": "Banana Fish",
+     "media_type": "tv",
+     "rating": 8.6,
+     "genres": [
+      "Crime",
+      "Drama",
+      "Mystery",
+      "Action & Adventure",
+      "Animation"
+     ],
+     "poster_path": "/d2TW5Rtd0uCasHlQygsDfWCROl2.jpg",
+     "collection_id": null,
+     "release_year": 2018,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 238,
+     "score": 3.314,
+     "title": "The Godfather",
+     "title_en": "The Godfather",
+     "media_type": "movie",
+     "rating": 8.688,
+     "genres": [
+      "Crime",
+      "Drama"
+     ],
+     "poster_path": "/3bhkrj58Vtu7enYsRolD1fZdja1.jpg",
+     "collection_id": 230,
+     "release_year": 1972,
+     "director_ids": [
+      1776
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 2098,
+     "score": 3.183,
+     "title": "Batman: The Animated Series",
+     "title_en": "Batman: The Animated Series",
+     "media_type": "tv",
+     "rating": 8.585,
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Action & Adventure",
+      "Animation"
+     ],
+     "poster_path": "/lBomQFW1vlm1yUYMNSbFZ45R4Ox.jpg",
+     "collection_id": null,
+     "release_year": 1992,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 220542,
+     "score": 3.124,
+     "title": "The Apothecary Diaries",
+     "title_en": "The Apothecary Diaries",
+     "media_type": "tv",
+     "rating": 8.632,
+     "genres": [
+      "Drama",
+      "Mystery",
+      "Animation"
+     ],
+     "poster_path": "/e3ojpANrFnmJCyeBNTinYwyBCIN.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 31911,
+     "score": 3.074,
+     "title": "Fullmetal Alchemist: Brotherhood",
+     "title_en": "Fullmetal Alchemist: Brotherhood",
+     "media_type": "tv",
+     "rating": 8.711,
+     "genres": [
+      "Drama",
+      "Action & Adventure",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/5ZFUEOULaVml7pQuXxhpR2SmVUw.jpg",
+     "collection_id": null,
+     "release_year": 2009,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 209867,
+     "score": 2.805,
+     "title": "Frieren: Beyond Journey's End",
+     "title_en": "Frieren: Beyond Journey's End",
+     "media_type": "tv",
+     "rating": 8.811,
+     "genres": [
+      "Drama",
+      "Action & Adventure",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/dqZENchTd7lp5zht7BdlqM7RBhD.jpg",
+     "collection_id": null,
+     "release_year": 2023,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 378064,
+     "score": 2.672,
+     "title": "A Silent Voice: The Movie",
+     "title_en": "A Silent Voice: The Movie",
+     "media_type": "movie",
+     "rating": 8.397,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Animation"
+     ],
+     "poster_path": "/tuFaWiqX0TXoWu7DGNcmX3UW7sT.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      1072778
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 372058,
+     "score": 2.59,
+     "title": "Your Name.",
+     "title_en": "Your Name.",
+     "media_type": "movie",
+     "rating": 8.487,
+     "genres": [
+      "Drama",
+      "Romance",
+      "Animation"
+     ],
+     "poster_path": "/vfJFJPepRKapMd5G2ro7klIRysq.jpg",
+     "collection_id": null,
+     "release_year": 2016,
+     "director_ids": [
+      74091
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 95557,
+     "score": 2.447,
+     "title": "INVINCIBLE",
+     "title_en": "INVINCIBLE",
+     "media_type": "tv",
+     "rating": 8.63,
+     "genres": [
+      "Drama",
+      "Action & Adventure",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/4tblBrslcKSifMVZ3TmtT2ukMor.jpg",
+     "collection_id": null,
+     "release_year": 2021,
+     "director_ids": [],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 890,
+     "score": 2.316,
+     "title": "Neon Genesis Evangelion",
+     "title_en": "Neon Genesis Evangelion",
+     "media_type": "tv",
+     "rating": 8.559,
+     "genres": [
+      "Drama",
+      "Animation",
+      "Sci-Fi & Fantasy"
+     ],
+     "poster_path": "/y2ah9t0navXyIvoHg1uIbIHO3tt.jpg",
+     "collection_id": null,
+     "release_year": 1995,
+     "director_ids": [
+      77921
+     ],
+     "user_affinity": null
+    },
+    {
+     "tmdb_id": 12477,
+     "score": 2.008,
+     "title": "Grave of the Fireflies",
+     "title_en": "Grave of the Fireflies",
+     "media_type": "movie",
+     "rating": 8.45,
+     "genres": [
+      "Drama",
+      "War",
+      "Animation"
+     ],
+     "poster_path": "/k9tv1rXZbOhH7eiCk378x61kNQ1.jpg",
+     "collection_id": null,
+     "release_year": 1988,
+     "director_ids": [
+      628
+     ],
+     "user_affinity": null
+    }
+   ],
+   "raw_per_seed": null
+  },
+  {
    "name": "recommend_910001_core",
    "spec": {
     "seeds": [
@@ -3800,14 +10095,14 @@
       -0.03862939029932022,
       -0.05128312110900879,
       0.044081658124923706,
-      9.475790284341201e-05,
+      9.475788101553917e-05,
       -0.06833508610725403,
       -0.022583933547139168,
       0.021535014733672142,
       0.03742966428399086,
       -0.06596928089857101,
       -0.01897335611283779,
-      -0.0061515215784311295,
+      -0.006151521112769842,
       -0.012920243665575981,
       -0.04019186645746231,
       0.05752310901880264,
@@ -3821,9 +10116,9 @@
       -0.08277986198663712,
       -0.05292573571205139,
       -0.013957004062831402,
-      -0.0074313185177743435,
+      -0.007431318983435631,
       -0.08271072804927826,
-      -0.0002630180970299989,
+      -0.00026301806792616844,
       -0.021822184324264526,
       0.06299174576997757,
       0.07518373429775238,
@@ -3864,7 +10159,7 @@
       0.015843451023101807,
       0.03610546514391899,
       0.018411746248602867,
-      -0.02301759459078312,
+      -0.02301759272813797,
       0.038426242768764496,
       0.008598322048783302,
       0.022060057148337364,
@@ -3895,7 +10190,7 @@
       -0.03669204190373421,
       -0.05032568797469139,
       -0.05355815589427948,
-      -0.0017265472561120987,
+      -0.0017265473725274205,
       -0.09259641170501709,
       0.0429542139172554,
       0.03410700336098671,
@@ -3904,7 +10199,7 @@
       -0.08509569615125656,
       0.05577322468161583,
       0.01535841729491949,
-      -0.0009754318743944168,
+      -0.0009754318161867559,
       -0.06386341899633408,
       -0.06741369515657425,
       0.048577237874269485,
@@ -3940,7 +10235,7 @@
       0.024957064539194107,
       -0.03938040882349014,
       0.0950804278254509,
-      0.0027308461721986532,
+      0.002730846405029297,
       -0.08832743018865585,
       -0.016032379120588303,
       0.018528452143073082,
@@ -3962,10 +10257,10 @@
       -0.040849413722753525,
       0.06855099648237228,
       0.03368665277957916,
-      0.027776852250099182,
+      0.027776850387454033,
       -0.06207936257123947,
       0.03153613209724426,
-      0.002067334484308958,
+      0.0020673347171396017,
       -0.02904164046049118,
       -0.0012865433236584067,
       0.04938170313835144,
@@ -3973,7 +10268,7 @@
       0.06090400740504265,
       -0.009535636752843857,
       -0.00346366292797029,
-      -0.0025128796696662903,
+      -0.0025128794368356466,
       -0.03377413749694824,
       -0.016132492572069168,
       -0.0022699381224811077,
@@ -3988,7 +10283,7 @@
       -0.06994341313838959,
       0.042607542127370834,
       -0.016906216740608215,
-      3.291762914159335e-05,
+      3.291751636425033e-05,
       -0.008776050060987473,
       0.041422296315431595,
       -0.04039786756038666,
@@ -4005,7 +10300,7 @@
       0.014395471662282944,
       -0.03457426652312279,
       -0.03392753750085831,
-      0.0020643481984734535,
+      0.00206434796564281,
       -0.01596091501414776,
       -0.04881831631064415,
       0.05652620270848274,
@@ -4027,12 +10322,12 @@
       -0.053634997457265854,
       0.07663453370332718,
       -0.003843116806820035,
-      -0.000984926475211978,
+      -0.0009849263587966561,
       0.02308621257543564,
       0.06963136792182922,
       0.0,
       -0.07103781402111053,
-      0.007877546362578869,
+      0.007877547293901443,
       -0.09571061283349991,
       -0.055426470935344696,
       0.014417460188269615,
@@ -4077,7 +10372,7 @@
       0.04064611718058586,
       -0.008405250497162342,
       -0.03170768544077873,
-      0.026996172964572906,
+      0.026996174827218056,
       -0.0621737539768219,
       -0.058542367070913315,
       -0.055308230221271515,
@@ -4560,8 +10855,8 @@
      "collection_id": null,
      "release_year": 2021,
      "director_ids": [
-      2971576,
-      1702901
+      1702901,
+      2971576
      ],
      "user_affinity": null
     },
@@ -4879,14 +11174,14 @@
     -0.03862939029932022,
     -0.05128312110900879,
     0.044081658124923706,
-    9.475790284341201e-05,
+    9.475788101553917e-05,
     -0.06833508610725403,
     -0.022583933547139168,
     0.021535014733672142,
     0.03742966428399086,
     -0.06596928089857101,
     -0.01897335611283779,
-    -0.0061515215784311295,
+    -0.006151521112769842,
     -0.012920243665575981,
     -0.04019186645746231,
     0.05752310901880264,
@@ -4900,9 +11195,9 @@
     -0.08277986198663712,
     -0.05292573571205139,
     -0.013957004062831402,
-    -0.0074313185177743435,
+    -0.007431318983435631,
     -0.08271072804927826,
-    -0.0002630180970299989,
+    -0.00026301806792616844,
     -0.021822184324264526,
     0.06299174576997757,
     0.07518373429775238,
@@ -4943,7 +11238,7 @@
     0.015843451023101807,
     0.03610546514391899,
     0.018411746248602867,
-    -0.02301759459078312,
+    -0.02301759272813797,
     0.038426242768764496,
     0.008598322048783302,
     0.022060057148337364,
@@ -4974,7 +11269,7 @@
     -0.03669204190373421,
     -0.05032568797469139,
     -0.05355815589427948,
-    -0.0017265472561120987,
+    -0.0017265473725274205,
     -0.09259641170501709,
     0.0429542139172554,
     0.03410700336098671,
@@ -4983,7 +11278,7 @@
     -0.08509569615125656,
     0.05577322468161583,
     0.01535841729491949,
-    -0.0009754318743944168,
+    -0.0009754318161867559,
     -0.06386341899633408,
     -0.06741369515657425,
     0.048577237874269485,
@@ -5019,7 +11314,7 @@
     0.024957064539194107,
     -0.03938040882349014,
     0.0950804278254509,
-    0.0027308461721986532,
+    0.002730846405029297,
     -0.08832743018865585,
     -0.016032379120588303,
     0.018528452143073082,
@@ -5041,10 +11336,10 @@
     -0.040849413722753525,
     0.06855099648237228,
     0.03368665277957916,
-    0.027776852250099182,
+    0.027776850387454033,
     -0.06207936257123947,
     0.03153613209724426,
-    0.002067334484308958,
+    0.0020673347171396017,
     -0.02904164046049118,
     -0.0012865433236584067,
     0.04938170313835144,
@@ -5052,7 +11347,7 @@
     0.06090400740504265,
     -0.009535636752843857,
     -0.00346366292797029,
-    -0.0025128796696662903,
+    -0.0025128794368356466,
     -0.03377413749694824,
     -0.016132492572069168,
     -0.0022699381224811077,
@@ -5067,7 +11362,7 @@
     -0.06994341313838959,
     0.042607542127370834,
     -0.016906216740608215,
-    3.291762914159335e-05,
+    3.291751636425033e-05,
     -0.008776050060987473,
     0.041422296315431595,
     -0.04039786756038666,
@@ -5084,7 +11379,7 @@
     0.014395471662282944,
     -0.03457426652312279,
     -0.03392753750085831,
-    0.0020643481984734535,
+    0.00206434796564281,
     -0.01596091501414776,
     -0.04881831631064415,
     0.05652620270848274,
@@ -5106,12 +11401,12 @@
     -0.053634997457265854,
     0.07663453370332718,
     -0.003843116806820035,
-    -0.000984926475211978,
+    -0.0009849263587966561,
     0.02308621257543564,
     0.06963136792182922,
     0.0,
     -0.07103781402111053,
-    0.007877546362578869,
+    0.007877547293901443,
     -0.09571061283349991,
     -0.055426470935344696,
     0.014417460188269615,
@@ -5156,7 +11451,7 @@
     0.04064611718058586,
     -0.008405250497162342,
     -0.03170768544077873,
-    0.026996172964572906,
+    0.026996174827218056,
     -0.0621737539768219,
     -0.058542367070913315,
     -0.055308230221271515,
@@ -5206,22 +11501,22 @@
     [
      103,
      "movie",
-     1.2285517922443776
+     0.3431311731898975
     ],
     [
      11,
      "movie",
-     1.2016479025625353
+     0.3356169904365768
     ],
     [
      121,
      "movie",
-     1.1200982931955563
+     0.3128404065890997
     ],
     [
      43,
      "tv",
-     0.28876944312804764
+     0.08065251980738278
     ]
    ]
   },
@@ -5231,28 +11526,28 @@
    [
     103,
     "movie",
-    1.229
+    0.343
    ],
    [
     11,
     "movie",
-    1.202
+    0.336
    ],
    [
     121,
     "movie",
-    1.12
+    0.313
    ],
    [
     43,
     "tv",
-    0.289
+    0.081
    ]
   ],
   "results": [
    {
     "tmdb_id": 524,
-    "score": 13.470129147325048,
+    "score": 13.470129147374802,
     "title": "Casino",
     "title_en": "Casino",
     "media_type": "movie",
@@ -5271,7 +11566,7 @@
    },
    {
     "tmdb_id": 1517123,
-    "score": 12.587101872885727,
+    "score": 12.587101872760847,
     "title": "On the Road",
     "title_en": "On the Road",
     "media_type": "movie",
@@ -5285,7 +11580,7 @@
    },
    {
     "tmdb_id": 2098,
-    "score": 12.214792421788314,
+    "score": 12.214792421634861,
     "title": "Batman: The Animated Series",
     "title_en": "Batman: The Animated Series",
     "media_type": "tv",
@@ -5299,7 +11594,7 @@
    },
    {
     "tmdb_id": 5175,
-    "score": 11.816359869925149,
+    "score": 11.816359870001808,
     "title": "Rush Hour 2",
     "title_en": "Rush Hour 2",
     "media_type": "movie",
@@ -5313,7 +11608,7 @@
    },
    {
     "tmdb_id": 1293162,
-    "score": 11.761284409190578,
+    "score": 11.761284408982638,
     "title": "Thieves Highway",
     "title_en": "Thieves Highway",
     "media_type": "movie",
@@ -5327,7 +11622,7 @@
    },
    {
     "tmdb_id": 12104,
-    "score": 11.495172602189665,
+    "score": 11.495172602137034,
     "title": "Pink Floyd: The Wall",
     "title_en": "Pink Floyd: The Wall",
     "media_type": "movie",
@@ -5346,7 +11641,7 @@
    },
    {
     "tmdb_id": 187,
-    "score": 11.419148908764898,
+    "score": 11.419148908898357,
     "title": "Sin City",
     "title_en": "Sin City",
     "media_type": "movie",
@@ -5366,7 +11661,7 @@
    },
    {
     "tmdb_id": 11171,
-    "score": 11.400473354268714,
+    "score": 11.400473354261003,
     "title": "Mysterious Skin",
     "title_en": "Mysterious Skin",
     "media_type": "movie",
@@ -5384,7 +11679,7 @@
    },
    {
     "tmdb_id": 515248,
-    "score": 8.957917572884753,
+    "score": 8.95791757311567,
     "title": "Someone Great",
     "title_en": "Someone Great",
     "media_type": "movie",
@@ -5403,7 +11698,7 @@
    },
    {
     "tmdb_id": 289219,
-    "score": 11.359777731309677,
+    "score": 11.359777731581453,
     "title": "Star Wars: Maul - Shadow Lord",
     "title_en": "Star Wars: Maul - Shadow Lord",
     "media_type": "tv",
@@ -5417,7 +11712,7 @@
    },
    {
     "tmdb_id": 24188,
-    "score": 11.299401761770829,
+    "score": 11.299401762009028,
     "title": "Il Sorpasso",
     "title_en": "Il Sorpasso",
     "media_type": "movie",
@@ -5437,7 +11732,7 @@
    },
    {
     "tmdb_id": 9516,
-    "score": 11.096008311036925,
+    "score": 11.096008310807365,
     "title": "Menace II Society",
     "title_en": "Menace II Society",
     "media_type": "movie",
@@ -5458,7 +11753,7 @@
    },
    {
     "tmdb_id": 25237,
-    "score": 11.09197789417382,
+    "score": 11.091977894473402,
     "title": "Come and See",
     "title_en": "Come and See",
     "media_type": "movie",
@@ -5479,7 +11774,7 @@
    },
    {
     "tmdb_id": 9558,
-    "score": 8.828665456854893,
+    "score": 8.82866545667156,
     "title": "King of New York",
     "title_en": "King of New York",
     "media_type": "movie",
@@ -5498,7 +11793,7 @@
    },
    {
     "tmdb_id": 321528,
-    "score": 11.01811968937422,
+    "score": 11.018119689557109,
     "title": "Batman vs. Robin",
     "title_en": "Batman vs. Robin",
     "media_type": "movie",
@@ -5512,7 +11807,7 @@
    },
    {
     "tmdb_id": 11975,
-    "score": 10.922452609696007,
+    "score": 10.922452609542905,
     "title": "The Rainmaker",
     "title_en": "The Rainmaker",
     "media_type": "movie",
@@ -5532,7 +11827,7 @@
    },
    {
     "tmdb_id": 75612,
-    "score": 10.902266098123938,
+    "score": 10.902266098361507,
     "title": "Oblivion",
     "title_en": "Oblivion",
     "media_type": "movie",
@@ -5553,7 +11848,7 @@
    },
    {
     "tmdb_id": 620683,
-    "score": 10.766043840148678,
+    "score": 10.766043840055632,
     "title": "My Mom Is a Character 3",
     "title_en": "My Mom Is a Character 3",
     "media_type": "movie",
@@ -5571,7 +11866,7 @@
    },
    {
     "tmdb_id": 3176,
-    "score": 10.7465258199975,
+    "score": 10.746525819981233,
     "title": "Battle Royale",
     "title_en": "Battle Royale",
     "media_type": "movie",
@@ -5591,7 +11886,7 @@
    },
    {
     "tmdb_id": 680,
-    "score": 6.493922125818096,
+    "score": 6.493922125826281,
     "title": "Pulp Fiction",
     "title_en": "Pulp Fiction",
     "media_type": "movie",
@@ -5611,7 +11906,7 @@
    },
    {
     "tmdb_id": 58857,
-    "score": 10.728888374779839,
+    "score": 10.72888837496518,
     "title": "13 Assassins",
     "title_en": "13 Assassins",
     "media_type": "movie",
@@ -5631,7 +11926,7 @@
    },
    {
     "tmdb_id": 49051,
-    "score": 10.687570250904674,
+    "score": 10.68757025092116,
     "title": "The Hobbit: An Unexpected Journey",
     "title_en": "The Hobbit: An Unexpected Journey",
     "media_type": "movie",
@@ -5651,7 +11946,7 @@
    },
    {
     "tmdb_id": 8879,
-    "score": 10.602241441609072,
+    "score": 10.602241441257135,
     "title": "Pale Rider",
     "title_en": "Pale Rider",
     "media_type": "movie",
@@ -5670,7 +11965,7 @@
    },
    {
     "tmdb_id": 654299,
-    "score": 10.524285317023388,
+    "score": 10.524285317099084,
     "title": "Out of the Clear Blue Sky",
     "title_en": "Out of the Clear Blue Sky",
     "media_type": "movie",
@@ -5690,7 +11985,7 @@
    },
    {
     "tmdb_id": 414906,
-    "score": 4.248331076173904,
+    "score": 4.248331076194461,
     "title": "The Batman",
     "title_en": "The Batman",
     "media_type": "movie",
@@ -5710,7 +12005,7 @@
    },
    {
     "tmdb_id": 903,
-    "score": 10.47032964177675,
+    "score": 10.470329642248664,
     "title": "Cool Hand Luke",
     "title_en": "Cool Hand Luke",
     "media_type": "movie",
@@ -5729,7 +12024,7 @@
    },
    {
     "tmdb_id": 114410,
-    "score": 10.36641270974471,
+    "score": 10.366412709609941,
     "title": "Chainsaw Man",
     "title_en": "Chainsaw Man",
     "media_type": "tv",
@@ -5743,7 +12038,7 @@
    },
    {
     "tmdb_id": 117376,
-    "score": 6.318352289397418,
+    "score": 6.318352289232731,
     "title": "Vincenzo",
     "title_en": "Vincenzo",
     "media_type": "tv",
@@ -5758,14 +12053,14 @@
     "collection_id": null,
     "release_year": 2021,
     "director_ids": [
-     2971576,
-     1702901
+     1702901,
+     2971576
     ],
     "user_affinity": 0.194
    },
    {
     "tmdb_id": 62914,
-    "score": 5.5862965321185944,
+    "score": 5.586296532124775,
     "title": "Merlí",
     "title_en": "Merlí",
     "media_type": "tv",
@@ -5784,7 +12079,7 @@
    },
    {
     "tmdb_id": 94796,
-    "score": 5.388602301410087,
+    "score": 5.388602301410558,
     "title": "Crash Landing on You",
     "title_en": "Crash Landing on You",
     "media_type": "tv",

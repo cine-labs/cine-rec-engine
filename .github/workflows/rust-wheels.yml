@@ -13,7 +13,18 @@ permissions:
   contents: write
 
 jobs:
+  # The extension's own tests, on the tagged commit: no wheel is built
+  # from a tag whose tests fail.
+  test:
+    uses: ./.github/workflows/rust-scoring.yml
+
+  # And everything CI runs: a tag that release.yml holds back publishes no
+  # compiled wheel either.
+  test-ci:
+    uses: ./.github/workflows/ci.yml
+
   sdist:
+    needs: [test, test-ci]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,6 +41,7 @@ jobs:
           path: dist/*.tar.gz
 
   wheels:
+    needs: [test, test-ci]
     strategy:
       fail-fast: false
       matrix:

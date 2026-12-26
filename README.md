@@ -34,7 +34,8 @@ Because you watched  The Dark Knight  (2008)
 
 A content-based recommendation engine for movies & series: give it one title
 (or a user's whole watch history) and it returns similar titles, ranked by a
-22-feature scorer whose weights were learned — not guessed.
+28-feature scorer. Learned weights for 22 of the features ship with it
+([opt in](#the-published-weights)).
 
 ```
    your data (TMDB mirror + user events)        what you get back
@@ -239,14 +240,14 @@ and the reference for the shape each logical name expects.
 | Works on day one (no user base) | ✅ | ❌ cold start | ✅ content-based |
 | Your data stays yours | ❌ | ✅ | ✅ |
 | Needs users' rating matrix | ❌ | ✅ | ❌ — metadata + your event table |
-| Explainable per-title | partial | partial | ✅ 22 named features |
+| Explainable per-title | partial | partial | ✅ 28 named features |
 | Runs offline / on-prem | ❌ | ✅ | ✅ one Postgres |
 | Embedding models included | — | — | ❌ **bring your own** (see below) |
 
 The engine separates **recall** (SQL: genres, keywords, cast, crew,
 companies, networks, collections, cached TMDB behavioral recs, optional
-pgvector KNN) from **ranking** (a logistic scorer over 22 features with
-published, fitted weights) from **models** (your embedding encoders —
+pgvector KNN) from **ranking** (a weighted sum over 28 features, with
+published weights fitted for 22 of them) from **models** (your embedding encoders —
 deliberately not shipped).
 
 ## Measured against baselines

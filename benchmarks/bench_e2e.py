@@ -234,7 +234,7 @@ async def main():
     del Q
     for n in ("generate_candidates", "generate_tmdb_rec_candidates", "generate_tmdb_rec_candidates_batch",
               "generate_director_candidates", "generate_director_candidates_batch", "generate_knn_candidates",
-              "generate_knn_finetuned_candidates", "enrich_candidates_batch",
+              "generate_knn_finetuned_candidates", "enrich_by_key",
               "get_movie_info_batch", "semantic_overview_similarity"):
         if hasattr(S, n): _wrap(S, n)
     # class methods (self-bound) — patch on the class, not the module

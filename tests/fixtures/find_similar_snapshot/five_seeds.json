@@ -16,13 +16,13 @@
     "cinematic [[27205, 133, 1485, 157336, 680]]",
     "cinematic_probe [[\"tmdb_cinematic\"]]",
     "director_batch [[27205, 133, 1485, 157336, 680], [\"movie\", \"movie\", \"movie\", \"movie\", \"movie\"], [500, 500, 500, 500, 500]]",
-    "enrich_cast [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001]]",
-    "enrich_collection [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001]]",
-    "enrich_companies [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001]]",
-    "enrich_crew_dna [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001]]",
+    "enrich_cast [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_collection [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_companies [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_crew_dna [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "enrich_directors [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
-    "enrich_keywords [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001]]",
-    "enrich_networks [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001]]",
+    "enrich_keywords [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_networks [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "enrich_writers [[1396, 46648, 155, 693134, 999003, 490132, 603, 671, 348, 812, 13475, 999004, 762, 999001], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "genre_base [\"movie\", 133, [\"Mystery\", \"Thriller\"], 60]",
     "genre_base [\"movie\", 1485, [\"Drama\", \"Mystery\", \"Sci-Fi\"], 60]",
@@ -51,7 +51,7 @@
     {
      "collection_id": 1726,
      "director_ids": [
-      504
+      501
      ],
      "genres": [
       "Action",
@@ -63,7 +63,7 @@
      "poster_path": null,
      "rating": 8.5,
      "release_year": 2008,
-     "score": 21.205,
+     "score": 23.605,
      "title": "Knightfall",
      "title_en": "Knightfall",
      "tmdb_id": 155
@@ -301,7 +301,7 @@
     {
      "collection_id": 1726,
      "director_ids": [
-      504
+      501
      ],
      "genres": [
       "Action",
@@ -313,7 +313,7 @@
      "poster_path": null,
      "rating": 8.5,
      "release_year": 2008,
-     "score": 21.205,
+     "score": 23.605,
      "title": "Knightfall",
      "title_en": "Knightfall",
      "tmdb_id": 155

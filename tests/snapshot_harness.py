@@ -16,7 +16,7 @@ share a TMDB id.
 from __future__ import annotations
 
 import re
-from typing import Any, Optional
+from typing import Any, Iterable, Optional
 
 # --- the catalog -----------------------------------------------------------
 
@@ -323,7 +323,9 @@ _VOTE_FLOOR = re.compile(r"c\.vote_count >= (\d+)")
 class FakeCatalog:
     """Answers the engine's SQL from the catalog above."""
 
-    def __init__(self) -> None:
+    def __init__(self, without: Iterable[tuple[int, str]] = ()) -> None:
+        # `without`: titles this catalog does not have
+        self.titles = {k: t for k, t in TITLES.items() if k not in set(without)}
         self.filters: dict = {}       # the case's session filters
         self.fail: set[str] = set()   # query kinds that raise on purpose
         self.no_embedding: set[tuple[int, str]] = set()  # titles stored without a vector
@@ -338,16 +340,14 @@ class FakeCatalog:
         return getattr(self, "_q_" + kind)(sql, *args)
 
     # -- helpers --
-    @staticmethod
-    def _keys(ids, media_type: Optional[str] = None) -> list[tuple[int, str]]:
+    def _keys(self, ids, media_type: Optional[str] = None) -> list[tuple[int, str]]:
         # sorted: a real result set has no order, and the engine's maps take
         # the last row per id — keep which row that is deterministic
-        return sorted(k for k in TITLES if k[0] in ids
+        return sorted(k for k in self.titles if k[0] in ids
                       and (media_type is None or k[1] == media_type))
 
-    @staticmethod
-    def _row(key: tuple[int, str]) -> dict:
-        t = TITLES[key]
+    def _row(self, key: tuple[int, str]) -> dict:
+        t = self.titles[key]
         return {"id": t["id"], "title": t["title"], "title_en": t["title_en"],
                 "media_type": t["media_type"], "overview": t["overview"],
                 "overview_en": t["overview"], "vote_average": t["vote_average"],
@@ -355,16 +355,15 @@ class FakeCatalog:
                 "poster_path": t["poster_path"], "collection_id": t["collection"],
                 "release_year": t["release_year"], "genres": list(t["genres"])}
 
-    @staticmethod
-    def _auteurs(seed_key: tuple[int, str]) -> set[int]:
-        if seed_key not in TITLES:
+    def _auteurs(self, seed_key: tuple[int, str]) -> set[int]:
+        if seed_key not in self.titles:
             return set()
-        return {p for p, job in TITLES[seed_key]["crew"] if job in _AUTEUR_JOBS}
+        return {p for p, job in self.titles[seed_key]["crew"] if job in _AUTEUR_JOBS}
 
     def _works(self, seed_key: tuple[int, str], floor: int) -> list[dict]:
         auteurs = self._auteurs(seed_key)
         rows = []
-        for key, t in TITLES.items():
+        for key, t in self.titles.items():
             if key == seed_key or t["vote_average"] < 5.5 or t["vote_count"] < floor:
                 continue
             hits = [(p, job) for p, job in t["crew"]
@@ -378,7 +377,7 @@ class FakeCatalog:
         return rows
 
     def _passes_filters(self, key: tuple[int, str]) -> bool:
-        t, f = TITLES[key], self.filters
+        t, f = self.titles[key], self.filters
         if f.get("year_min") is not None and t["release_year"] < f["year_min"]:
             return False
         if f.get("year_max") is not None and t["release_year"] > f["year_max"]:
@@ -399,7 +398,7 @@ class FakeCatalog:
     def _q_seed_info(self, sql: str, ids: list, media_type: Optional[str] = None):
         out = []
         for key in self._keys(ids, media_type):
-            t = TITLES[key]
+            t = self.titles[key]
             crew = t["crew"]
             directors = sorted({p for p, job in crew if job in ("Director", "Creator")})
             top5 = sorted(t["cast"], key=lambda c: c[2])[:5]
@@ -427,19 +426,19 @@ class FakeCatalog:
         """Rows for keys the caller already knows — what a layer's recall
         channel recalled. In the order asked; a key not in the catalog
         is absent."""
-        return [self._row(key) for key in zip(ids, media_types) if key in TITLES]
+        return [self._row(key) for key in zip(ids, media_types) if key in self.titles]
 
     def _q_genre_base(self, sql: str, *args):
         if "m.media_type = $1" in sql:
             media_type, base_id, genres, limit = args
-            pool = [k for k in TITLES if k[1] == media_type]
+            pool = [k for k in self.titles if k[1] == media_type]
         else:
             base_id, genres, limit = args
-            pool = list(TITLES)
+            pool = list(self.titles)
         wanted = set(genres)
         rows = [self._row(k) for k in pool
-                if k[0] != base_id and TITLES[k]["vote_average"] >= 5.5
-                and wanted & set(TITLES[k]["genres"])]
+                if k[0] != base_id and self.titles[k]["vote_average"] >= 5.5
+                and wanted & set(self.titles[k]["genres"])]
         if "m.media_type = $1" in sql:
             rows.sort(key=lambda r: (-r["popularity"], -r["vote_average"]))
             return rows[:limit]
@@ -451,83 +450,99 @@ class FakeCatalog:
     def _q_quality_slice(self, sql: str, *args):
         if "m.media_type = $1" in sql:
             media_type, base_id, genres, floor, limit = args
-            pool = [k for k in TITLES if k[1] == media_type]
+            pool = [k for k in self.titles if k[1] == media_type]
         else:
             base_id, genres, limit, floor = args
-            pool = list(TITLES)
+            pool = list(self.titles)
         wanted = set(genres)
         rows = [self._row(k) for k in pool
-                if k[0] != base_id and TITLES[k]["vote_average"] >= 7.0
-                and TITLES[k]["vote_count"] >= floor
-                and wanted & set(TITLES[k]["genres"])]
+                if k[0] != base_id and self.titles[k]["vote_average"] >= 7.0
+                and self.titles[k]["vote_count"] >= floor
+                and wanted & set(self.titles[k]["genres"])]
         rows.sort(key=lambda r: (-r["vote_average"], -r["vote_count"]))
         return rows[:limit]
 
+    def _enriched(self, sql: str, ids: list, media_types: Optional[list]) -> list:
+        """The titles an enrichment statement asks for, each with the key
+        columns its rows carry: (id, media_type) pairs when the statement
+        matches on the pair, both media of an id when it matches on it."""
+        if media_types is None:
+            return [(key, {"media_id": key[0]}) for key in self._keys(ids)]
+        assert "media_type) IN (SELECT * FROM unnest" in re.sub(r"\(\s+", "(", sql), sql
+        wanted = set(zip(ids, media_types))
+        return [(key, {"media_id": key[0], "media_type": key[1]})
+                for key in self._keys(ids) if key in wanted]
+
     def _q_enrich_directors(self, sql: str, ids: list, media_types=None):
         out = []
-        for key in self._keys(ids):
-            crew = TITLES[key]["crew"]
+        for key, row in self._enriched(sql, ids, media_types):
+            crew = self.titles[key]["crew"]
             ids_ = sorted({p for p, job in crew if job in ("Director", "Creator")})
             if ids_:
-                out.append({"media_id": key[0],
-                            "director": min(PEOPLE[p] for p in ids_),
+                out.append({**row, "director": min(PEOPLE[p] for p in ids_),
                             "director_ids": ids_})
         return out
 
     def _q_enrich_writers(self, sql: str, ids: list, media_types=None):
         out = []
-        for key in self._keys(ids):
-            ids_ = sorted({p for p, job in TITLES[key]["crew"] if job == "Writer"})
+        for key, row in self._enriched(sql, ids, media_types):
+            ids_ = sorted({p for p, job in self.titles[key]["crew"] if job == "Writer"})
             if ids_:
-                out.append({"media_id": key[0], "writer_ids": ids_})
+                out.append({**row, "writer_ids": ids_})
         return out
 
-    def _q_enrich_crew_dna(self, sql: str, ids: list):
+    def _q_enrich_crew_dna(self, sql: str, ids: list, media_types=None):
         out = []
-        for key in self._keys(ids):
-            crew = TITLES[key]["crew"]
+        for key, row in self._enriched(sql, ids, media_types):
+            crew = self.titles[key]["crew"]
             comp = sorted({p for p, job in crew if job == "Original Music Composer"})
             dp = sorted({p for p, job in crew if job == "Director of Photography"})
             if comp or dp:
-                out.append({"media_id": key[0], "composer_ids": comp, "dp_ids": dp})
+                out.append({**row, "composer_ids": comp, "dp_ids": dp})
         return out
 
-    def _q_enrich_cast(self, sql: str, ids: list):
+    def _q_enrich_cast(self, sql: str, ids: list, media_types=None):
         rows = []
-        for key in self._keys(ids):
-            for pid, name, _order in sorted(TITLES[key]["cast"], key=lambda c: c[2]):
-                rows.append({"media_id": key[0], "name": name, "person_id": pid})
+        for key, row in self._enriched(sql, ids, media_types):
+            for pid, name, _order in sorted(self.titles[key]["cast"], key=lambda c: c[2]):
+                rows.append({**row, "name": name, "person_id": pid})
         return rows
 
-    def _q_enrich_keywords(self, sql: str, ids: list):
-        return [{"media_id": key[0], "name": name}
-                for key in self._keys(ids) for name in TITLES[key]["keywords"]]
+    def _names(self, field: str, sql: str, ids: list, media_types) -> list[dict]:
+        return [{**row, "name": name}
+                for key, row in self._enriched(sql, ids, media_types)
+                for name in self.titles[key][field]]
 
-    def _q_enrich_companies(self, sql: str, ids: list):
-        return [{"media_id": key[0], "name": name}
-                for key in self._keys(ids) for name in TITLES[key]["companies"]]
+    def _q_enrich_keywords(self, sql: str, ids: list, media_types=None):
+        return self._names("keywords", sql, ids, media_types)
 
-    def _q_enrich_networks(self, sql: str, ids: list):
-        return [{"media_id": key[0], "name": name}
-                for key in self._keys(ids) for name in TITLES[key]["networks"]]
+    def _q_enrich_companies(self, sql: str, ids: list, media_types=None):
+        return self._names("companies", sql, ids, media_types)
 
-    def _q_enrich_collection(self, sql: str, ids: list):
-        return [{"id": key[0], "collection_id": TITLES[key]["collection"],
-                 "original_language": TITLES[key]["lang"]} for key in self._keys(ids)]
+    def _q_enrich_networks(self, sql: str, ids: list, media_types=None):
+        return self._names("networks", sql, ids, media_types)
+
+    def _q_enrich_collection(self, sql: str, ids: list, media_types=None):
+        return [{"id": key[0], "media_type": key[1],
+                 "collection_id": self.titles[key]["collection"],
+                 "original_language": self.titles[key]["lang"]}
+                for key, _row in self._enriched(sql, ids, media_types)]
 
     def _q_cinematic(self, sql: str, *args):
         # two arguments: the (media_id, media_type) form, for tables that
         # carry the medium; one: the shipped media_id-only contract
         if len(args) == 2:
             ids, media_types = args
-            keys = [k for k in zip(ids, media_types) if k in TITLES]
+            keys = [k for k in zip(ids, media_types) if k in self.titles]
         else:
             keys = self._keys(args[0])
         out = []
         for key in keys:
-            tags = TITLES[key]["cinematic"]
+            tags = self.titles[key]["cinematic"]
             if tags:
-                out.append({"media_id": key[0], **tags})
+                # only the (media_id, media_type) form selects the medium
+                medium = {"media_type": key[1]} if len(args) == 2 else {}
+                out.append({"media_id": key[0], **medium, **tags})
         return out
 
     def _q_cinematic_probe(self, sql: str, table: str) -> list[dict]:
@@ -539,14 +554,14 @@ class FakeCatalog:
         # the id exclusion only exists in the seed's own medium
         own = {_ARM_MEDIA.search(a).group(1) for a in arms if "AND c.id != $1" in a}
         seed_medium = next(iter(own))
-        if (seed_id, seed_medium) not in TITLES or (seed_id, seed_medium) in self.no_embedding:
+        if (seed_id, seed_medium) not in self.titles or (seed_id, seed_medium) in self.no_embedding:
             return self._unordered_knn(arms, seed_id, limit, own)
         picked = [(cid, cmt, sim) for cid, cmt, sim in KNN.get(seed_id, [])
                   if cmt in media and not (cid == seed_id and cmt in own)]
         picked.sort(key=lambda x: -x[2])
         out = []
         for cid, cmt, sim in picked[:limit]:
-            if (cid, cmt) not in TITLES:
+            if (cid, cmt) not in self.titles:
                 continue
             row = self._row((cid, cmt))
             row["knn_similarity"] = sim
@@ -569,7 +584,7 @@ class FakeCatalog:
             medium = _ARM_MEDIA.search(arm).group(1)
             floor = int(_VOTE_FLOOR.search(arm).group(1))
             taken = 0
-            for key, t in TITLES.items():
+            for key, t in self.titles.items():
                 if (key[1] != medium or key in self.no_embedding
                         or t["vote_average"] < 5.5 or t["vote_count"] < floor
                         or (key[0] == seed_id and medium in own)):
@@ -586,7 +601,7 @@ class FakeCatalog:
         rows = []
         for sid, smt in zip(seed_ids, seed_mts):
             for rank, key in enumerate(TMDB.get((sid, smt), [])[:limit], start=1):
-                if key not in TITLES:
+                if key not in self.titles:
                     continue
                 row = self._row(key)
                 row.update({"tmdb_rank": rank, "_seed_id": sid, "_seed_media_type": smt})
@@ -597,7 +612,7 @@ class FakeCatalog:
     def _q_tmdb_one(self, sql: str, seed_id: int, seed_mt: str, limit: int):
         rows = []
         for rank, key in enumerate(TMDB.get((seed_id, seed_mt), [])[:limit], start=1):
-            if key in TITLES:
+            if key in self.titles:
                 row = self._row(key)
                 row["tmdb_rank"] = rank
                 rows.append(row)
@@ -643,15 +658,15 @@ def _query_kind(sql: str) -> str:
         return "enrich_writers"
     if "AS composer_ids" in sql:
         return "enrich_crew_dna"
-    if "SELECT c.media_id, p.name, c.person_id" in sql:
+    if ", p.name, c.person_id" in sql:
         return "enrich_cast"
-    if "SELECT mk.media_id, k.name" in sql:
+    if ", k.name" in sql:
         return "enrich_keywords"
-    if "SELECT mc.media_id, pc.name" in sql:
+    if ", pc.name" in sql:
         return "enrich_companies"
-    if "SELECT mn.media_id, n.name" in sql:
+    if ", n.name" in sql:
         return "enrich_networks"
-    if "SELECT id, collection_id, original_language" in sql:
+    if ", collection_id, original_language" in sql:
         return "enrich_collection"
     if "attrelid = $1::regclass" in sql:
         return "cinematic_probe"

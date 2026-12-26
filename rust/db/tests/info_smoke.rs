@@ -4,7 +4,7 @@
 
 use cine_rec_db::info::{
     apply_recall_filters, fetch_cinematic_tags, get_movie_info_batch,
-    semantic_overview_similarity_batch, RecallFilters,
+    semantic_similarity_by_key, RecallFilters,
 };
 use cine_rec_db::Db;
 
@@ -31,7 +31,7 @@ async fn seed_info_and_cinematic_smoke() {
     let tv_only = get_movie_info_batch(&db, &[11, 43], Some("tv")).await.unwrap();
     assert!(tv_only.contains_key(&43) && !tv_only.contains_key(&11));
 
-    let tags = fetch_cinematic_tags(&db, &[11, 43]).await.unwrap();
+    let tags = fetch_cinematic_tags(&db, &[(11, "movie".into()), (43, "tv".into())]).await.unwrap();
     // demo data may or may not carry cinematic rows — only shape-check
     for (_narr, _pacing, _arc) in tags.values() {}
 }
@@ -96,10 +96,10 @@ async fn semantic_batch_smoke() {
         .expect("some embedding column on tmdb_movies");
     eprintln!("semantic smoke column: {emb}");
 
-    let sims = semantic_overview_similarity_batch(
+    let sims = semantic_similarity_by_key(
         &db,
-        &[11],
-        &[43],
+        &[(11, "movie".into())],
+        &[(43, "movie".into())],
         None,
         emb,
         None,

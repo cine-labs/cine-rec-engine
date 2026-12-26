@@ -37,8 +37,9 @@ async def build(dsn: str) -> dict:
         user_stats,
         user_vector,
     )
+    from cine_rec_engine.media_keys import result_key
     from cine_rec_engine.queries import (
-        enrich_candidates_batch,
+        enrich_by_key,
         get_movie_info_batch,
     )
 
@@ -75,11 +76,11 @@ async def build(dsn: str) -> dict:
                                              media_type=seed["media_type"])
         except Exception:
             continue
-        enriched = await enrich_candidates_batch(
-            pool, [r["tmdb_id"] for r in results])
+        enriched = await enrich_by_key(
+            pool, [result_key(r) for r in results])
         rows = []
         for r in results:
-            cand = dict(enriched.get(r["tmdb_id"], {}))
+            cand = dict(enriched.get(result_key(r), {}))
             cand.setdefault("id", r["tmdb_id"])
             for k, v in r.items():
                 cand.setdefault(k, v)
@@ -141,10 +142,10 @@ async def build(dsn: str) -> dict:
             seed_map = await get_movie_info_batch(pool, [top[0]])
             seed_info = dict(seed_map[top[0]]) if seed_map else {}
             seed_info.setdefault("media_type", top[1])
-            enriched_p = await enrich_candidates_batch(
-                pool, [r["tmdb_id"] for r in out["results"][:6]])
+            enriched_p = await enrich_by_key(
+                pool, [result_key(r) for r in out["results"][:6]])
             for r in out["results"][:6]:
-                cand = dict(enriched_p.get(r["tmdb_id"], {}))
+                cand = dict(enriched_p.get(result_key(r), {}))
                 cand.setdefault("id", r["tmdb_id"])
                 for k, v in r.items():
                     cand.setdefault(k, v)

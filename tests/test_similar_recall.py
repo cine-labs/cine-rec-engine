@@ -213,7 +213,7 @@ def test_the_knn_cosine_is_harvested_per_seed_and_only_when_it_is_nonzero():
         [[], []],
     ], seeds=(155, 27205))
 
-    assert st.seed_sim_by_seed == {155: {(3, "movie"): 0.8}}
+    assert st.seed_sim_by_seed == {(155, "movie"): {(3, "movie"): 0.8}}
 
 
 # --- (id, media_type): TMDB ids collide across media ---------------------------
@@ -272,7 +272,7 @@ def test_the_knn_cosine_of_a_movie_does_not_reach_the_series_with_its_id():
         [[]],
     ])
 
-    assert st.seed_sim_by_seed == {155: {(42, "movie"): 0.9, (42, "tv"): 0.3}}
+    assert st.seed_sim_by_seed == {(155, "movie"): {(42, "movie"): 0.9, (42, "tv"): 0.3}}
 
 
 def test_a_failed_lookup_is_a_channel_run_that_contributed_nothing():

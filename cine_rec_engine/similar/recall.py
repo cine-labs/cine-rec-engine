@@ -171,7 +171,7 @@ def assemble_pool(st: SimilarState) -> None:
     guarded = seed_guard(st.req)
     seen_keys: set = set()
     candidates: List[dict] = []
-    knn_sim_by_seed: dict[int, dict[MediaKey, float]] = {}
+    knn_sim_by_seed: dict[MediaKey, dict[MediaKey, float]] = {}
     for si, seed in enumerate(st.seed_infos):
         for channel, rows_per_seed in zip(st.channel_names, st.channel_rows):
             res = rows_per_seed[si]
@@ -186,7 +186,7 @@ def assemble_pool(st: SimilarState) -> None:
                 sims = {media_key(c): c["knn_similarity"]
                         for c in res if c.get("knn_similarity")}
                 if sims:
-                    knn_sim_by_seed[seed["id"]] = sims
+                    knn_sim_by_seed[media_key(seed)] = sims
             for c in res:
                 key = media_key(c)
                 if key not in seen_keys and key not in guarded:

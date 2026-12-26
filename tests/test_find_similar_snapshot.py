@@ -134,8 +134,14 @@ async def _extra_factory() -> list[dict]:
 
 VIRTUAL_QUERY = "dream heist within a heist"
 
-# 27205 (movie) and 133 (movie) are the working seeds; 155 exists as both a
-# movie and a series and is kept for the two id-collision cases.
+# 27205 (movie) and 133 (movie) are the working seeds. 155 is both a movie
+# and a series; the series is in the catalog only where a case is about
+# the shared id (SHARED_ID_CASES), so that every other case says what the
+# engine answers without one.
+SERIES_155 = (155, "tv")
+SHARED_ID_CASES = {"cross_media_keys", "id_collision_bare", "id_collision_key",
+                   "cinematic_by_media_type"}
+
 CASES: dict[str, dict] = {
     "single_seed": dict(args=(27205,), kwargs=dict(limit=20)),
     "single_seed_all": dict(args=(27205,)),
@@ -199,8 +205,12 @@ CASES: dict[str, dict] = {
 }
 
 
+for _name, _spec in CASES.items():
+    _spec["without"] = () if _name in SHARED_ID_CASES else (SERIES_155,)
+
+
 async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
-    catalog = h.FakeCatalog()
+    catalog = h.FakeCatalog(without=spec.get("without", ()))
     catalog.filters = spec.get("filters", {})
     catalog.fail = set(spec.get("fail", ()))
     catalog.no_embedding = {tuple(k) for k in spec.get("no_embedding", ())}
@@ -222,13 +232,23 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
                 out[sid] = picked
         return out
 
+    async def semantic_by_key(pool, seeds, candidates, given_seeds=None, **kwargs):
+        # the same canned answers, for the statement that knows the medium
+        by_id = await semantic(pool, [sid for sid, _ in seeds],
+                               list(dict.fromkeys(cid for cid, _ in candidates)), **kwargs)
+        return {seed: {cand: by_id[seed[0]][cand[0]] for cand in candidates
+                       if cand[0] in by_id[seed[0]]}
+                for seed in seeds if seed[0] in by_id}
+
     async def synced(_pool, seeds):
         sync_calls.append(sorted(seeds))
 
     async def register_vector(_conn):
         return None
 
+    # by bare id: what 1.3.1 called, and what its values are recorded with
     _patch_everywhere(monkeypatch, "semantic_overview_similarity_batch", semantic)
+    _patch_everywhere(monkeypatch, "semantic_similarity_by_key", semantic_by_key)
     _patch_everywhere(monkeypatch, "ensure_seeds_synced", synced)
     _patch_everywhere(monkeypatch, "start_background_sync",
                       lambda *_a, **_k: sync_calls.append("background"))
@@ -301,6 +321,19 @@ async def test_find_similar_snapshot(case, monkeypatch):
     assert len(stored) == len(runs) == 2
     for i, (s, g) in enumerate(zip(stored, runs)):
         _assert_same(f"{case} (run {i + 1})", s, g)
+
+
+@pytest.mark.parametrize("case", sorted(set(CASES) - SHARED_ID_CASES))
+async def test_a_series_with_a_movies_id_changes_nothing_about_the_movie(case, monkeypatch):
+    """The same request over the catalog with the series 155 in it: the
+    same rows with the same scores. It may only add itself, where the
+    request takes series."""
+    def rows(run):
+        return [r for r in run["results"] if (r["tmdb_id"], r["media_type"]) != SERIES_155]
+
+    apart = await _run_once(monkeypatch, CASES[case], cache_mod._TTLCache())
+    shared = await _run_once(monkeypatch, {**CASES[case], "without": ()}, cache_mod._TTLCache())
+    assert rows(shared) == rows(apart)
 
 
 class _KeyedCache(cache_mod._TTLCache):

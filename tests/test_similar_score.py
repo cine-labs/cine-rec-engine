@@ -29,7 +29,7 @@ def _state(candidates, seeds=(155,), **kwargs) -> SimilarState:
         req=resolve_request(list(seeds), **kwargs),
         seed_infos=[{"id": i, "media_type": "movie", "genres": ["Crime"]} for i in seeds],
         candidates=list(candidates),
-        enriched={c["id"]: {"director_ids": [c["id"] * 10]} for c in candidates},
+        enriched={(c["id"], c["media_type"]): {"director_ids": [c["id"] * 10]} for c in candidates},
     )
 
 
@@ -142,7 +142,8 @@ def test_a_candidate_without_enrichment_still_scores(monkeypatch):
 def test_the_measured_similarity_reaches_the_scorer(monkeypatch):
     calls = _scorer(monkeypatch, lambda seed, cand: 1.0)
     st = _state([_cand(1), _cand(2)], seeds=(155, 27205))
-    st.seed_sim_by_seed = {155: {(1, "movie"): 0.8}, 27205: {(2, "movie"): 0.6}}
+    st.seed_sim_by_seed = {(155, "movie"): {(1, "movie"): 0.8},
+                           (27205, "movie"): {(2, "movie"): 0.6}}
 
     stage.score_candidates(st)
 
@@ -154,7 +155,7 @@ def test_a_movie_and_a_series_sharing_an_id_keep_their_own_similarity_and_scores
         monkeypatch):
     calls = _scorer(monkeypatch, lambda seed, cand: 3.0 if cand["media_type"] == "tv" else 2.0)
     st = _state([_cand(42), _cand(42, media_type="tv")])
-    st.seed_sim_by_seed = {155: {(42, "movie"): 0.8, (42, "tv"): 0.1}}
+    st.seed_sim_by_seed = {(155, "movie"): {(42, "movie"): 0.8, (42, "tv"): 0.1}}
 
     stage.score_candidates(st)
 

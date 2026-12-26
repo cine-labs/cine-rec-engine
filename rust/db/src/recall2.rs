@@ -420,17 +420,15 @@ fn rank_auteur_works(
     rows: Vec<sqlx::postgres::PgRow>,
     limit: usize,
 ) -> Result<Vec<CandidateRow>, DbError> {
-    let mut by_id: HashMap<i64, CandidateRow> = HashMap::new();
+    // one row per (id, media_type), the statement's GROUP BY; ties below
+    // keep its order, as in Python
+    let mut ranked: Vec<CandidateRow> = Vec::with_capacity(rows.len());
     for r in rows {
         let mut c = CandidateRow::from_recall_row(&r)?;
         let via_director = row::opt_bool(&r, "via_director")?.unwrap_or(false);
         c.via = Some(if via_director { "director" } else { "writer" }.to_string());
-        let prev = by_id.get(&c.id);
-        if prev.is_none() || c.popularity.unwrap_or(0.0) > prev.unwrap().popularity.unwrap_or(0.0) {
-            by_id.insert(c.id, c);
-        }
+        ranked.push(c);
     }
-    let mut ranked: Vec<CandidateRow> = by_id.into_values().collect();
     ranked.sort_by(|a, b| {
         b.popularity
             .unwrap_or(0.0)

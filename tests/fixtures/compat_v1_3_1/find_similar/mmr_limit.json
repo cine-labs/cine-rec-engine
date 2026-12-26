@@ -22,26 +22,6 @@
     "tmdb_id": 1485
    },
    {
-    "collection_id": 1726,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Crime",
-     "Drama",
-     "Thriller"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 8.5,
-    "release_year": 2008,
-    "score": 23.542,
-    "title": "Knightfall",
-    "title_en": "Knightfall",
-    "tmdb_id": 155
-   },
-   {
     "collection_id": null,
     "director_ids": [
      503
@@ -59,6 +39,45 @@
     "title": "Fiction in Pulp",
     "title_en": "Fiction in Pulp",
     "tmdb_id": 680
+   },
+   {
+    "collection_id": 1726,
+    "director_ids": [
+     501
+    ],
+    "genres": [
+     "Action",
+     "Crime",
+     "Drama",
+     "Thriller"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 8.5,
+    "release_year": 2008,
+    "score": 26.542,
+    "title": "Knightfall",
+    "title_en": "Knightfall",
+    "tmdb_id": 155
+   },
+   {
+    "collection_id": null,
+    "director_ids": [
+     504
+    ],
+    "genres": [
+     "Action",
+     "Adventure",
+     "Sci-Fi"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 7.2,
+    "release_year": 2019,
+    "score": 11.15,
+    "title": "Blockbuster Nine",
+    "title_en": "Blockbuster Nine",
+    "tmdb_id": 999003
    },
    {
     "collection_id": null,
@@ -114,25 +133,6 @@
     "title": "Alien Cargo",
     "title_en": "Alien Cargo",
     "tmdb_id": 348
-   },
-   {
-    "collection_id": null,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Adventure",
-     "Sci-Fi"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 7.2,
-    "release_year": 2019,
-    "score": 11.15,
-    "title": "Blockbuster Nine",
-    "title_en": "Blockbuster Nine",
-    "tmdb_id": 999003
    },
    {
     "collection_id": null,
@@ -297,26 +297,6 @@
     "tmdb_id": 1485
    },
    {
-    "collection_id": 1726,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Crime",
-     "Drama",
-     "Thriller"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 8.5,
-    "release_year": 2008,
-    "score": 23.542,
-    "title": "Knightfall",
-    "title_en": "Knightfall",
-    "tmdb_id": 155
-   },
-   {
     "collection_id": null,
     "director_ids": [
      503
@@ -334,6 +314,45 @@
     "title": "Fiction in Pulp",
     "title_en": "Fiction in Pulp",
     "tmdb_id": 680
+   },
+   {
+    "collection_id": 1726,
+    "director_ids": [
+     501
+    ],
+    "genres": [
+     "Action",
+     "Crime",
+     "Drama",
+     "Thriller"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 8.5,
+    "release_year": 2008,
+    "score": 26.542,
+    "title": "Knightfall",
+    "title_en": "Knightfall",
+    "tmdb_id": 155
+   },
+   {
+    "collection_id": null,
+    "director_ids": [
+     504
+    ],
+    "genres": [
+     "Action",
+     "Adventure",
+     "Sci-Fi"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 7.2,
+    "release_year": 2019,
+    "score": 11.15,
+    "title": "Blockbuster Nine",
+    "title_en": "Blockbuster Nine",
+    "tmdb_id": 999003
    },
    {
     "collection_id": null,
@@ -389,25 +408,6 @@
     "title": "Alien Cargo",
     "title_en": "Alien Cargo",
     "tmdb_id": 348
-   },
-   {
-    "collection_id": null,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Adventure",
-     "Sci-Fi"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 7.2,
-    "release_year": 2019,
-    "score": 11.15,
-    "title": "Blockbuster Nine",
-    "title_en": "Blockbuster Nine",
-    "tmdb_id": 999003
    },
    {
     "collection_id": null,

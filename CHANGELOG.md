@@ -6,6 +6,76 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A movie and a series that share a TMDB id keep their own data. The
+  enrichment queries matched composer, cinematographer, cast, keywords,
+  companies, networks, collection and language by the bare id, so movie
+  69557 was scored with the people and keywords of tv 69557 whenever the
+  catalog held both — even when only one of them was a candidate. Every
+  lookup is now by (id, media_type), and so are the explain tools, the
+  layers' contract kit and the weight tuner. The genre and auteur
+  channels no longer drop one of two such titles. A title whose id is
+  not shared scores as before.
+  **Before upgrading** a catalog of your own tables: `media_type` has to
+  be right on the crew, cast, keyword, company and network rows, since a
+  row labelled with the other medium is no longer found by its id. A
+  column added later with a default of 'movie' can hold such rows for
+  series. To count them among the keywords (likewise for the others):
+
+  ```sql
+  SELECT count(*) FROM tmdb_media_keywords k
+  JOIN tmdb_media m ON m.id = k.media_id AND m.media_type = 'tv'
+  WHERE k.media_type = 'movie'
+    AND NOT EXISTS (SELECT 1 FROM tmdb_media x
+                    WHERE x.id = k.media_id AND x.media_type = 'movie');
+  ```
+- The same two titles keep their own embedding. The batched cosine query
+  answered by the bare id, for candidates and for seeds, so of a movie
+  and a series that share one both got the similarity of whichever row
+  came last. It is measured by (id, media_type) now, in the engine's
+  space and in one on a layer's own table.
+- `find_similar(seed_vectors=...)` is used. The batched cosine query read
+  the seed's embedding from the catalog only, so a given vector counted
+  for nothing — and for a seed that has some of the blend's columns it
+  took the similarity of every candidate away, since the given column
+  had no pairs. The similarity of every candidate to that seed is now
+  measured from the given vector, instead of the stored one and also when
+  the seed has no row in the catalog. A vector of the wrong dimension is
+  dropped alone, with a warning. The KNN channel still searches by the
+  stored vector. A request without `seed_vectors` scores as before. The
+  Rust service takes no `seed_vectors`.
+  `/by-text` with an encoder sends one, so its scores change. That is not
+  an improvement to count on: over 60 queries on the demo catalog, the 20
+  nearest titles had 3.93 places in the top 20 on average, from 3.72, and
+  the title the text came from was there 42 times, from 43. The encoder's
+  own nearest titles join after the similarity step and still get none.
+- The first two fixes are in the Rust crates too, with
+  two parity cases on a movie and a series that share id 69557. The Rust
+  side also matches cinematic tags on (id, media_type) when the table
+  carries the column, as Python has since 1.4.0, and the auteur channel
+  keeps the query's order between equally popular titles.
+- `eval/tune_weights.py` hands a layer's features the overview cosine it
+  measured; they were always given 0.
+- The pre-commit hook is found: its file is now `.pre-commit-config.yaml`.
+- README: the scorer has 28 features, 22 of them with learned weights.
+
+### Changed
+- On a version tag, the PyPI release, the container image and the Rust
+  wheels each wait for both test workflows, Python's and Rust's, to pass
+  on the tagged commit.
+- The cache format version is 5: entries of 1.4.1 are not read, so no
+  score from before the fixes above is served after an upgrade.
+
+### Added
+- `scoring.semantic_similarity_by_key(pool, seeds, candidates)`: the
+  batched cosine by (id, media_type). `semantic_overview_similarity_batch`
+  keeps its signature and its answer by bare id.
+- `queries.enrich_by_key(pool, keys)`: the enrichment by
+  (id, media_type). `enrich_candidates_batch` keeps its signature and
+  its answer by bare id; its docstring says what that cannot hold.
+- `queries.fetch_cinematic_tags` rows carry `media_type` when the match
+  was on it.
+
 ## [1.4.1] — 2026-12-21
 
 A patch release: a movie and a series that share a TMDB id are no

@@ -10,6 +10,7 @@
 use std::collections::{HashMap, HashSet};
 
 use crate::executor::{row, Bind, Db, DbError};
+use crate::recall::TitleKey;
 
 // ---------------------------------------------------------------------------
 // Seed info (queries.py `_QUERY_WITH_KEYWORDS` / `_row_to_movie_info`)
@@ -223,38 +224,73 @@ fn seed_info_from_row(r: &sqlx::postgres::PgRow) -> Result<SeedInfo, DbError> {
     })
 }
 
+/// One title's cinematic structure tags: narrative, pacing,
+/// emotional_arc.
+pub type CinematicTags = (Option<String>, Option<String>, Vec<String>);
+
 /// Seed cinematic structure tags (step 1b) — narrative/pacing/
 /// emotional_arc powers narrative_match + the mood features. Missing
 /// rows leave the seed's tags unset (Python degrades the whole read).
 pub async fn fetch_cinematic_tags(
     db: &Db,
-    ids: &[i64],
-) -> Result<HashMap<i64, (Option<String>, Option<String>, Vec<String>)>, DbError> {
-    if ids.is_empty() {
+    keys: &[TitleKey],
+) -> Result<HashMap<TitleKey, CinematicTags>, DbError> {
+    // degrade — tags stay unset
+    Ok(cinematic_tags(db, keys).await.unwrap_or_default())
+}
+
+/// The tags of these titles, by (tmdb_id, media_type). The one optional
+/// table that may lack `media_type` (the shipped contract keys it by
+/// media_id alone): then a row answers for its id in both media. A
+/// missing table is an error, for the caller to degrade on.
+pub(crate) async fn cinematic_tags(
+    db: &Db,
+    keys: &[TitleKey],
+) -> Result<HashMap<TitleKey, CinematicTags>, DbError> {
+    if keys.is_empty() {
         return Ok(HashMap::new());
     }
-    let sql = db.sql(
-        "SELECT media_id, narrative_complexity, pacing, emotional_arc \
-         FROM {t_tmdb_cinematic} WHERE media_id = ANY($1::bigint[])",
-    )?;
-    let rows = match db
-        .fetch(&sql, &[("ids", Bind::I64Array(ids.to_vec()))])
-        .await
-    {
-        Ok(r) => r,
-        Err(_) => return Ok(HashMap::new()), // degrade — tags stay unset
+    let ids: Vec<i64> = keys.iter().map(|k| k.0).collect();
+    let by_pair = db
+        .fetch(
+            "SELECT media_id, media_type, narrative_complexity, pacing, emotional_arc \
+             FROM {t_tmdb_cinematic} WHERE (media_id, media_type) IN ( \
+                 SELECT * FROM unnest($1::bigint[], $2::text[]))",
+            &[
+                ("ids", Bind::I64Array(ids.clone())),
+                ("mts", Bind::TextArray(keys.iter().map(|k| k.1.clone()).collect())),
+            ],
+        )
+        .await;
+    let (rows, paired) = match by_pair {
+        Ok(rows) => (rows, true),
+        Err(DbError::Sqlx(e)) if crate::degrade::pg_code(&e) == Some("42703") => (
+            db.fetch(
+                "SELECT media_id, narrative_complexity, pacing, emotional_arc \
+                 FROM {t_tmdb_cinematic} WHERE media_id = ANY($1::bigint[])",
+                &[("ids", Bind::I64Array(ids))],
+            )
+            .await?,
+            false,
+        ),
+        Err(e) => return Err(e),
     };
     let mut out = HashMap::with_capacity(rows.len());
     for r in &rows {
         let id = row::opt_i64(r, "media_id")?.unwrap_or_default();
-        out.insert(
-            id,
-            (
-                row::opt_text(r, "narrative_complexity")?,
-                row::opt_text(r, "pacing")?,
-                row::opt_text_array(r, "emotional_arc")?.unwrap_or_default(),
-            ),
+        let tags: CinematicTags = (
+            row::opt_text(r, "narrative_complexity")?,
+            row::opt_text(r, "pacing")?,
+            row::opt_text_array(r, "emotional_arc")?.unwrap_or_default(),
         );
+        if paired {
+            let mt = row::opt_text(r, "media_type")?.unwrap_or_default();
+            out.insert((id, mt), tags);
+        } else {
+            for key in keys.iter().filter(|k| k.0 == id) {
+                out.insert(key.clone(), tags.clone());
+            }
+        }
     }
     Ok(out)
 }
@@ -440,195 +476,200 @@ async fn fetch_positional(
 // Batched semantic-overview similarity (scoring.py)
 // ---------------------------------------------------------------------------
 
-fn fact_emb_union(db: &Db, cols_sql: &str) -> Result<String, DbError> {
+/// id, media_type + embedding columns of the titles named by two id
+/// parameters, one per medium — each filters its own fact table
+/// (scoring.py `_fact_emb_titles`).
+fn fact_emb_titles(
+    db: &Db,
+    cols_sql: &str,
+    movie_ids: &str,
+    tv_ids: &str,
+) -> Result<String, DbError> {
     Ok(format!(
-        "(SELECT id, {cols_sql} FROM {movies} UNION ALL SELECT id, {cols_sql} FROM {tv})",
+        "(SELECT id, 'movie'::text AS media_type, {cols_sql} FROM {movies} \
+          WHERE id = ANY({movie_ids}::bigint[]) \
+          UNION ALL SELECT id, 'tv'::text, {cols_sql} FROM {tv} \
+          WHERE id = ANY({tv_ids}::bigint[]))",
         movies = db.map().name("tmdb_movies")?,
         tv = db.map().name("tmdb_tv")?,
     ))
 }
 
-/// `semantic_overview_similarity_batch` — all seed×candidate cosines
-/// in one cross-join query per blend column. Same blend math and skip
-/// rule as the single-seed version: a candidate needs EVERY column
-/// active for the seed. Returns {seed_id: {candidate_id: sim}};
-/// seeds with no usable vector are omitted.
+/// The ids to read from the movie table, and those from the series
+/// table, each once and in order.
+fn by_medium<'a>(keys: impl Iterator<Item = &'a TitleKey>) -> (Vec<i64>, Vec<i64>) {
+    let (mut movies, mut series) = (Vec::new(), Vec::new());
+    let mut seen: HashSet<&TitleKey> = HashSet::new();
+    for key in keys {
+        if seen.insert(key) {
+            if key.1 == "tv" { &mut series } else { &mut movies }.push(key.0);
+        }
+    }
+    (movies, series)
+}
+
+/// UndefinedColumn / UndefinedObject: the cosine channel is off.
+fn embedding_missing(e: &DbError) -> bool {
+    matches!(e, DbError::Sqlx(se)
+        if matches!(crate::degrade::pg_code(se), Some("42703") | Some("42704")))
+}
+
+/// `semantic_similarity_by_key` — all seed×candidate cosines in one
+/// cross-join query per blend column, titles given and answered by
+/// (tmdb_id, media_type). Same blend math and skip rule as the
+/// single-seed version: a candidate needs EVERY column active for the
+/// seed. Returns {seed: {candidate: sim}}; seeds with no usable vector
+/// are omitted.
 ///
 /// `spec` overrides the deployment blend (`columns`+`weights` in
 /// Python); `default_column` is EMBEDDING_COLUMN — the caller owns
-/// config, this layer stays config-free.
+/// config, this layer stays config-free. `seed_vectors` is keyed by
+/// bare id, as in Python, and stands for the seed in either medium.
+/// GAP: a given vector marks its column active but is not compared with
+/// the candidates, as Python does; every caller passes None.
 ///
 /// DEVIATION (documented): Python reads the seed VECTORS and keeps
 /// them in memory; downstream only tests them for None. We decode and
 /// discard — the null-ness drives everything, bytes are identical.
-pub async fn semantic_overview_similarity_batch(
+pub async fn semantic_similarity_by_key(
     db: &Db,
-    seed_ids: &[i64],
-    candidate_ids: &[i64],
+    seeds: &[TitleKey],
+    candidates: &[TitleKey],
     spec: Option<&[(String, f64)]>,
     default_column: &str,
     seed_vectors: Option<&HashMap<i64, HashMap<String, Vec<f32>>>>,
-) -> Result<HashMap<i64, HashMap<i64, f64>>, DbError> {
-    if candidate_ids.is_empty() || seed_ids.is_empty() {
+) -> Result<HashMap<TitleKey, HashMap<TitleKey, f64>>, DbError> {
+    if candidates.is_empty() || seeds.is_empty() {
         return Ok(HashMap::new());
     }
     let default_spec: Vec<(String, f64)> = vec![(default_column.to_string(), 1.0)];
     let active_spec: &[(String, f64)] = spec.unwrap_or(&default_spec);
     let cols: Vec<&str> = active_spec.iter().map(|(c, _)| c.as_str()).collect();
-    let col_weight = |c: &str| -> f64 {
-        active_spec
-            .iter()
-            .find(|(k, _)| k == c)
-            .map(|(_, w)| *w)
-            .unwrap_or(0.0)
-    };
 
+    // All seed vectors in one query.
     let cols_sql = cols.join(", ");
-    let union = fact_emb_union(db, &cols_sql)?;
-    // All seed vectors in one query (last row wins on a colliding
-    // movie/tv id — same tie behavior as the single-seed path: the
-    // HashMap insert overwrites, like Python's dict assignment)
+    let (seed_movies, seed_tv) = by_medium(seeds.iter());
     let seed_sql = format!(
-        "SELECT id, {cols_sql} FROM {union} m WHERE id = ANY($1::bigint[])"
+        "SELECT id, media_type, {cols_sql} FROM {} m",
+        fact_emb_titles(db, &cols_sql, "$1", "$2")?
     );
     let seed_rows = match db
-        .fetch(&seed_sql, &[("ids", Bind::I64Array(seed_ids.to_vec()))])
+        .fetch(
+            &seed_sql,
+            &[
+                ("movies", Bind::I64Array(seed_movies)),
+                ("tv", Bind::I64Array(seed_tv)),
+            ],
+        )
         .await
     {
         Ok(r) => r,
-        // UndefinedColumn/UndefinedObject → {} (channel off), verbatim
-        Err(e) if matches!(&e, DbError::Sqlx(se) if crate::degrade::pg_code(se) == Some("42703") || crate::degrade::pg_code(se) == Some("42704")) => {
-            return Ok(HashMap::new())
-        }
+        Err(e) if embedding_missing(&e) => return Ok(HashMap::new()),
         Err(e) => return Err(e),
     };
 
-    // seed id -> per-column presence (decoded vectors are discarded)
-    let mut seed_cols: HashMap<i64, Vec<bool>> = HashMap::new();
+    // seed -> per-column presence (decoded vectors are discarded)
+    let mut usable: HashMap<TitleKey, Vec<bool>> = HashMap::new();
     for r in &seed_rows {
         let id = row::opt_i64(r, "id")?.unwrap_or_default();
+        let given = seed_vectors.and_then(|all| all.get(&id));
         let present: Vec<bool> = cols
             .iter()
-            .map(|c| row::opt_vector(r, c).ok().flatten().is_some())
+            .map(|c| {
+                row::opt_vector(r, c).ok().flatten().is_some()
+                    || given.and_then(|g| g.get(*c)).is_some_and(|v| !v.is_empty())
+            })
             .collect();
-        seed_cols.insert(id, present);
-    }
-    if let Some(overrides) = seed_vectors {
-        for (sid, ovr) in overrides {
-            if ovr.is_empty() {
-                continue;
-            }
-            let mut merged = seed_cols
-                .get(sid)
-                .cloned()
-                .unwrap_or_else(|| vec![false; cols.len()]);
-            for (i, c) in cols.iter().enumerate() {
-                if ovr.get(*c).is_some_and(|v| !v.is_empty()) {
-                    merged[i] = true;
-                }
-            }
-            seed_cols.insert(*sid, merged);
+        if present.iter().any(|p| *p) {
+            let mt = row::opt_text(r, "media_type")?.unwrap_or_default();
+            usable.insert((id, mt), present);
         }
     }
-
-    let usable: HashMap<i64, &Vec<bool>> = seed_cols
-        .iter()
-        .filter(|(_, present)| present.iter().any(|p| *p))
-        .map(|(k, v)| (*k, v))
-        .collect();
     if usable.is_empty() {
         return Ok(HashMap::new());
     }
 
-    // one cross-join per column with at least one usable seed
-    let mut sims_by_col: Vec<HashMap<(i64, i64), f64>> = vec![HashMap::new(); cols.len()];
-    let usable_ids: Vec<i64> = usable.keys().copied().collect();
+    // one cross-join per column with at least one usable seed:
+    // sims_by_col[column][seed][candidate]
+    let mut sims_by_col: Vec<HashMap<TitleKey, HashMap<TitleKey, f64>>> =
+        vec![HashMap::new(); cols.len()];
+    let (seed_movies, seed_tv) = by_medium(usable.keys());
+    let (cand_movies, cand_tv) = by_medium(candidates.iter());
     for (ci, col) in cols.iter().enumerate() {
-        let col_active = usable.values().any(|p| p[ci]);
-        if !col_active {
+        if !usable.values().any(|present| present[ci]) {
             continue;
         }
         let sql = format!(
             r#"
-                    SELECT s.id AS seed_id, c.id AS cand_id,
+                    SELECT s.id AS seed_id, s.media_type AS seed_type,
+                           c.id AS cand_id, c.media_type AS cand_type,
                            GREATEST(0.0, 1 - (c.{col} <=> s.{col})) AS sim
-                    FROM {union} s
-                    CROSS JOIN {union} c
-                    WHERE s.id = ANY($1::bigint[]) AND c.id = ANY($2::bigint[])
-                      AND s.{col} IS NOT NULL AND c.{col} IS NOT NULL
+                    FROM {seed_titles} s
+                    CROSS JOIN {cand_titles} c
+                    WHERE s.{col} IS NOT NULL AND c.{col} IS NOT NULL
                     "#,
+            seed_titles = fact_emb_titles(db, col, "$1", "$2")?,
+            cand_titles = fact_emb_titles(db, col, "$3", "$4")?,
         );
         let rows = match db
             .fetch(
                 &sql,
                 &[
-                    ("seeds", Bind::I64Array(usable_ids.clone())),
-                    ("cands", Bind::I64Array(candidate_ids.to_vec())),
+                    ("seed_movies", Bind::I64Array(seed_movies.clone())),
+                    ("seed_tv", Bind::I64Array(seed_tv.clone())),
+                    ("cand_movies", Bind::I64Array(cand_movies.clone())),
+                    ("cand_tv", Bind::I64Array(cand_tv.clone())),
                 ],
             )
             .await
         {
             Ok(r) => r,
-            Err(e) if matches!(&e, DbError::Sqlx(se) if crate::degrade::pg_code(se) == Some("42703") || crate::degrade::pg_code(se) == Some("42704")) => {
-                return Ok(HashMap::new())
-            }
+            Err(e) if embedding_missing(&e) => return Ok(HashMap::new()),
             Err(e) => return Err(e),
         };
         for r in &rows {
-            let s = row::opt_i64(r, "seed_id")?.unwrap_or_default();
-            let c = row::opt_i64(r, "cand_id")?.unwrap_or_default();
-            sims_by_col[ci].insert(
-                (s, c),
-                row::opt_f64(r, "sim")?.unwrap_or_default(),
-            );
+            let key = |id: &str, mt: &str| -> Result<TitleKey, DbError> {
+                Ok((
+                    row::opt_i64(r, id)?.unwrap_or_default(),
+                    row::opt_text(r, mt)?.unwrap_or_default(),
+                ))
+            };
+            sims_by_col[ci]
+                .entry(key("seed_id", "seed_type")?)
+                .or_default()
+                .insert(
+                    key("cand_id", "cand_type")?,
+                    row::opt_f64(r, "sim")?.unwrap_or_default(),
+                );
         }
     }
 
-    // blend per seed: candidate needs every column active FOR THE SEED
-    let mut out: HashMap<i64, HashMap<i64, f64>> = HashMap::new();
-    for (sid, present) in &usable {
-        let active_cols: Vec<usize> = present
+    // blend per seed: a candidate needs every column active FOR THE SEED
+    let mut out: HashMap<TitleKey, HashMap<TitleKey, f64>> = HashMap::new();
+    let none: HashMap<TitleKey, f64> = HashMap::new();
+    for (seed, present) in usable {
+        // (weight, this seed's similarities) per active column
+        let active: Vec<(f64, &HashMap<TitleKey, f64>)> = active_spec
             .iter()
-            .enumerate()
-            .filter(|(_, p)| **p)
-            .map(|(i, _)| i)
+            .zip(&present)
+            .zip(&sims_by_col)
+            .filter(|((_, on), _)| **on)
+            .map(|(((_, w), _), sims)| (*w, sims.get(&seed).unwrap_or(&none)))
             .collect();
-        let w_sum: f64 = active_cols.iter().map(|&i| col_weight(cols[i])).sum();
-        let mut per_cand: HashMap<i64, f64> = HashMap::new();
-        // candidate ids seen in ANY active column for this seed
-        let mut cand_seen: HashSet<i64> = HashSet::new();
-        for &ci in &active_cols {
-            for (s, c) in sims_by_col[ci].keys() {
-                if *s == *sid {
-                    cand_seen.insert(*c);
-                }
-            }
-        }
-        for cid in cand_seen {
-            let mut pair_sims: Vec<f64> = Vec::with_capacity(active_cols.len());
-            let mut missing = false;
-            for &ci in &active_cols {
-                match sims_by_col[ci].get(&(*sid, cid)) {
-                    Some(v) => pair_sims.push(*v),
-                    None => {
-                        missing = true; // candidate lacks one of the seed's columns
-                        break;
-                    }
-                }
-            }
-            if missing {
-                continue;
-            }
-            let blended: f64 = active_cols
-                .iter()
-                .zip(&pair_sims)
-                .map(|(&ci, s)| col_weight(cols[ci]) * s)
-                .sum::<f64>()
-                / f64::max(w_sum, 1e-9);
-            per_cand.insert(cid, blended);
-        }
+        let w_sum: f64 = active.iter().map(|(w, _)| w).sum();
+        let per_cand: HashMap<TitleKey, f64> = active[0]
+            .1
+            .keys()
+            .filter_map(|cand| {
+                let total: Option<f64> = active
+                    .iter()
+                    .map(|(w, sims)| sims.get(cand).map(|s| w * s))
+                    .sum();
+                total.map(|t| (cand.clone(), t / f64::max(w_sum, 1e-9)))
+            })
+            .collect();
         if !per_cand.is_empty() {
-            out.insert(*sid, per_cand);
+            out.insert(seed, per_cand);
         }
     }
     Ok(out)

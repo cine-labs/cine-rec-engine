@@ -9,13 +9,13 @@ reason.)"""
 
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import List, Set
 
 from loguru import logger
 
 from ..layers import hooks as _hooks
-from ..queries import apply_recall_filters, enrich_candidates_batch, filters_fingerprint
-from ..scoring import optimize_candidate_selection, semantic_overview_similarity_batch
+from ..queries import apply_recall_filters, enrich_by_key, filters_fingerprint
+from ..scoring import optimize_candidate_selection, semantic_similarity_by_key
 from .state import MediaKey, SimilarState, media_key, seed_guard
 
 
@@ -60,47 +60,44 @@ async def enrich_pool(svc, st: SimilarState) -> None:
     seed × candidate pair its semantic similarity, then merge the
     caller's outside candidates."""
     req = st.req
-    candidate_ids = [c["id"] for c in st.candidates]
-    st.enriched = await enrich_candidates_batch(
-        svc.pool, candidate_ids,
-        media_types=[c["media_type"] for c in st.candidates],
-    )
+    cand_keys = [media_key(c) for c in st.candidates]
+    st.enriched = await enrich_by_key(svc.pool, cand_keys)
 
     # One batched cross-join query per blend column instead of one query
     # per seed. `_score_candidate_vs_seed` is synchronous, so all
     # similarities are fetched up-front and passed in. Similarities
     # already harvested from the KNN ranking results are kept (they are
     # the same cosine, computed for free). Missing embeddings silently
-    # degrade to legacy bigram similarity. The batched queries answer by
-    # bare candidate id; each answer goes to every pool title with that
-    # id, under its (id, media_type) key.
+    # degrade to legacy bigram similarity.
     emb_column = req.emb_column
-    if candidate_ids:
+    if cand_keys:
+        given: Set[MediaKey] = set()
+        extra = {"given_seeds": given} if req.seed_vectors else {}
         try:
             # A space on a layer's own table has a query of its own.
             batched = await _hooks.pair_similarity(svc, st)
             if batched is None:
-                batched = await semantic_overview_similarity_batch(
+                batched = await semantic_similarity_by_key(
                     svc.pool,
-                    [s["id"] for s in st.seed_infos],
-                    # each id once: a movie and a series sharing it are
-                    # one row of the answer
-                    list(dict.fromkeys(candidate_ids)),
+                    [media_key(s) for s in st.seed_infos],
+                    cand_keys,
                     columns=[emb_column] if emb_column else None,
                     weights=[1.0] if emb_column else None,
                     seed_vectors=req.seed_vectors,
+                    **extra,
                 )
         except Exception as e:
             logger.debug(f"batched semantic similarity failed: {e}")
             batched = {}
-        keys_by_id: Dict[int, List[MediaKey]] = {}
-        for c in st.candidates:
-            keys_by_id.setdefault(c["id"], []).append(media_key(c))
-        for sid, cmap in batched.items():
-            existing = st.seed_sim_by_seed.setdefault(sid, {})
-            for cid, sim in cmap.items():
-                for key in keys_by_id.get(cid, ()):
-                    existing.setdefault(key, sim)
+            given.clear()
+        # The harvest was measured from the stored vector: for a seed whose
+        # vector the caller gave, those are not its similarities.
+        for seed_key in given:
+            st.seed_sim_by_seed.pop(seed_key, None)
+        for seed_key, sims in batched.items():
+            existing = st.seed_sim_by_seed.setdefault(seed_key, {})
+            for key, sim in sims.items():
+                existing.setdefault(key, sim)
 
     # Caller-injected candidates (user-vector ANN, /by-text's recall):
     # merged through the same (id, media_type) dedup + seed guard as the

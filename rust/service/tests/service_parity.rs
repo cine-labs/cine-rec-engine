@@ -296,24 +296,20 @@ async fn explain_matches_python_on_frozen_sample() {
         .iter().filter_map(|v| v.as_i64()).collect();
     // L-fix: real media_type from the results (was hardcoded "movie")
     let rec_results = fx["recommend_910001_full"]["results"].as_array().unwrap();
-    let id_to_mt: std::collections::HashMap<i64, String> = rec_results.iter()
-        .filter_map(|r| {
-            r["tmdb_id"].as_i64().and_then(|id| {
-                r["media_type"].as_str().map(|mt| (id, mt.to_string()))
-            })
-        })
-        .collect();
-    let result_pairs: Vec<(i64, String)> = ids.iter()
-        .filter_map(|&id| id_to_mt.get(&id).map(|mt| (id, mt.clone())))
-        .collect();
+    let key_of = |r: &Value| -> (i64, String) {
+        (r["tmdb_id"].as_i64().unwrap(), r["media_type"].as_str().unwrap().to_string())
+    };
+    let result_pairs: Vec<(i64, String)> =
+        rec_results.iter().take(ids.len()).map(key_of).collect();
+    assert_eq!(result_pairs.iter().map(|(id, _)| *id).collect::<Vec<_>>(), ids);
     // genres from the recommend results (Python's explain merges the
     // result row into the enriched dict via setdefault)
     let rec_results = fx["recommend_910001_full"]["results"].as_array().unwrap();
-    let genres_map: std::collections::HashMap<i64, Vec<String>> = rec_results
+    let genres_map: std::collections::HashMap<(i64, String), Vec<String>> = rec_results
         .iter()
         .filter_map(|r| {
             r["genres"].as_array().map(|gs| {
-                (r["tmdb_id"].as_i64().unwrap(),
+                (key_of(r),
                  gs.iter().filter_map(|g| g.as_str().map(String::from)).collect())
             })
         })
@@ -334,7 +330,9 @@ async fn explain_matches_python_on_frozen_sample() {
     assert!(!want_why.is_empty(), "fixture explain not empty");
     for (id_str, _labels) in want_why {
         let id: i64 = id_str.parse().unwrap();
-        let got_entry = got.get(&id)
+        // the why is keyed by bare id in Python's answer
+        let got_entry = result_pairs.iter().find(|(rid, _)| *rid == id)
+            .and_then(|key| got.get(key))
             .unwrap_or_else(|| panic!("explain: id {id} missing"));
         let want_names: std::collections::HashSet<&str> = want_scores[id_str]
             .as_object().unwrap().keys().map(|k| k.as_str()).collect();

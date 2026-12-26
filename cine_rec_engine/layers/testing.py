@@ -39,6 +39,7 @@ import pytest
 import pytest_asyncio
 
 from .. import db, tables
+from ..media_keys import MediaKey, media_key
 from ..similar.resolve import resolve_request
 from . import hooks as _hooks
 from . import registry as _registry
@@ -125,23 +126,23 @@ async def demo_titles(pool: Any, n_seeds: int = 20, n_cands: int = 150
         picked = await db.fetch(
             conn, "SELECT id, media_type FROM {t_tmdb_media}"
                   " ORDER BY vote_average DESC NULLS LAST, id LIMIT $1", size)
-    from ..queries import enrich_candidates_batch, get_movie_info_batch
+    from ..queries import enrich_by_key, get_movie_info_batch
 
     async def load(group: Sequence[Any]) -> List[dict]:
         by_type: Dict[str, List[int]] = {}
         for row in group:
             by_type.setdefault(row["media_type"], []).append(row["id"])
-        rows: Dict[int, dict] = {}
+        rows: Dict[MediaKey, dict] = {}
         for media_type, ids in by_type.items():
-            rows.update(await get_movie_info_batch(pool, ids, media_type))
-        return [dict(rows[row["id"]], media_type=row["media_type"]) for row in group]
+            found = await get_movie_info_batch(pool, ids, media_type)
+            rows.update({(mid, media_type): info for mid, info in found.items()})
+        return [dict(rows[media_key(row)], media_type=row["media_type"]) for row in group]
 
     seeds = await load(picked[:seeds_n])
     cands = await load(picked[seeds_n:])
-    enriched = await enrich_candidates_batch(
-        pool, [row["id"] for row in cands], [row["media_type"] for row in cands])
+    enriched = await enrich_by_key(pool, [media_key(row) for row in cands])
     for row in cands:
-        row.update({k: v for k, v in enriched.get(row["id"], {}).items() if k not in row})
+        row.update({k: v for k, v in enriched.get(media_key(row), {}).items() if k not in row})
     return seeds, cands
 
 

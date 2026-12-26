@@ -12,7 +12,7 @@ Two kinds, by where the column lives:
 - On the catalog (`tmdb_media`, `tmdb_movies`, `tmdb_tv`): the engine's
   own queries read it under its column, exactly as they read a
   registered model's. Nothing in `generate_knn_candidates` and
-  `semantic_overview_similarity_batch` changes.
+  `semantic_similarity_by_key` changes.
 - On any other table, the layer's own included, keyed by
   `key_columns`: the two queries here read it. They return keys and
   similarities, and the rows come from the catalog
@@ -35,6 +35,7 @@ from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 from loguru import logger
 
 from .. import tables as _tables
+from ..media_keys import MediaKey
 
 __all__ = [
     "CATALOG_TABLES",
@@ -90,7 +91,8 @@ _PAIRS_SQL = """
         SELECT {k0} AS id, {k1} AS media_type, {col} AS v FROM {table}
         WHERE ({k0}, {k1}) IN (SELECT * FROM unnest($3::bigint[], $4::text[]))
     )
-    SELECT s.id AS seed_id, c.id AS cand_id,
+    SELECT s.id AS seed_id, s.media_type AS seed_type,
+           c.id AS cand_id, c.media_type AS cand_type,
            GREATEST(0.0, 1 - (s.v <=> c.v)) AS sim
     FROM s CROSS JOIN c
     WHERE s.v IS NOT NULL AND c.v IS NOT NULL
@@ -277,19 +279,19 @@ async def pair_similarity(
     space: BoundSpace,
     seeds: Sequence[Tuple[int, str]],
     cands: Sequence[Tuple[int, str]],
-) -> Dict[int, Dict[int, float]]:
+) -> Dict[MediaKey, Dict[MediaKey, float]]:
     """The cosine of every (seed, candidate) pair in a space on the
-    layer's own table: `{seed_id: {candidate_id: similarity}}`, a seed
-    with no vector omitted — the shape `semantic_overview_similarity_batch`
-    returns. Bare ids, and the last row wins a movie/tv pair that shares
-    one, as there."""
+    layer's own table: `{seed: {candidate: similarity}}`, every title by
+    its (tmdb_id, media_type) and a seed with no vector omitted — the
+    shape `semantic_similarity_by_key` returns."""
     if not seeds or not cands:
         return {}
     rows = await _read(
         pool, _sql(_PAIRS_SQL, space),
         [int(k[0]) for k in seeds], [str(k[1]) for k in seeds],
         [int(k[0]) for k in cands], [str(k[1]) for k in cands])
-    out: Dict[int, Dict[int, float]] = {}
+    out: Dict[MediaKey, Dict[MediaKey, float]] = {}
     for r in rows:
-        out.setdefault(int(r["seed_id"]), {})[int(r["cand_id"])] = float(r["sim"])
+        out.setdefault((int(r["seed_id"]), str(r["seed_type"])), {})[
+            (int(r["cand_id"]), str(r["cand_type"]))] = float(r["sim"])
     return out

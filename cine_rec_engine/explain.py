@@ -22,7 +22,9 @@ from typing import Any, Dict, FrozenSet, List, Mapping, NamedTuple, Optional, Se
 
 from loguru import logger
 
-from .queries import enrich_candidates_batch, get_movie_info_batch
+from .media_keys import media_key, result_key
+from .queries import enrich_candidates_batch  # noqa: F401 — importable from here
+from .queries import enrich_by_key, get_movie_info_batch
 
 FEATURE_LABELS = {
     "cosine_sim": "plot similarity",
@@ -164,7 +166,7 @@ class _LayerPart:
             layers=registry)
         self.st.seed_infos = [seed]
         self.st.candidates = cands
-        self.st.enriched = {cand["id"]: cand for cand in cands}
+        self.st.enriched = {media_key(cand): cand for cand in cands}
         self.svc = SimpleNamespace(pool=pool, layers=registry)
 
     async def vectors(self, skip_zero: bool) -> Optional[List[list]]:
@@ -260,9 +262,7 @@ async def explain_results(pool, results: list, seed: tuple, layers: Any = None) 
     try:
         # Scoped by media type, as the pipeline's own enrichment is: a
         # movie and a series sharing an id must not read each other's crew.
-        enriched = await enrich_candidates_batch(
-            pool, [r["tmdb_id"] for r in results],
-            media_types=[r.get("media_type") or "movie" for r in results])
+        enriched = await enrich_by_key(pool, [result_key(r) for r in results])
         top_seed = await seed_info_for(pool, seed)
         if not top_seed:
             return empty
@@ -271,7 +271,7 @@ async def explain_results(pool, results: list, seed: tuple, layers: Any = None) 
         return empty
     cands: List[dict] = []
     for r in results:
-        cand = dict(enriched.get(r["tmdb_id"], {}))
+        cand = dict(enriched.get(result_key(r), {}))
         cand.setdefault("id", r["tmdb_id"])
         for k, v in r.items():
             cand.setdefault(k, v)
@@ -320,7 +320,7 @@ async def explain_pair(pool, seed: tuple, cand: tuple, layers: Any = None) -> Op
     media = cand[1] if len(cand) > 1 else "movie"
     # The candidate as a result row the pipeline would explain: the
     # catalog's enrichment first, the list's own fields after it.
-    row = dict((await enrich_candidates_batch(pool, [cand[0]], [media])).get(cand[0], {}))
+    row = dict((await enrich_by_key(pool, [(cand[0], media)])).get((cand[0], media), {}))
     row.setdefault("id", cand[0])
     row.setdefault("tmdb_id", cand[0])
     for key in ("media_type", "title", "genres", "rating", "poster_path"):

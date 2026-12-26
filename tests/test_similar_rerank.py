@@ -69,7 +69,7 @@ def decaying(monkeypatch) -> None:
 
 
 def test_each_further_title_of_the_seed_director_decays_harder(decaying):
-    by_id = {1: {"director_ids": [9]}, 2: {"director_ids": [9]}, 3: {"director_ids": [9]}}
+    by_id = {(i, "movie"): {"director_ids": [9]} for i in (1, 2, 3)}
     st = _state([_row(1, 8.0), _row(2, 9.0), _row(3, 7.5), _row(4, 6.0)], enriched=by_id)
 
     stage.auteur_decay(st, {9})
@@ -81,7 +81,7 @@ def test_each_further_title_of_the_seed_director_decays_harder(decaying):
 
 
 def test_no_seed_director_or_a_single_factor_means_no_decay(monkeypatch):
-    by_id = {1: {"director_ids": [9]}}
+    by_id = {(1, "movie"): {"director_ids": [9]}}
     st = _state([_row(1, 8.0)])
     st.enriched = by_id
 
@@ -93,7 +93,7 @@ def test_no_seed_director_or_a_single_factor_means_no_decay(monkeypatch):
 
 
 def test_a_result_with_no_director_in_common_is_left_alone(decaying):
-    st = _state([_row(1, 8.0), _row(2, 7.0)], enriched={1: {"director_ids": [77]}})
+    st = _state([_row(1, 8.0), _row(2, 7.0)], enriched={(1, "movie"): {"director_ids": [77]}})
 
     stage.auteur_decay(st, {9})
 
@@ -105,7 +105,7 @@ def test_a_result_with_no_director_in_common_is_left_alone(decaying):
 
 def test_a_same_director_title_outside_the_seeds_genres_is_decayed(monkeypatch):
     monkeypatch.setattr(stage, "GENRE_MISMATCH_AUTEUR_FACTOR", 0.5)
-    by_id = {1: {"director_ids": [9]}, 2: {"director_ids": [9]}}
+    by_id = {(i, "movie"): {"director_ids": [9]} for i in (1, 2)}
     st = _state([_row(1, 9.0, genres=["Romance"]), _row(2, 8.0, genres=["Crime", "Drama"]),
                  _row(3, 7.0, genres=["Romance"])], enriched=by_id)
 
@@ -192,3 +192,15 @@ def test_the_log_line_names_the_request():
     assert "1 seeds -> 2 results" in messages[0]
     assert "movie_ratio=50%" in messages[0] and "limit=20" in messages[0]
     assert "randomness=0.3" in messages[0]
+
+
+def test_a_series_does_not_decay_for_the_movie_that_shares_its_id(decaying):
+    """Movie 1 is by the seed's director; series 1 is not."""
+    st = _state([_row(1, 8.0), _row(2, 7.5), {**_row(1, 7.0), "media_type": "tv"}],
+                enriched={(1, "movie"): {"director_ids": [9]},
+                          (2, "movie"): {"director_ids": [9]}})
+
+    stage.auteur_decay(st, {9})
+
+    assert {(r["tmdb_id"], r["media_type"]): r["score"] for r in st.results} == {
+        (1, "movie"): pytest.approx(8.0), (2, "movie"): pytest.approx(4.5), (1, "tv"): 7.0}
