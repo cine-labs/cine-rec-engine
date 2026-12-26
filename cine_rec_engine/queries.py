@@ -1447,7 +1447,8 @@ async def generate_discovery_candidates(
     to [] (missing column/extension/tables). `failures`: errors that
     may pass are appended here; with filters such an error is
     FilterUnavailable, as for the other page rows. A column that is not
-    installed leaves the row empty, filters or not."""
+    installed leaves the row empty, filters or not. Rows carry `tmdb_id`
+    and `rating`, by which the page tells titles apart and shows them."""
     if not _knn_available(emb_column):
         return []
     from .config import EMBEDDING_COLUMN
@@ -1486,6 +1487,9 @@ async def generate_discovery_candidates(
     out = []
     for r in rows:
         c = dict(r)
+        # the page's names for them, as in its other direct rows
+        c["tmdb_id"] = c["id"]
+        c["rating"] = c["vote_average"]
         c["via"] = "uvec"
         c["knn_similarity"] = float(c.get("knn_similarity") or 0.0)
         out.append(c)

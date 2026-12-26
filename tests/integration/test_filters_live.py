@@ -13,7 +13,7 @@ from cine_rec_engine import find_similar as fs
 from cine_rec_engine import queries
 from cine_rec_engine.page import compose_page
 from cine_rec_engine.text_query import by_text
-from cine_rec_engine.user_stats import record_event
+from cine_rec_engine.user_stats import record_event, refresh_user_stats
 
 pytestmark = pytest.mark.integration
 
@@ -69,6 +69,7 @@ async def _give_history(pool, user_id: int) -> None:
             user_id=user_id, tmdb_id=tid, media_type=mt,
             watched_at=now - timedelta(days=1 + i),
             watched_sec=8000, duration_sec=8000, completed=True))
+    await refresh_user_stats(pool, user_id)  # the top genres, which discover leaves out
 
 
 async def _forget(pool, user_id: int) -> None:
@@ -77,9 +78,10 @@ async def _forget(pool, user_id: int) -> None:
         await pool.execute(f"DELETE FROM {table} WHERE user_id = $1", user_id)
 
 
-async def test_top_picks_on_the_page_read_the_filters(env):
-    """The one page row that is not direct SQL: /v1/page hands its filters
-    to recommend_for_user, which hands them to find_similar."""
+async def test_the_users_page_rows_read_the_filters(env):
+    """top_picks is not direct SQL: /v1/page hands its filters to
+    recommend_for_user, which hands them to find_similar. discover reads
+    them in its own statement."""
     pool = env["pool"]
     await _forget(pool, HISTORY_USER)
     await _give_history(pool, HISTORY_USER)
@@ -95,6 +97,14 @@ async def test_top_picks_on_the_page_read_the_filters(env):
         assert [row["kind"] for row in page["rows"]] == ["top_picks"]
         assert titles, "top_picks came back empty"
         assert await _excluded(pool, titles) == []
+
+        # discover: a whole row of titles, each with its id
+        page = await compose_page(env["service"], user_id=HISTORY_USER,
+                                  rows="discover", row_limit=12, filters=FILTERS)
+        row, = page["rows"]
+        assert len({(t["tmdb_id"], t["media_type"]) for t in row["titles"]}) == 12
+        assert all(t["tmdb_id"] for t in row["titles"])
+        assert await _excluded(pool, row["titles"]) == []
 
         # the same row through its own entry point
         out = await env["service"].recommend_for_user(HISTORY_USER, limit=30, filters=FILTERS)

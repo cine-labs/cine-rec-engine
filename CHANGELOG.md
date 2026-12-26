@@ -58,18 +58,21 @@ versions follow [SemVer](https://semver.org/).
   measured; they were always given 0.
 - The pre-commit hook is found: its file is now `.pre-commit-config.yaml`.
 - README: the scorer has 28 features, 22 of them with learned weights.
+- The `discover` row of `/v1/page` showed two titles at most, without a
+  `tmdb_id`: its titles came with an `id` only, so all movies counted as
+  one title, and all series. They carry `tmdb_id` and `rating` now, like
+  the other rows.
 
 ### Changed
 - `find_similar([(155, "movie"), (155, "tv")])` is two seeds. The request
   kept one media type per id, so the pair became the series twice. The
   list is now balanced between both, each has its own scores, and a
   weight by id in `seed_weights` applies to both. The cache keeps the
-  per-seed scores by "<id>:<media_type>" and its format version is 6:
-  entries written before are not read.
+  per-seed scores by "<id>:<media_type>".
 - On a version tag, the PyPI release, the container image and the Rust
   wheels each wait for both test workflows, Python's and Rust's, to pass
   on the tagged commit.
-- The cache format version is 5: entries of 1.4.1 are not read, so no
+- The cache format version is 6: entries of 1.4.1 are not read, so no
   score from before the fixes above is served after an upgrade.
 - A recall channel, the overview cosine or the outside candidates that
   fail are logged as a warning (they were a debug line), and the list is

@@ -130,8 +130,9 @@ async def test_find_similar_still_returns_the_list(engine, monkeypatch):
 
 
 def _page_row(medium: str = "movie", tmdb_id: int = 5) -> dict:
-    """One row in the shape the direct page rows answer."""
-    return {"tmdb_id": tmdb_id, "title": "T", "title_en": "T",
+    """One row with the columns of every direct page row: the discovery
+    statement names two of them `id` and `vote_average`."""
+    return {"tmdb_id": tmdb_id, "id": tmdb_id, "vote_average": 8.0, "title": "T", "title_en": "T",
             "media_type": medium, "rating": 8.0, "vote_count": 100,
             "popularity": 99.0, "poster_path": None, "release_year": 2001}
 
