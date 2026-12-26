@@ -54,7 +54,7 @@ def score_candidates(st: SimilarState) -> None:
     for ci, cand in enumerate(st.candidates):
         cid = cand["id"]
         ckey = media_key(cand)
-        cand_data = enriched.get(cid, {})
+        cand_data = enriched.get(ckey, {})
         cand_genres = cand.get("genres", [])
         cp = _svc._entity_profile(cand, cand_data, genres_override=cand_genres)
         cand_genres_set = set(cand_genres) if cand_genres else None
@@ -102,7 +102,7 @@ def score_candidates(st: SimilarState) -> None:
                 "release_year": cand.get("release_year"),
                 # For intra-list diversity metrics (evaluation-side);
                 # person_ids of this title's Director/Creator rows.
-                "director_ids": enriched.get(cid, {}).get("director_ids", []),
+                "director_ids": cand_data.get("director_ids", []),
         }
         facts = row_facts(cand.get("ext"), scoring_inputs)
         if facts:

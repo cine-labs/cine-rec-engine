@@ -97,9 +97,9 @@ def _fakes(monkeypatch, **overrides) -> list:
     recorded."""
     calls: list = []
 
-    async def enrich(pool, ids, media_types=None):
-        calls.append(("enrich", list(ids), media_types))
-        return {i: {"director_ids": [i * 100]} for i in ids}
+    async def enrich(pool, keys):
+        calls.append(("enrich", list(keys)))
+        return {key: {"director_ids": [key[0] * 100]} for key in keys}
 
     async def semantic(pool, seed_ids, candidate_ids, columns=None, weights=None,
                        seed_vectors=None):
@@ -107,7 +107,7 @@ def _fakes(monkeypatch, **overrides) -> list:
                       seed_vectors))
         return {}
 
-    fakes = dict(enrich_candidates_batch=enrich,
+    fakes = dict(enrich_by_key=enrich,
                  semantic_overview_similarity_batch=semantic)
     fakes.update(overrides)
     for name, fn in fakes.items():
@@ -122,10 +122,11 @@ async def test_the_recalled_candidates_are_enriched_then_measured(monkeypatch):
     await stage.enrich_pool(_Svc(), st)
 
     assert calls == [
-        ("enrich", [1, 2], ["movie", "tv"]),
+        ("enrich", [(1, "movie"), (2, "tv")]),
         ("semantic", [155], [1, 2], ["embedding_minilm"], [1.0], None),
     ]
-    assert st.enriched == {1: {"director_ids": [100]}, 2: {"director_ids": [200]}}
+    assert st.enriched == {(1, "movie"): {"director_ids": [100]},
+                           (2, "tv"): {"director_ids": [200]}}
 
 
 async def test_the_process_default_measures_no_column_and_the_callers_vectors_pass_through(
@@ -192,8 +193,8 @@ async def test_an_empty_pool_measures_nothing(monkeypatch):
 
     await stage.enrich_pool(_Svc(), st)
 
-    # enrich_candidates_batch returns on an empty list before any query
-    assert calls == [("enrich", [], [])]
+    # enrich_by_key returns on an empty list before any query
+    assert calls == [("enrich", [])]
     assert st.enriched == {}
 
 
@@ -212,10 +213,10 @@ async def test_outside_candidates_join_last_enriched_by_nobody_and_measured_by_n
 
     assert [c["id"] for c in st.candidates] == [1, 7, 8]
     assert calls == [
-        ("enrich", [1], ["movie"]),
+        ("enrich", [(1, "movie")]),
         ("semantic", [155], [1], None, None, None),
     ]
-    assert 7 not in st.enriched
+    assert (7, "movie") not in st.enriched
     assert st.candidates[1] is EXTRAS[0]  # the caller's row, tags and cosine included
     assert st.seen_keys == {(1, "movie"), (7, "movie"), (8, "tv")}
 

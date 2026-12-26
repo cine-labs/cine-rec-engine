@@ -29,7 +29,7 @@ def _state(candidates, seeds=(155,), **kwargs) -> SimilarState:
         req=resolve_request(list(seeds), **kwargs),
         seed_infos=[{"id": i, "media_type": "movie", "genres": ["Crime"]} for i in seeds],
         candidates=list(candidates),
-        enriched={c["id"]: {"director_ids": [c["id"] * 10]} for c in candidates},
+        enriched={(c["id"], c["media_type"]): {"director_ids": [c["id"] * 10]} for c in candidates},
     )
 
 

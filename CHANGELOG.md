@@ -6,6 +6,24 @@ versions follow [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A movie and a series that share a TMDB id keep their own data. The
+  enrichment queries matched composer, cinematographer, cast, keywords,
+  companies, networks, collection and language by the bare id, so movie
+  69557 was scored with the people and keywords of tv 69557 whenever the
+  catalog held both — even when only one of them was a candidate. Every
+  lookup is now by (id, media_type), and so are the explain tools, the
+  layers' contract kit and the weight tuner. The genre and auteur
+  channels no longer drop one of two such titles. A title whose id is
+  not shared scores as before.
+
+### Added
+- `queries.enrich_by_key(pool, keys)`: the enrichment by
+  (id, media_type). `enrich_candidates_batch` keeps its signature and
+  its answer by bare id; its docstring says what that cannot hold.
+- `queries.fetch_cinematic_tags` rows carry `media_type` when the match
+  was on it.
+
 ## [1.4.1] — 2026-12-21
 
 A patch release: a movie and a series that share a TMDB id are no

@@ -23,7 +23,7 @@ from ..config import (
 from ..layers.api import CORE_RERANK_PARTS
 from ..scoring import canonical_genres
 from . import seam
-from .state import SimilarState
+from .state import SimilarState, result_key
 
 #: (order, name, step) — the names are `CORE_RERANK_PARTS`, in that order.
 CoreStep = Tuple[int, str, Callable[[], None]]
@@ -75,7 +75,7 @@ def auteur_decay(st: SimilarState, seed_director_ids: set) -> None:
         return
     per_director_seen: dict[int, int] = {}
     for r in st.results:
-        cand_dir_ids = st.enriched.get(r["tmdb_id"], {}).get("director_ids") or []
+        cand_dir_ids = st.enriched.get(result_key(r), {}).get("director_ids") or []
         shared = seed_director_ids & set(cand_dir_ids)
         if not shared:
             continue
@@ -101,7 +101,7 @@ def genre_mismatch_auteur(st: SimilarState, seed_director_ids: set) -> None:
     for s in st.seed_infos:
         seed_genre_set.update(canonical_genres(s.get("genres", [])))
     for r in st.results:
-        cand_dir_ids = st.enriched.get(r["tmdb_id"], {}).get("director_ids") or []
+        cand_dir_ids = st.enriched.get(result_key(r), {}).get("director_ids") or []
         shared = seed_director_ids & set(cand_dir_ids)
         if not shared:
             continue

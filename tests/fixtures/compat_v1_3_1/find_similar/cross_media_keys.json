@@ -23,7 +23,7 @@
    {
     "collection_id": 1726,
     "director_ids": [
-     504
+     501
     ],
     "genres": [
      "Action",
@@ -35,7 +35,7 @@
     "poster_path": null,
     "rating": 8.5,
     "release_year": 2008,
-    "score": 23.51,
+    "score": 25.01,
     "title": "Knightfall",
     "title_en": "Knightfall",
     "tmdb_id": 155
@@ -414,7 +414,7 @@
    {
     "collection_id": 1726,
     "director_ids": [
-     504
+     501
     ],
     "genres": [
      "Action",
@@ -426,7 +426,7 @@
     "poster_path": null,
     "rating": 8.5,
     "release_year": 2008,
-    "score": 23.51,
+    "score": 25.01,
     "title": "Knightfall",
     "title_en": "Knightfall",
     "tmdb_id": 155

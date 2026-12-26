@@ -496,7 +496,7 @@ async def test_enrich_pool_takes_the_layers_cosine_and_keeps_what_knn_harvested(
         raise AssertionError("the engine's cosine query must not run for a layer's table")
 
     monkeypatch.setattr(spaces, "pair_similarity", cosine)
-    monkeypatch.setattr(stage_six, "enrich_candidates_batch", nothing)
+    monkeypatch.setattr(stage_six, "enrich_by_key", nothing)
     monkeypatch.setattr(stage_six, "semantic_overview_similarity_batch", refuse)
     own_tables(monkeypatch, **{f"{LAYER}__{OWN}": OWN_TABLE})
     req = resolve_request([1], rec_model=f"{LAYER}.v", layers=await registry_with(own()))

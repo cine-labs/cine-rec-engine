@@ -22,6 +22,26 @@
     "tmdb_id": 157336
    },
    {
+    "collection_id": 1726,
+    "director_ids": [
+     501
+    ],
+    "genres": [
+     "Action",
+     "Crime",
+     "Drama",
+     "Thriller"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 8.5,
+    "release_year": 2008,
+    "score": 28.083,
+    "title": "Knightfall",
+    "title_en": "Knightfall",
+    "tmdb_id": 155
+   },
+   {
     "collection_id": null,
     "director_ids": [
      501
@@ -57,26 +77,6 @@
     "title": "Amnesia",
     "title_en": "Amnesia",
     "tmdb_id": 133
-   },
-   {
-    "collection_id": 1726,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Crime",
-     "Drama",
-     "Thriller"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 8.5,
-    "release_year": 2008,
-    "score": 25.083,
-    "title": "Knightfall",
-    "title_en": "Knightfall",
-    "tmdb_id": 155
    },
    {
     "collection_id": null,
@@ -310,6 +310,26 @@
     "tmdb_id": 157336
    },
    {
+    "collection_id": 1726,
+    "director_ids": [
+     501
+    ],
+    "genres": [
+     "Action",
+     "Crime",
+     "Drama",
+     "Thriller"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 8.5,
+    "release_year": 2008,
+    "score": 28.083,
+    "title": "Knightfall",
+    "title_en": "Knightfall",
+    "tmdb_id": 155
+   },
+   {
     "collection_id": null,
     "director_ids": [
      501
@@ -345,26 +365,6 @@
     "title": "Amnesia",
     "title_en": "Amnesia",
     "tmdb_id": 133
-   },
-   {
-    "collection_id": 1726,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Crime",
-     "Drama",
-     "Thriller"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 8.5,
-    "release_year": 2008,
-    "score": 25.083,
-    "title": "Knightfall",
-    "title_en": "Knightfall",
-    "tmdb_id": 155
    },
    {
     "collection_id": null,

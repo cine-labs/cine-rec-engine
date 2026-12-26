@@ -196,7 +196,7 @@ def _pair_inputs(st: Any, provider: Any) -> PairInputs:
             for ci, cand in enumerate(cands):
                 genres = cand.get("genres", [])
                 row.append(list(_svc.feature_vector(
-                    cand, st.enriched.get(cand["id"], {}), genres, seed, overview[si][ci])))
+                    cand, st.enriched.get(key_of(cand), {}), genres, seed, overview[si][ci])))
             core.append(row)
     return PairInputs(overview_sim=overview, core_vectors=core)
 

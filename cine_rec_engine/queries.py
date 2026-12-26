@@ -6,13 +6,14 @@ All functions are async and use asyncpg.
 
 from __future__ import annotations
 
-from typing import List, Optional, Sequence
+from typing import Any, Callable, List, Optional, Sequence
 
 import asyncpg
 from loguru import logger
 
 from . import tables
 from . import db
+from .media_keys import MediaKey, media_key
 
 # ---------------------------------------------------------------------------
 # Single combined query (replaces 7 round-trips with 1)
@@ -445,11 +446,12 @@ async def generate_candidates(
                 QUALITY_SLICE,
             )
 
-        seen = {c["id"] for c in candidates}
+        seen = {media_key(c) for c in candidates}
         for r in q_rows:
-            if r["id"] not in seen:
-                seen.add(r["id"])
-                candidates.append(dict(r))
+            c = dict(r)
+            if media_key(c) not in seen:
+                seen.add(media_key(c))
+                candidates.append(c)
         return candidates
 
 
@@ -533,7 +535,7 @@ async def fetch_cinematic_tags(
     media_types: Optional[List[str]] = None,
 ) -> list:
     """Rows of tmdb_cinematic for these titles: media_id, narrative_complexity,
-    pacing, emotional_arc.
+    pacing, emotional_arc — and media_type, when the match was on it.
 
     TMDB ids collide across media (a movie and a series can share one), so
     the match is on (media_id, media_type) whenever both sides know the
@@ -544,7 +546,7 @@ async def fetch_cinematic_tags(
     if media_types is not None and await _cinematic_has_media_type(conn):
         return await db.fetch(conn,
             """
-            SELECT media_id, narrative_complexity, pacing, emotional_arc
+            SELECT media_id, narrative_complexity, pacing, emotional_arc, media_type
             FROM {t_tmdb_cinematic}
             WHERE (media_id, media_type) IN (
                       SELECT * FROM unnest($1::bigint[], $2::text[])
@@ -563,226 +565,246 @@ async def fetch_cinematic_tags(
     )
 
 
+def cinematic_lookup(rows: Sequence[Any]) -> Callable[[Any], Optional[Any]]:
+    """`fetch_cinematic_tags`' rows as a lookup: a title — its (id,
+    media_type), or its bare id — to its row, or None. Rows that carry no
+    media_type answer for the id in both media."""
+    by_key: dict = {}
+    for r in rows:
+        mt = r.get("media_type")
+        by_key[(r["media_id"], mt) if mt is not None else r["media_id"]] = r
+
+    def find(title: Any) -> Optional[Any]:
+        row = by_key.get(title)
+        if row is None and isinstance(title, tuple):
+            row = by_key.get(title[0])
+        return row
+
+    return find
+
+
+async def enrich_by_key(
+    pool: asyncpg.Pool,
+    keys: Sequence[MediaKey],
+) -> dict[MediaKey, dict]:
+    """Crew, cast, keywords, companies, networks, collection, language and
+    cinematic tags for many titles at once, by (tmdb_id, media_type).
+
+    TMDB ids collide across media, so every lookup matches the pair: a
+    movie and a series that share an id are two entries, each with its
+    own data. Every key asked for is in the answer, with empty values
+    when the catalog has nothing for it. An entry's fields are
+    `enrich_candidates_batch`'s.
+
+    The catalog tables must carry `media_type`, as in the shipped schema.
+    Only the optional `tmdb_cinematic` may lack it: its tags are then
+    matched by the id alone (`fetch_cinematic_tags`).
+    """
+    wanted: List[MediaKey] = list(dict.fromkeys(
+        (int(mid), mt or "movie") for mid, mt in keys))
+    return await _enrich(pool, wanted, by_key=True)
+
+
 async def enrich_candidates_batch(
     pool: asyncpg.Pool,
     candidate_ids: List[int],
     media_types: Optional[List[str]] = None,
 ) -> dict[int, dict]:
-    """Fetch director, cast, keywords for multiple candidates at once.
+    """`enrich_by_key`, answering by bare id.
 
-    Replaces N individual _get_movie_info_async calls with 3 batch queries.
-    Returns: dict mapping candidate_id -> {director, director_ids, cast_list,
-    keywords, companies, networks, collection_id}.
+    Returns: dict mapping candidate_id -> {director, director_ids, writer_ids,
+    composer_ids, dp_ids, cast_list, cast_ids, keywords, companies, networks,
+    collection_id, original_language, narrative, pacing, emotional_arc}.
+
+    The answer has one entry per id, which is its limit: given both a
+    movie and a series that share an id, it holds the first of the two in
+    `candidate_ids`. Call `enrich_by_key` to get both.
 
     Args:
         media_types: Per-candidate media_type (aligned with candidate_ids).
-            When provided, director matching is (id, media_type)-scoped so a
-            movie and a tv title sharing a numeric id can't bleed crew data
-            into each other. Falls back to id-only matching when omitted.
+            When provided, every lookup is (id, media_type)-scoped. When
+            omitted the match is on the id alone, and a movie and a series
+            that share it are mixed into one entry.
     """
-    if not candidate_ids:
+    if media_types is None:
+        return await _enrich(pool, candidate_ids, by_key=False)
+    out: dict[int, dict] = {}
+    enriched = await enrich_by_key(pool, list(zip(candidate_ids, media_types)))
+    for (cid, _mt), data in enriched.items():
+        out.setdefault(cid, data)
+    return out
+
+
+async def _enrich(pool: asyncpg.Pool, wanted: Sequence, by_key: bool) -> dict:
+    """The queries behind the two functions above. `wanted` and the
+    answer's keys are (id, media_type) pairs with `by_key`, bare ids
+    without it."""
+    if not wanted:
         return {}
 
-    result: dict[int, dict] = {}
+    if by_key:
+        args: tuple = ([k[0] for k in wanted], [k[1] for k in wanted])
+    else:
+        args = (list(wanted),)
+
+    def sql(statement: str, alias: str = "", id_column: str = "media_id") -> str:
+        """Fill the statement's two slots: the key columns it selects (and
+        groups by), and the match on them."""
+        prefix = f"{alias}." if alias else ""
+        mid, mt = f"{prefix}{id_column}", f"{prefix}media_type"
+        if by_key:
+            key = f"{mid}, {mt}"
+            match = f"({key}) IN (SELECT * FROM unnest($1::bigint[], $2::text[]))"
+        else:
+            key, match = mid, f"{mid} = ANY($1::bigint[])"
+        return statement.replace("<key>", key).replace("<match>", match)
+
+    def key_of(row, id_column: str = "media_id"):
+        return (row[id_column], row["media_type"]) if by_key else row[id_column]
+
     async with pool.acquire() as conn:
         # Batch: directors — names for display/string-fallback plus the
         # person_id array the scoring layer matches on.
-        if media_types is not None:
-            director_rows = await db.fetch(conn,
-                """
-                SELECT c.media_id,
-                       MIN(p.name) as director,
-                       ARRAY_AGG(c.person_id) as director_ids
-                FROM {t_tmdb_crew} c
-                JOIN {t_tmdb_people} p ON c.person_id = p.id
-                WHERE (c.media_id, c.media_type) IN (
-                          SELECT * FROM unnest($1::bigint[], $2::text[])
-                      )
-                  AND c.job IN ('Director', 'Creator')
-                GROUP BY c.media_id
-                """,
-                candidate_ids,
-                media_types,
-            )
-        else:
-            director_rows = await db.fetch(conn,
-                """
-                SELECT c.media_id,
-                       MIN(p.name) as director,
-                       ARRAY_AGG(c.person_id) as director_ids
-                FROM {t_tmdb_crew} c
-                JOIN {t_tmdb_people} p ON c.person_id = p.id
-                WHERE c.media_id = ANY($1::bigint[])
-                  AND c.job IN ('Director', 'Creator')
-                GROUP BY c.media_id
-                """,
-                candidate_ids,
-            )
-        directors = {r["media_id"]: r["director"] for r in director_rows}
-        director_ids_map = {r["media_id"]: list(r.get("director_ids") or []) for r in director_rows}
+        director_rows = await db.fetch(conn, sql(
+            """
+            SELECT <key>,
+                   MIN(p.name) as director,
+                   ARRAY_AGG(c.person_id) as director_ids
+            FROM {t_tmdb_crew} c
+            JOIN {t_tmdb_people} p ON c.person_id = p.id
+            WHERE <match>
+              AND c.job IN ('Director', 'Creator')
+            GROUP BY <key>
+            """, "c"), *args)
+        directors = {key_of(r): r["director"] for r in director_rows}
+        director_ids_map = {key_of(r): list(r.get("director_ids") or []) for r in director_rows}
 
         # Batch: writers (person_ids for the writer-DNA match)
-        if media_types is not None:
-            writer_rows = await db.fetch(conn,
-                """
-                SELECT c.media_id, ARRAY_AGG(DISTINCT c.person_id) as writer_ids
-                FROM {t_tmdb_crew} c
-                WHERE (c.media_id, c.media_type) IN (
-                          SELECT * FROM unnest($1::bigint[], $2::text[])
-                      )
-                  AND c.job = 'Writer'
-                GROUP BY c.media_id
-                """,
-                candidate_ids,
-                media_types,
-            )
-        else:
-            writer_rows = await db.fetch(conn,
-                """
-                SELECT c.media_id, ARRAY_AGG(DISTINCT c.person_id) as writer_ids
-                FROM {t_tmdb_crew} c
-                WHERE c.media_id = ANY($1::bigint[])
-                  AND c.job = 'Writer'
-                GROUP BY c.media_id
-                """,
-                candidate_ids,
-            )
-        writer_ids_map = {r["media_id"]: list(r.get("writer_ids") or []) for r in writer_rows}
+        writer_rows = await db.fetch(conn, sql(
+            """
+            SELECT <key>, ARRAY_AGG(DISTINCT c.person_id) as writer_ids
+            FROM {t_tmdb_crew} c
+            WHERE <match>
+              AND c.job = 'Writer'
+            GROUP BY <key>
+            """, "c"), *args)
+        writer_ids_map = {key_of(r): list(r.get("writer_ids") or []) for r in writer_rows}
 
         # Batch: composer + cinematographer ids (cinematic DNA beyond the
         # director — the visual/audio language of a body of work)
-        dna_rows = await db.fetch(conn,
+        dna_rows = await db.fetch(conn, sql(
             """
-            SELECT c.media_id,
+            SELECT <key>,
                    ARRAY_AGG(c.person_id) FILTER (WHERE c.job = 'Original Music Composer')
                        AS composer_ids,
                    ARRAY_AGG(c.person_id) FILTER (WHERE c.job = 'Director of Photography')
                        AS dp_ids
             FROM {t_tmdb_crew} c
-            WHERE c.media_id = ANY($1::bigint[])
+            WHERE <match>
               AND c.job IN ('Original Music Composer', 'Director of Photography')
-            GROUP BY c.media_id
-            """,
-            candidate_ids,
-        )
-        composer_map = {r["media_id"]: list(r.get("composer_ids") or []) for r in dna_rows}
-        dp_map = {r["media_id"]: list(r.get("dp_ids") or []) for r in dna_rows}
+            GROUP BY <key>
+            """, "c"), *args)
+        composer_map = {key_of(r): list(r.get("composer_ids") or []) for r in dna_rows}
+        dp_map = {key_of(r): list(r.get("dp_ids") or []) for r in dna_rows}
 
-        # Batch: cast (top 5 per movie, ordered) — names for display,
+        # Batch: cast (top 5 per title, ordered) — names for display,
         # person_ids for transliteration-proof similarity.
-        cast_rows = await db.fetch(conn,
+        cast_rows = await db.fetch(conn, sql(
             """
-            SELECT c.media_id, p.name, c.person_id
+            SELECT <key>, p.name, c.person_id
             FROM {t_tmdb_cast} c
             JOIN {t_tmdb_people} p ON c.person_id = p.id
-            WHERE c.media_id = ANY($1::bigint[])
+            WHERE <match>
             ORDER BY c.cast_order ASC NULLS LAST
-            """,
-            candidate_ids,
-        )
-        cast_map: dict[int, list[str]] = {}
-        cast_ids_map: dict[int, list[int]] = {}
+            """, "c"), *args)
+        cast_map: dict = {}
+        cast_ids_map: dict = {}
         for r in cast_rows:
-            mid = r["media_id"]
-            if len(cast_map.get(mid, [])) < 5:
-                cast_map.setdefault(mid, []).append(r["name"])
-                cast_ids_map.setdefault(mid, []).append(r["person_id"])
+            key = key_of(r)
+            if len(cast_map.get(key, [])) < 5:
+                cast_map.setdefault(key, []).append(r["name"])
+                cast_ids_map.setdefault(key, []).append(r["person_id"])
 
         # Batch: keywords (graceful degradation if tables missing)
-        keywords_map: dict[int, list[str]] = {}
+        keywords_map: dict = {}
         try:
-            kw_rows = await db.fetch(conn,
+            kw_rows = await db.fetch(conn, sql(
                 """
-                SELECT mk.media_id, k.name
+                SELECT <key>, k.name
                 FROM {t_tmdb_media_keywords} mk
                 JOIN {t_tmdb_keywords} k ON mk.keyword_id = k.id
-                WHERE mk.media_id = ANY($1::bigint[])
-                """,
-                candidate_ids,
-            )
+                WHERE <match>
+                """, "mk"), *args)
             for r in kw_rows:
-                keywords_map.setdefault(r["media_id"], [])
-                keywords_map[r["media_id"]].append(r["name"])
+                keywords_map.setdefault(key_of(r), []).append(r["name"])
         except asyncpg.UndefinedTableError:
             logger.debug("tmdb_keywords table not found — keyword scoring disabled")
 
         # Batch: production companies
-        company_map: dict[int, list[str]] = {}
-        comp_rows = await db.fetch(conn,
+        company_map: dict = {}
+        comp_rows = await db.fetch(conn, sql(
             """
-            SELECT mc.media_id, pc.name
+            SELECT <key>, pc.name
             FROM {t_tmdb_media_companies} mc
             JOIN {t_tmdb_production_companies} pc ON mc.company_id = pc.id
-            WHERE mc.media_id = ANY($1::bigint[])
-            """,
-            candidate_ids,
-        )
+            WHERE <match>
+            """, "mc"), *args)
         for r in comp_rows:
-            company_map.setdefault(r["media_id"], [])
-            company_map[r["media_id"]].append(r["name"])
+            company_map.setdefault(key_of(r), []).append(r["name"])
 
         # Batch: networks (TV)
-        network_map: dict[int, list[str]] = {}
-        net_rows = await db.fetch(conn,
+        network_map: dict = {}
+        net_rows = await db.fetch(conn, sql(
             """
-            SELECT mn.media_id, n.name
+            SELECT <key>, n.name
             FROM {t_tmdb_media_networks} mn
             JOIN {t_tmdb_networks} n ON mn.network_id = n.id
-            WHERE mn.media_id = ANY($1::bigint[])
-            """,
-            candidate_ids,
-        )
+            WHERE <match>
+            """, "mn"), *args)
         for r in net_rows:
-            network_map.setdefault(r["media_id"], [])
-            network_map[r["media_id"]].append(r["name"])
+            network_map.setdefault(key_of(r), []).append(r["name"])
 
         # Batch: collection_ids + original_language (modality feature) from
         # tmdb_media
-        coll_rows = await db.fetch(conn,
+        coll_rows = await db.fetch(conn, sql(
             """
-            SELECT id, collection_id, original_language
+            SELECT <key>, collection_id, original_language
             FROM {t_tmdb_media}
-            WHERE id = ANY($1::bigint[])
-            """,
-            candidate_ids,
-        )
-        collection_ids = {r["id"]: r["collection_id"] for r in coll_rows}
-        languages = {r["id"]: r.get("original_language") for r in coll_rows}
+            WHERE <match>
+            """, id_column="id"), *args)
+        collection_ids = {key_of(r, "id"): r["collection_id"] for r in coll_rows}
+        languages = {key_of(r, "id"): r.get("original_language") for r in coll_rows}
 
         # Batch: cinematic structure tags (narrative/pacing/emotional_arc)
         # for the narrative-match + mood features. Graceful when enrichment
         # is partial.
-        narrative_map: dict[int, str] = {}
-        pacing_map: dict[int, str] = {}
-        arc_map: dict[int, list] = {}
+        cin_rows: list = []
         try:
-            cin_rows = await fetch_cinematic_tags(conn, candidate_ids, media_types)
-            for r in cin_rows:
-                narrative_map[r["media_id"]] = r["narrative_complexity"]
-                pacing_map[r["media_id"]] = r["pacing"]
-                arc_map[r["media_id"]] = list(r["emotional_arc"] or [])
+            cin_rows = await fetch_cinematic_tags(conn, *args)
         except asyncpg.UndefinedTableError:
             logger.debug("tmdb_cinematic table missing — narrative feature off")
+        cinematic = cinematic_lookup(cin_rows)
 
-    for cid in candidate_ids:
-        result[cid] = {
-            "director": directors.get(cid),
-            "director_ids": director_ids_map.get(cid, []),
-            "writer_ids": writer_ids_map.get(cid, []),
-            "composer_ids": composer_map.get(cid, []),
-            "dp_ids": dp_map.get(cid, []),
-            "cast_list": cast_map.get(cid, []),
-            "cast_ids": cast_ids_map.get(cid, []),
-            "keywords": keywords_map.get(cid, []),
-            "companies": company_map.get(cid, []),
-            "networks": network_map.get(cid, []),
-            "collection_id": collection_ids.get(cid),
-            "original_language": languages.get(cid),
-            "narrative": narrative_map.get(cid),
-            "pacing": pacing_map.get(cid),
-            "emotional_arc": arc_map.get(cid, []),
+    result: dict = {}
+    for key in wanted:
+        tags = cinematic(key)
+        result[key] = {
+            "director": directors.get(key),
+            "director_ids": director_ids_map.get(key, []),
+            "writer_ids": writer_ids_map.get(key, []),
+            "composer_ids": composer_map.get(key, []),
+            "dp_ids": dp_map.get(key, []),
+            "cast_list": cast_map.get(key, []),
+            "cast_ids": cast_ids_map.get(key, []),
+            "keywords": keywords_map.get(key, []),
+            "companies": company_map.get(key, []),
+            "networks": network_map.get(key, []),
+            "collection_id": collection_ids.get(key),
+            "original_language": languages.get(key),
+            "narrative": tags["narrative_complexity"] if tags else None,
+            "pacing": tags["pacing"] if tags else None,
+            "emotional_arc": list(tags["emotional_arc"] or []) if tags else [],
         }
-
     return result
 
 
@@ -1765,14 +1787,14 @@ async def generate_director_candidates(
     # Rank by aggregate popularity per title, capped. Writer-only links get
     # via="writer" so scoring can weight them below true director DNA
     # (a shared screenwriter is a taste signal, not an auteur stamp).
-    by_id: dict = {}
+    by_key: dict = {}
     for r in rows:
         c = dict(r)
         c["via"] = "director" if c.pop("via_director") else "writer"
-        prev = by_id.get(c["id"])
+        prev = by_key.get(media_key(c))
         if prev is None or c["popularity"] > prev["popularity"]:
-            by_id[c["id"]] = c
-    ranked = sorted(by_id.values(), key=lambda x: x["popularity"], reverse=True)
+            by_key[media_key(c)] = c
+    ranked = sorted(by_key.values(), key=lambda x: x["popularity"], reverse=True)
     return ranked[:limit]
 
 
@@ -1863,11 +1885,11 @@ async def generate_director_candidates_batch(
     result: List[List[dict]] = []
     for i in range(len(seeds)):
         per = rows_by_seed.get(i, [])
-        by_id: dict = {}
+        by_key: dict = {}
         for c in per:
-            prev = by_id.get(c["id"])
+            prev = by_key.get(media_key(c))
             if prev is None or c["popularity"] > prev["popularity"]:
-                by_id[c["id"]] = c
-        ranked = sorted(by_id.values(), key=lambda x: x["popularity"], reverse=True)
+                by_key[media_key(c)] = c
+        ranked = sorted(by_key.values(), key=lambda x: x["popularity"], reverse=True)
         result.append(ranked[:limit])
     return result

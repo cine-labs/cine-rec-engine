@@ -10,6 +10,8 @@ checks:
         pytest tests/test_compat_v1_3_1.py
     git worktree remove /tmp/cre-v1.3.1
 
+(`pytest`, not `python -m pytest`: the latter imports this checkout.)
+
 Recording refuses to run on any version but 1.3.1. Each check measures
 the code the same way the recording did, then compares under the rule
 of a compatible release: what 1.3.1 had is still there, unchanged, and
@@ -23,8 +25,11 @@ What is covered, one test per promise:
   1.3.1's order with 1.3.1's scores, and 1.3.1's calls to the per-user
   passes; and no statement reads a layer's table. Three answers differ
   on purpose — fixes in the 1.4.0 changelog — and a fourth since 1.4.0
-  (a series that shares a movie's TMDB id is its own candidate); their
-  tests below pin the difference to exactly what the fix says.
+  (a series that shares a movie's TMDB id is its own candidate, with its
+  own data); their tests below pin the difference to exactly what the
+  fix says. The fake catalog holds such a series only in the cases about
+  it: 1.3.1 mixed its data into the movie, so elsewhere the recorded
+  answers are 1.3.1's without one.
 - The public Python surface: every public module of 1.3.1, and every
   function, class, method and constant such a module defines or lists
   in `__all__`, is still importable from where it was, and every

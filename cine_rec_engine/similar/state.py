@@ -95,9 +95,8 @@ class SimilarState:
     # every (id, media_type) recall brought in, before any filter drops
     # it: the outside candidates must not bring one of them back
     seen_keys: Set[MediaKey] = field(default_factory=set)
-    # the catalog's enrichment, by bare id — as the enrichment queries
-    # return it
-    enriched: Dict[int, dict] = field(default_factory=dict)
+    # the catalog's enrichment (queries.enrich_by_key)
+    enriched: Dict[MediaKey, dict] = field(default_factory=dict)
     # {seed_id: {(cand_id, media_type): cosine}}
     seed_sim_by_seed: Dict[int, Dict[MediaKey, float]] = field(default_factory=dict)
     results: List[dict] = field(default_factory=list)

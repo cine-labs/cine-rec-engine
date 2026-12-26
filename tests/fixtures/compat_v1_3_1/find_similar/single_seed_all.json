@@ -22,6 +22,26 @@
     "tmdb_id": 157336
    },
    {
+    "collection_id": 1726,
+    "director_ids": [
+     501
+    ],
+    "genres": [
+     "Action",
+     "Crime",
+     "Drama",
+     "Thriller"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 8.5,
+    "release_year": 2008,
+    "score": 29.883,
+    "title": "Knightfall",
+    "title_en": "Knightfall",
+    "tmdb_id": 155
+   },
+   {
     "collection_id": null,
     "director_ids": [
      501
@@ -39,26 +59,6 @@
     "title": "The Prestige of Magic",
     "title_en": "The Prestige of Magic",
     "tmdb_id": 1485
-   },
-   {
-    "collection_id": 1726,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Crime",
-     "Drama",
-     "Thriller"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 8.5,
-    "release_year": 2008,
-    "score": 26.883,
-    "title": "Knightfall",
-    "title_en": "Knightfall",
-    "tmdb_id": 155
    },
    {
     "collection_id": null,
@@ -347,6 +347,26 @@
     "tmdb_id": 157336
    },
    {
+    "collection_id": 1726,
+    "director_ids": [
+     501
+    ],
+    "genres": [
+     "Action",
+     "Crime",
+     "Drama",
+     "Thriller"
+    ],
+    "media_type": "movie",
+    "poster_path": null,
+    "rating": 8.5,
+    "release_year": 2008,
+    "score": 29.883,
+    "title": "Knightfall",
+    "title_en": "Knightfall",
+    "tmdb_id": 155
+   },
+   {
     "collection_id": null,
     "director_ids": [
      501
@@ -364,26 +384,6 @@
     "title": "The Prestige of Magic",
     "title_en": "The Prestige of Magic",
     "tmdb_id": 1485
-   },
-   {
-    "collection_id": 1726,
-    "director_ids": [
-     504
-    ],
-    "genres": [
-     "Action",
-     "Crime",
-     "Drama",
-     "Thriller"
-    ],
-    "media_type": "movie",
-    "poster_path": null,
-    "rating": 8.5,
-    "release_year": 2008,
-    "score": 26.883,
-    "title": "Knightfall",
-    "title_en": "Knightfall",
-    "tmdb_id": 155
    },
    {
     "collection_id": null,

@@ -149,12 +149,8 @@ async def materialize(pool, judgments: list, use_embeddings: bool = True,
         for i, d in batch.items():
             info[(i, mt)] = d
 
-    enriched: dict = {}
-    for mt, ids in cands_by_type.items():
-        batch = await queries.enrich_candidates_batch(
-            pool, ids, media_types=[mt] * len(ids))
-        for i, d in batch.items():
-            enriched[(i, mt)] = d
+    enriched = await queries.enrich_by_key(
+        pool, [(i, mt) for mt, ids in cands_by_type.items() for i in ids])
 
     async def fetch(columns, weights):
         out = {}
@@ -349,7 +345,7 @@ async def layer_extension(pool, registry, judgments: list, mat: dict) -> dict | 
     st = SimilarState(req=resolve_request([seed_keys[0]], layers=registry), layers=registry)
     st.seed_infos = seeds
     st.candidates = cands
-    st.enriched = {cand["id"]: cand for cand in cands}
+    st.enriched = {(cand["id"], cand["media_type"]): cand for cand in cands}
     st.seed_sim_by_seed = {s: {c: mat["sim"].get((s, c), 0.0) for c in cand_keys}
                            for s in seed_keys}
     svc = SimpleNamespace(pool=pool, layers=registry)

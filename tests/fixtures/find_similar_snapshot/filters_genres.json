@@ -10,13 +10,13 @@
     "cinematic [[27205]]",
     "cinematic_probe [[\"tmdb_cinematic\"]]",
     "director_batch [[27205], [\"movie\"], [500]]",
-    "enrich_cast [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004]]",
-    "enrich_collection [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004]]",
-    "enrich_companies [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004]]",
-    "enrich_crew_dna [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004]]",
+    "enrich_cast [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_collection [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_companies [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_crew_dna [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "enrich_directors [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
-    "enrich_keywords [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004]]",
-    "enrich_networks [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004]]",
+    "enrich_keywords [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_networks [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "enrich_writers [[1396, 46648, 155, 680, 490132, 671, 133, 812, 999004], [\"tv\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "filter_movies [[133, 155, 348, 603, 671, 680, 762, 812, 1485, 13475, 157336, 490132, 693134, 999002, 999003, 999004], [878]]",
     "filter_tv [[1396, 46648], [878]]",
@@ -31,7 +31,7 @@
     {
      "collection_id": 1726,
      "director_ids": [
-      504
+      501
      ],
      "genres": [
       "Action",
@@ -43,7 +43,7 @@
      "poster_path": null,
      "rating": 8.5,
      "release_year": 2008,
-     "score": 26.883,
+     "score": 29.883,
      "title": "Knightfall",
      "title_en": "Knightfall",
      "tmdb_id": 155
@@ -163,7 +163,7 @@
     {
      "collection_id": 1726,
      "director_ids": [
-      504
+      501
      ],
      "genres": [
       "Action",
@@ -175,7 +175,7 @@
      "poster_path": null,
      "rating": 8.5,
      "release_year": 2008,
-     "score": 26.883,
+     "score": 29.883,
      "title": "Knightfall",
      "title_en": "Knightfall",
      "tmdb_id": 155

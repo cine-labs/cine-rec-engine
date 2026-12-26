@@ -14,7 +14,7 @@ from typing import Dict, List
 from loguru import logger
 
 from ..layers import hooks as _hooks
-from ..queries import apply_recall_filters, enrich_candidates_batch, filters_fingerprint
+from ..queries import apply_recall_filters, enrich_by_key, filters_fingerprint
 from ..scoring import optimize_candidate_selection, semantic_overview_similarity_batch
 from .state import MediaKey, SimilarState, media_key, seed_guard
 
@@ -61,10 +61,7 @@ async def enrich_pool(svc, st: SimilarState) -> None:
     caller's outside candidates."""
     req = st.req
     candidate_ids = [c["id"] for c in st.candidates]
-    st.enriched = await enrich_candidates_batch(
-        svc.pool, candidate_ids,
-        media_types=[c["media_type"] for c in st.candidates],
-    )
+    st.enriched = await enrich_by_key(svc.pool, [media_key(c) for c in st.candidates])
 
     # One batched cross-join query per blend column instead of one query
     # per seed. `_score_candidate_vs_seed` is synchronous, so all

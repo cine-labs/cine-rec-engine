@@ -7,17 +7,17 @@
    "factory_calls": 0,
    "queries": [
     "cinematic [[27205]]",
-    "cinematic [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
+    "cinematic [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762]]",
     "cinematic_probe [[\"tmdb_cinematic\"]]",
     "director_batch [[27205], [\"movie\"], [500]]",
-    "enrich_cast [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
-    "enrich_collection [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
-    "enrich_companies [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
-    "enrich_crew_dna [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
-    "enrich_directors [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\"]]",
-    "enrich_keywords [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
-    "enrich_networks [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155]]",
-    "enrich_writers [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762, 155], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\"]]",
+    "enrich_cast [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_collection [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_companies [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_crew_dna [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_directors [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_keywords [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_networks [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
+    "enrich_writers [[46648, 1399, 1396, 155, 157336, 60574, 680, 1429, 693134, 999003, 490132, 603, 1485, 671, 133, 463638, 348, 812, 13475, 999004, 762], [\"tv\", \"tv\", \"tv\", \"movie\", \"movie\", \"tv\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\", \"tv\", \"movie\", \"movie\", \"movie\", \"movie\", \"movie\"]]",
     "genre_base [27205, [\"Action\", \"Adventure\", \"Sci-Fi\", \"Thriller\"], 60]",
     "knn [27205, 60]",
     "noop []",
@@ -46,6 +46,26 @@
      "tmdb_id": 157336
     },
     {
+     "collection_id": 1726,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.5,
+     "release_year": 2008,
+     "score": 29.883,
+     "title": "Knightfall",
+     "title_en": "Knightfall",
+     "tmdb_id": 155
+    },
+    {
      "collection_id": null,
      "director_ids": [
       501
@@ -63,26 +83,6 @@
      "title": "The Prestige of Magic",
      "title_en": "The Prestige of Magic",
      "tmdb_id": 1485
-    },
-    {
-     "collection_id": 1726,
-     "director_ids": [
-      504
-     ],
-     "genres": [
-      "Action",
-      "Crime",
-      "Drama",
-      "Thriller"
-     ],
-     "media_type": "movie",
-     "poster_path": null,
-     "rating": 8.5,
-     "release_year": 2008,
-     "score": 26.883,
-     "title": "Knightfall",
-     "title_en": "Knightfall",
-     "tmdb_id": 155
     },
     {
      "collection_id": null,
@@ -339,6 +339,26 @@
      "tmdb_id": 157336
     },
     {
+     "collection_id": 1726,
+     "director_ids": [
+      501
+     ],
+     "genres": [
+      "Action",
+      "Crime",
+      "Drama",
+      "Thriller"
+     ],
+     "media_type": "movie",
+     "poster_path": null,
+     "rating": 8.5,
+     "release_year": 2008,
+     "score": 29.883,
+     "title": "Knightfall",
+     "title_en": "Knightfall",
+     "tmdb_id": 155
+    },
+    {
      "collection_id": null,
      "director_ids": [
       501
@@ -356,26 +376,6 @@
      "title": "The Prestige of Magic",
      "title_en": "The Prestige of Magic",
      "tmdb_id": 1485
-    },
-    {
-     "collection_id": 1726,
-     "director_ids": [
-      504
-     ],
-     "genres": [
-      "Action",
-      "Crime",
-      "Drama",
-      "Thriller"
-     ],
-     "media_type": "movie",
-     "poster_path": null,
-     "rating": 8.5,
-     "release_year": 2008,
-     "score": 26.883,
-     "title": "Knightfall",
-     "title_en": "Knightfall",
-     "tmdb_id": 155
     },
     {
      "collection_id": null,
