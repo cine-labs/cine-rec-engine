@@ -150,7 +150,7 @@ async def compose_page(
     # like find_similar payloads — a warm page must not re-run raw SQL
     # per request. because:/top_picks already ride the find_similar cache.
     from .queries import filters_fingerprint
-    from .service import _get_cache
+    from .service import _get_cache, similar_answer
 
     cache = await _get_cache()
     flt_fp = filters_fingerprint(filters)
@@ -174,24 +174,29 @@ async def compose_page(
                 pass
         return val
 
+    degraded: List[bool] = []  # what each row that can say so said
+
     async def _run(spec: RowSpec) -> List[dict]:
         if spec.kind == "top_picks":
             out = await service.recommend_for_user(
                 user_id, limit=row_limit, explore=explore,
                 user_context=user_ctx)
+            degraded.append(bool(out.get("degraded")))
             return out["results"]
         if spec.kind == "because":
             assert spec.seed is not None  # parser rejects because: without a seed
             sid, mt = spec.seed
             seeds: list = [(sid, mt)] if mt else [sid]
-            return await service.find_similar(
-                seeds, limit=row_limit,
+            answer = await similar_answer(
+                service, seeds, limit=row_limit,
                 user_id=user_id,
                 exclude=set() if user_id is not None else None,
                 filters=filters,
                 explore=explore,
                 user_context=user_ctx,
             )
+            degraded.append(answer.degraded)
+            return answer.results
         if spec.kind == "hidden_gems":
             # user-scoped: the genre scope comes from the user's clusters
             key = f"page:row:gems:u={user_id}:n={row_limit}:fl={flt_fp}"
@@ -223,7 +228,8 @@ async def compose_page(
     seen: set = set()
     for spec, res in zip(specs, gathered):
         if isinstance(res, BaseException):
-            logger.debug(f"page row {spec.raw!r} failed: {res}")
+            logger.warning(f"page row {spec.raw!r} failed: {res!r}")
+            degraded.append(True)
             continue  # a row degrades to omitted, never fails the page
         titles = []
         for r in res:
@@ -251,5 +257,6 @@ async def compose_page(
         "user_id": user_id,
         "rows": page_rows,
         "row_limit": row_limit,
+        "degraded": any(degraded),
         "page_token": issue_token({"u": user_id, "page": [s.raw for s in specs]}),
     }

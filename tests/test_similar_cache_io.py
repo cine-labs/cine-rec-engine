@@ -157,7 +157,8 @@ async def test_the_store_holds_the_user_agnostic_payload():
     assert cache.writes == [(
         "k",
         {"movie_ratio": 1.0, "results": [{"tmdb_id": 1, "score": 9.0}],
-         "seed_ids": ["155:movie"], "raw_per_seed": {"1:movie": {"155:movie": 9.0}}},
+         "seed_ids": ["155:movie"], "raw_per_seed": {"1:movie": {"155:movie": 9.0}},
+         "degraded": False},
         3600,
     )]
     assert metrics.snapshot()["cache"]["store"] == 1

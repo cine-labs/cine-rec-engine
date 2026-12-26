@@ -457,7 +457,7 @@ async def test_a_failing_layer_is_reported_and_does_not_fail_the_probe():
 
 
 def test_health_without_layers_says_so():
-    assert get("/health", FakeService()).json() == {"status": "ok", "db": True, "layers": []}
+    assert get("/health", FakeService()).json()["layers"] == []
 
 
 async def test_metrics_say_which_layers_are_loaded_and_what_is_switched_off():

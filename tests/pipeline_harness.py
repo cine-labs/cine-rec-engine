@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from cine_rec_engine import cache as cache_mod
 from cine_rec_engine import find_similar as fs
-from cine_rec_engine import metrics, queries
+from cine_rec_engine import metrics, queries, vector_status
 from cine_rec_engine.service import RecommendationService
 from test_find_similar_snapshot import _patch_everywhere
 
@@ -72,6 +72,7 @@ def caller(monkeypatch):
     monkeypatch.setattr(cache_mod, "_redis_cache", None)
     monkeypatch.setattr(cache_mod, "_client_checked", True)
     queries._KNN_DISABLED.clear()
+    vector_status.reset()
     queries._CINEMATIC_KEYED.clear()
     metrics.reset()
 

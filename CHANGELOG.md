@@ -71,8 +71,24 @@ versions follow [SemVer](https://semver.org/).
   on the tagged commit.
 - The cache format version is 5: entries of 1.4.1 are not read, so no
   score from before the fixes above is served after an upgrade.
+- A recall channel, the overview cosine or the outside candidates that
+  fail are logged as a warning (they were a debug line), and the list is
+  cached for a minute instead of an hour. Only a failed layer shortened
+  it before.
+- An error while attaching the vector codec counts as "pgvector is not
+  installed" only when it says so. A lost connection there is a failure
+  like any other.
 
 ### Added
+- `find_similar_detailed`, on the service and in
+  `cine_rec_engine.find_similar`: the arguments of `find_similar`,
+  answering `(results, degraded)`. `find_similar` still returns the list.
+- A `degraded` field in the answers of `/v1/similar`, `/v1/by-text`,
+  `/v1/for-user` and `/v1/page` (true for a page that lost a row too).
+- `vectors_off` in `/health` and `cine_rec_vectors_off` in `/metrics`:
+  the embedding columns, or pgvector itself, that the engine found
+  missing. This is one warning in the log and does not mark answers
+  degraded or fail the probe.
 - `scoring.semantic_similarity_by_key(pool, seeds, candidates)`: the
   batched cosine by (id, media_type). `semantic_overview_similarity_batch`
   keeps its signature and its answer by bare id.

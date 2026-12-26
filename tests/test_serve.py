@@ -272,7 +272,7 @@ class TestHealth:
     def test_ok_with_live_pool(self, client):
         r = client.get("/health")
         assert r.status_code == 200
-        assert r.json() == {"status": "ok", "db": True, "layers": []}
+        assert r.json() == {"status": "ok", "db": True, "layers": [], "vectors_off": {}}
 
     def test_degraded_reports_broken_pool_as_503(self):
         svc = FakeService(pool=FakePool(fail=True))

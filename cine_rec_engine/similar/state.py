@@ -8,7 +8,9 @@ working set the stages hand to each other.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, NamedTuple, Optional, Set, Tuple
+
+from loguru import logger
 
 from ..layers.registry import LayerRegistry
 from ..media_keys import (  # noqa: F401 — re-exported for the stages
@@ -20,6 +22,16 @@ from ..media_keys import (  # noqa: F401 — re-exported for the stages
 )
 
 MAX_SEEDS = 20
+
+
+class SimilarAnswer(NamedTuple):
+    """What `find_similar_detailed` returns: the ranked list, and whether
+    something that should have shaped it failed on the way — a recall
+    channel, the overview cosine, a layer. Such a list is right as far as
+    it goes, and a later request may get a better one."""
+
+    results: List[dict]
+    degraded: bool = False
 
 
 def seed_guard(req: "SimilarRequest") -> Set[MediaKey]:
@@ -120,3 +132,16 @@ class SimilarState:
     layer_channel_names: Tuple[str, ...] = ()
     layer_channel_rows: List[list] = field(default_factory=list)
     layer_intake: Dict[str, List[dict]] = field(default_factory=dict)
+    # A part of the engine's own failed, in a way that may pass
+    # (`mark_degraded`). A layer's failures are on `layer_run`.
+    failed: bool = False
+
+    def mark_degraded(self, what: str) -> None:
+        """This answer lacks something it should have: say so in the log,
+        in the answer and in how long it is cached."""
+        self.failed = True
+        logger.warning(f"Recommendation: {what} — the answer is degraded")
+
+    @property
+    def degraded(self) -> bool:
+        return self.failed or bool(getattr(self.layer_run, "degraded", False))

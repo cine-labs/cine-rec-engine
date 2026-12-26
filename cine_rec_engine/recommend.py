@@ -73,6 +73,8 @@ async def recommend_for_user(
                     with no nightly cron). The ANN itself runs lazily:
                     cached lists skip the query, the flag still
                     reflects that the channel shaped the payload.
+      degraded:     whether something that should have shaped the list
+                    failed (`find_similar_detailed`)
       why:          per-result top contributing features
                     (include_why=True; costs one extra pass)
 
@@ -100,11 +102,14 @@ async def recommend_for_user(
     # independent small reads — fetch them concurrently; wall time
     # is the max of the three instead of their sum. The vector's
     # failures stay local (None), matching the previous degrade.
+    failed: list = []
+
     async def _uvec_or_none():
         try:
             return await ensure_user_vector(svc.pool, user_id, model_key)
         except Exception as e:
-            logger.debug(f"user-vector recall skipped for {user_id}: {e}")
+            logger.warning(f"user-vector recall failed for {user_id}: {e!r}")
+            failed.append(e)
             return None
 
     weighted, watchlist_rows, uvec = await asyncio.gather(
@@ -125,6 +130,7 @@ async def recommend_for_user(
         return {
             "results": [], "reason": "cold_start",
             "seeds": [], "vector_used": False, "why": {},
+            "degraded": bool(failed),
         }
 
     extra_factory = None
@@ -153,7 +159,8 @@ async def recommend_for_user(
     if uvec:
         user_context["uvec"] = uvec
 
-    results = await svc.find_similar(
+    results, degraded = await _svc.similar_answer(
+        svc,
         [(tmdb_id, mt) for tmdb_id, mt, _w in seeds],  # composite key!
         # (bare ids would mix movie 155 with tv 155 — the engine's
         # own invariant; see AGENTS.md)
@@ -192,4 +199,5 @@ async def recommend_for_user(
         "vector_used": vector_used,
         "why": why,
         "why_scores": why_scores,
+        "degraded": degraded or bool(failed),
     }

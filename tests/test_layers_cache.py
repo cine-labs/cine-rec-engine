@@ -15,6 +15,7 @@ import pytest
 
 import pipeline_harness
 from cine_rec_engine import metrics, service
+from cine_rec_engine.similar.state import SimilarState
 from cine_rec_engine.layers import hooks
 from cine_rec_engine.layers import registry as reg
 from cine_rec_engine.layers.config import LayerSettings
@@ -165,14 +166,17 @@ async def test_the_part_joins_after_the_format_version():
     assert await hooks.cache_key(svc, "rec:155:v=3") == f"rec:155:v=3:ly={registry.tokens._last[1]}"
 
 
-def test_a_list_is_cached_for_an_hour_unless_a_layer_failed_on_the_way():
+def test_a_list_is_cached_for_an_hour_unless_something_failed_on_the_way():
     svc = SimpleNamespace(CACHE_TTL=3600)
-    assert hooks.cache_ttl(svc, SimpleNamespace(layer_run=None)) == 3600
-    assert hooks.cache_ttl(svc, SimpleNamespace()) == 3600  # a state that never met a layer
-    fine = SimpleNamespace(layer_run=SimpleNamespace(degraded=False))
-    assert hooks.cache_ttl(svc, fine) == 3600
-    degraded = SimpleNamespace(layer_run=SimpleNamespace(degraded=True))
-    assert hooks.cache_ttl(svc, degraded) == hooks.DEGRADED_CACHE_TTL == 60
+    st = SimilarState(req=resolve_request(1))
+    assert hooks.cache_ttl(svc, st) == 3600  # a state that never met a layer
+    st.layer_run = SimpleNamespace(degraded=False)
+    assert hooks.cache_ttl(svc, st) == 3600
+    st.layer_run = SimpleNamespace(degraded=True)
+    assert hooks.cache_ttl(svc, st) == hooks.DEGRADED_CACHE_TTL == 60
+    st = SimilarState(req=resolve_request(1))
+    st.mark_degraded("a channel failed")
+    assert hooks.cache_ttl(svc, st) == 60
 
 
 # --- through the pipeline -------------------------------------------------------------

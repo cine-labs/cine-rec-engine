@@ -20,6 +20,7 @@ from .state import MediaKey, SimilarRequest, SimilarState, media_key, result_key
 class CacheHit(NamedTuple):
     results: List[dict]
     movie_ratio: float
+    degraded: bool = False
 
 
 async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHit]:
@@ -37,7 +38,9 @@ async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHi
     #                 "seed_ids": list, "raw_per_seed": dict}
     # A title, seed or candidate, is "<id>:<media_type>" in both
     # (`media_keys.encode_key`).
+    degraded = False
     if isinstance(cached, dict):
+        degraded = bool(cached.get("degraded"))
         movie_ratio = cached["movie_ratio"]
         results = cached["results"]
 
@@ -58,15 +61,15 @@ async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHi
         movie_count = sum(1 for r in cached if r["media_type"] == "movie")
         movie_ratio = movie_count / len(cached) if cached else 1.0
         results = cached
-    return CacheHit(results, movie_ratio)
+    return CacheHit(results, movie_ratio, degraded)
 
 
 async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
     """Store the list as it left the reranker. A failed store is logged
     and forgotten: the cache is an optimization, never a dependency.
 
-    An hour, as ever — but a minute when a layer failed or was skipped
-    on the way: that list lacks the layer (`layers.hooks.cache_ttl`)."""
+    An hour, as ever — but a minute when something failed on the way
+    (`layers.hooks.cache_ttl`), and then the entry says it is degraded."""
     if not cache:
         return
     try:
@@ -77,6 +80,7 @@ async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
                 "results": st.results,
                 "seed_ids": [encode_key(media_key(s)) for s in st.seed_infos],
                 "raw_per_seed": encode_raw_per_seed(st.raw_per_seed),
+                "degraded": st.degraded,
             },
             ttl=_hooks.cache_ttl(svc, st),
         )

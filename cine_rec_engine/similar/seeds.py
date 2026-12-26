@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 from typing import List, Optional
 
+import asyncpg
 from loguru import logger
 
 from ..queries import cinematic_lookup, fetch_cinematic_tags, get_movie_info_batch
@@ -47,10 +48,12 @@ async def load_seed_infos(svc, st: SimilarState) -> bool:
     return True
 
 
-async def attach_seed_cinematic(svc, seed_infos: List[dict]) -> None:
+async def attach_seed_cinematic(svc, seed_infos: List[dict]) -> Optional[Exception]:
     """Tag each seed in place with its narrative structure, pacing and
     emotional arc — what the narrative-match and the mood features read.
-    A seed without tags keeps None there: those features score 0."""
+    A seed without tags keeps None there: those features score 0. Returns
+    the error when the read failed; a missing table is no error, the tags
+    are optional."""
     try:
         pool = svc.pool
         assert pool is not None  # initialize() ran — caller contract
@@ -65,5 +68,8 @@ async def attach_seed_cinematic(svc, seed_infos: List[dict]) -> None:
             s["narrative"] = tags["narrative_complexity"] if tags else None
             s["pacing"] = tags["pacing"] if tags else None
             s["emotional_arc"] = list(tags["emotional_arc"] or []) if tags else []
-    except Exception as e:
+    except asyncpg.UndefinedTableError as e:
         logger.debug(f"seed cinematic fetch skipped: {e}")
+    except Exception as e:  # noqa: BLE001 — the caller marks the answer
+        return e
+    return None

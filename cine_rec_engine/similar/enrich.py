@@ -87,7 +87,7 @@ async def enrich_pool(svc, st: SimilarState) -> None:
                     **extra,
                 )
         except Exception as e:
-            logger.debug(f"batched semantic similarity failed: {e}")
+            st.mark_degraded(f"the overview cosine failed: {e!r}")
             batched = {}
             given.clear()
         # The harvest was measured from the stored vector: for a seed whose
@@ -111,7 +111,7 @@ async def enrich_pool(svc, st: SimilarState) -> None:
         try:
             extras = await req.extra_factory()
         except Exception as e:
-            logger.debug(f"extra candidates factory failed: {e}")
+            st.mark_degraded(f"the outside candidates failed: {e!r}")
             extras = None
     if extras:
         guarded = seed_guard(req)

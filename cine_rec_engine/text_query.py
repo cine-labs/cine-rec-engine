@@ -111,7 +111,10 @@ async def by_text(
 
         seed_vectors = {VIRTUAL_SEED_ID: {EMBEDDING_COLUMN: anchor}}
 
-    results = await service.find_similar(
+    from .service import similar_answer
+
+    results, degraded = await similar_answer(
+        service,
         [VIRTUAL_SEED_ID],
         limit=limit,
         randomness=randomness,
@@ -126,4 +129,5 @@ async def by_text(
         "results": results,
         "count": len(results),
         "vector_used": anchor is not None,
+        "degraded": degraded,
     }

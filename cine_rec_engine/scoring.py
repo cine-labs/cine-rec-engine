@@ -19,6 +19,7 @@ from .config import KEYWORDS_STYLE, MIN_VOTE_COUNT, VOTE_FLOOR_TV
 from . import db
 from . import tables
 from .media_keys import MediaKey
+from .vector_status import attach_codec, switch_off
 
 
 def bigram_set(text: str) -> set:
@@ -581,16 +582,9 @@ async def _pair_similarities(
 
     import asyncpg
 
-    try:
-        from pgvector.asyncpg import register_vector
-    except ImportError:
-        return {}  # optional dependency — cosine channel off without it
-
     async with pool.acquire() as conn:
-        try:
-            await register_vector(conn)
-        except Exception:
-            return {}
+        if not await attach_codec(conn):
+            return {}  # optional dependency — cosine channel off without it
 
         from .config import COSINE_BLEND, EMBEDDING_COLUMN
 
@@ -611,7 +605,8 @@ async def _pair_similarities(
                 f" FROM {_fact_emb_titles(cols_sql, '$1', '$2')} m",
                 *seeds,
             )
-        except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError):
+        except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError) as e:
+            switch_off("+".join(cols), e)
             return {}
 
         seed_vecs: Dict[MediaKey, Dict[str, object]] = {
@@ -655,7 +650,8 @@ async def _pair_similarities(
                 try:
                     by_seed[seed] = await _similarities_to_vector(
                         conn, col, vectors[col], candidates)
-                except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError):
+                except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError) as e:
+                    switch_off("+".join(cols), e)
                     return {}
             stored = [key for key, vecs in usable.items()
                       if vecs.get(col) is not None and col not in given.get(key, {})]
@@ -673,7 +669,8 @@ async def _pair_similarities(
                     """,
                     *_by_medium(stored), *candidates,
                 )
-            except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError):
+            except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError) as e:
+                switch_off("+".join(cols), e)
                 return {}
             for r in rows:
                 by_seed.setdefault((r["seed_id"], r["seed_type"]), {})[

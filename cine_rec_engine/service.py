@@ -70,6 +70,7 @@ from .explain import (  # noqa: E402
     explain_features as explain_features,
 )
 from . import explain as _explain  # noqa: E402
+from .similar.state import SimilarAnswer  # noqa: E402
 from . import find_similar as _find_similar  # noqa: E402
 from .find_similar import (  # noqa: E402,F401 — used by the py-scoring layer, page.py, bench_e2e and tests via service
     _get_cache as _get_cache,
@@ -275,6 +276,27 @@ class RecommendationService:
             extra_factory=extra_factory, extra_limit=extra_limit,
             filters=filters, explore=explore, user_context=user_context,
             sync_mode=sync_mode)
+
+    async def find_similar_detailed(self, tmdb_id, **kwargs):
+        """`find_similar` with the same arguments, answering
+        `(results, degraded)`: whether a recall channel, the overview
+        cosine or a layer failed while the list was computed."""
+        return await _find_similar.find_similar_detailed(self, tmdb_id, **kwargs)
+
+
+_OWN_FIND_SIMILAR = RecommendationService.find_similar
+
+
+async def similar_answer(service, tmdb_id, **kwargs) -> SimilarAnswer:
+    """`find_similar_detailed` of any engine: the server and the composed
+    answers (/page, /by-text, /for-user) go through here. An engine whose
+    `find_similar` is not this class's own — a stand-in, or a subclass
+    that wraps it — is asked through that method, and its answer is never
+    called degraded."""
+    own = getattr(service.find_similar, "__func__", None) is _OWN_FIND_SIMILAR
+    if own:
+        return await service.find_similar_detailed(tmdb_id, **kwargs)
+    return SimilarAnswer(await service.find_similar(tmdb_id, **kwargs))
 
 
 # ---------------------------------------------------------------------------

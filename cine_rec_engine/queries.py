@@ -14,6 +14,7 @@ from loguru import logger
 from . import tables
 from . import db
 from .media_keys import MediaKey, media_key
+from .vector_status import attach_codec, switch_off
 
 # ---------------------------------------------------------------------------
 # Single combined query (replaces 7 round-trips with 1)
@@ -819,6 +820,15 @@ async def _enrich(pool: asyncpg.Pool, wanted: Sequence, by_key: bool) -> dict:
 _KNN_DISABLED: set = set()
 
 
+def _latch_off(emb_column: Optional[str], why: Exception) -> None:
+    """Stop asking for a column (or a table) that is not there. The state
+    is shown in /health and /metrics (`vector_status`)."""
+    from .config import EMBEDDING_COLUMN
+
+    _KNN_DISABLED.add(emb_column or "default")
+    switch_off(emb_column or EMBEDDING_COLUMN, why)
+
+
 def _knn_available(emb_column: Optional[str]) -> bool:
     return (emb_column or "default") not in _KNN_DISABLED
 
@@ -883,14 +893,10 @@ async def _fetch_knn_rows(pool, seed_id, seed_media_type, limit, emb,
                           media_types, vote_floor):
     """Run one KNN recall (single arm, or two arms merged in SQL).
 
-    Returns None when the vector codec can't attach (no pgvector
-    infrastructure) — the caller degrades without latching; asyncpg
-    schema errors propagate so the caller can latch the channel off.
+    Returns None when pgvector is not installed — the caller degrades
+    without latching; asyncpg schema errors propagate so the caller can
+    latch the channel off, and any other error as a failure.
     """
-    try:
-        from pgvector.asyncpg import register_vector
-    except ImportError:
-        return None  # optional dependency — vector channels off without it
     arms = [
         _knn_arm_sql(mt, emb, seed_media_type, vote_floor)
         for mt in ("movie", "tv") if mt in media_types
@@ -902,9 +908,7 @@ async def _fetch_knn_rows(pool, seed_id, seed_media_type, limit, emb,
         else f"({arms[0]})\nUNION ALL\n({arms[1]})\nORDER BY knn_similarity DESC\nLIMIT $2"
     )
     async with pool.acquire() as conn:
-        try:
-            await register_vector(conn)
-        except Exception:
+        if not await attach_codec(conn):
             return None
         # ef_search must be raised per session for pgvector's hnsw
         # indexes to return deep-enough candidate lists.
@@ -965,8 +969,8 @@ async def generate_knn_candidates(
         _asyncpg.UndefinedColumnError,
         _asyncpg.UndefinedObjectError,
         _asyncpg.UndefinedTableError,
-    ):
-        _KNN_DISABLED.add(emb_column or "default")
+    ) as e:
+        _latch_off(emb_column, e)
         return []
     if not rows:
         return []
@@ -1033,10 +1037,6 @@ async def generate_user_vector_candidates(
     """
     import asyncpg as _asyncpg
 
-    try:
-        from pgvector.asyncpg import register_vector
-    except ImportError:
-        return []
     if not _knn_available(emb_column):
         return []
     from .config import EMBEDDING_COLUMN
@@ -1044,9 +1044,7 @@ async def generate_user_vector_candidates(
     col = emb_column or EMBEDDING_COLUMN
     try:
         async with pool.acquire() as conn:
-            try:
-                await register_vector(conn)
-            except Exception:
+            if not await attach_codec(conn):
                 return []
             rows = await db.fetch(conn,
                 # resolve() swaps only {t_*} placeholders, leaving {emb}
@@ -1056,11 +1054,11 @@ async def generate_user_vector_candidates(
                 user_vector, limit,
             )
     except (_asyncpg.UndefinedColumnError, _asyncpg.UndefinedObjectError,
-            _asyncpg.UndefinedTableError):
+            _asyncpg.UndefinedTableError) as e:
         # Latch the key the guard checks (emb_column or "default"), not
         # the resolved column name — a latched key that nothing reads
         # would retry the failing query on every request forever.
-        _KNN_DISABLED.add(emb_column or "default")
+        _latch_off(emb_column, e)
         return []
     out = []
     for r in rows:
@@ -1548,8 +1546,8 @@ async def generate_knn_finetuned_candidates(
         asyncpg.UndefinedColumnError,
         asyncpg.UndefinedObjectError,
         asyncpg.UndefinedTableError,
-    ):
-        _KNN_DISABLED.add(emb_column or "default")
+    ) as e:
+        _latch_off(emb_column, e)
         return []
     if not rows:
         return []
