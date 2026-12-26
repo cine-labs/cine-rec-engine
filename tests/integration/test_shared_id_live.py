@@ -5,6 +5,7 @@ whether one of them is a candidate or both are."""
 from __future__ import annotations
 
 import pytest
+from loguru import logger
 
 import shared_id_titles as titles
 from cine_rec_engine import cache as cache_mod
@@ -184,3 +185,79 @@ async def test_find_similar_scores_with_the_given_vector(shared):
         shared, seed_vectors={titles.SEED: {"embedding_minilm": _vector(1.0, 0.0)}})
     assert without[MOVIE] != stored[MOVIE]
     assert given[MOVIE] == stored[MOVIE]
+
+
+async def _store(pool, x: float, y: float) -> None:
+    await db.execute(pool, "UPDATE {t_tmdb_movies} SET embedding_minilm = $2::text::vector"
+                           " WHERE id = $1", titles.SEED, str(_vector(x, y)))
+
+
+async def test_a_given_vector_is_used_instead_of_the_stored_one(shared):
+    pool, seed = shared["pool"], (titles.SEED, "movie")
+    got = await scoring.semantic_similarity_by_key(
+        pool, [seed], [MOVIE, SERIES], **COLUMN,
+        seed_vectors={titles.SEED: {"embedding_minilm": _vector(0.0, 1.0)}})
+    assert got == {seed: {MOVIE: pytest.approx(0.436, abs=1e-3), SERIES: pytest.approx(0.8)}}
+
+
+async def test_a_given_vector_scores_the_rows_of_the_knn_channel_too(shared):
+    """The KNN channel searches by the stored vector and brings its
+    cosines along; with a vector given, those are not the seed's."""
+    given = await _scores(
+        shared, seed_vectors={titles.SEED: {"embedding_minilm": _vector(0.0, 1.0)}})
+    before = await _scores(shared)
+    await _store(shared["pool"], 0.0, 1.0)
+    stored = await _scores(shared)
+    assert before[MOVIE] != stored[MOVIE]
+    assert given[MOVIE] == stored[MOVIE]
+
+
+async def test_a_given_vector_of_another_dimension_is_dropped_alone(shared):
+    """It costs neither the request's other seeds nor its own seed's
+    stored vectors, and the warning says which one it was."""
+    pool, seed = shared["pool"], (titles.SEED, "movie")
+    plain = await scoring.semantic_similarity_by_key(pool, [seed, MOVIE], [SERIES], **COLUMN)
+    seen: list = []
+    sink = logger.add(lambda m: seen.append(m.record["message"]), level="WARNING")
+    try:
+        got = await scoring.semantic_similarity_by_key(
+            pool, [seed, MOVIE], [SERIES], **COLUMN,
+            seed_vectors={titles.SEED: {"embedding_minilm": [0.125, 0.25, 0.5]}})
+    finally:
+        logger.remove(sink)
+    assert got == plain and got.keys() == {seed, MOVIE}
+    assert len(seen) == 1 and str(titles.SEED) in seen[0] and "embedding_minilm" in seen[0]
+    assert "0.125" not in seen[0]
+
+    seeds = [(titles.SEED, "movie"), (27205, "movie")]
+    service = shared["service"]
+    rows = await service.find_similar(seeds, limit=None)
+    bad = await service.find_similar(
+        seeds, limit=None, seed_vectors={titles.SEED: {"embedding_minilm": [0.125, 0.25, 0.5]}})
+    assert bad == rows
+
+
+async def test_the_genre_channel_brings_both_titles_from_its_two_slices(shared):
+    """The series has the votes and the movie only the rating: the second
+    slice must not take the movie for the title it already has."""
+    pool = shared["pool"]
+    await db.execute(pool, "UPDATE {t_tmdb_movies} SET vote_count = 500, vote_average = 9.9"
+                           " WHERE id = $1", titles.SHARED)
+    await db.execute(pool, "UPDATE {t_tmdb_tv} SET vote_count = 10000000 WHERE id = $1",
+                     titles.SHARED)
+    rows = await queries.generate_candidates(
+        pool, titles.SEED, ["Drama"], "movie", limit=5, allow_cross_media=True)
+    assert {MOVIE, SERIES} <= {(r["id"], r["media_type"]) for r in rows}
+
+
+async def test_the_why_of_a_series_reads_the_series(shared):
+    """The seed shares its cast, keywords and company with the series and
+    nothing with the movie that has the same id."""
+    async def why(key):
+        row = {"tmdb_id": key[0], "media_type": key[1], "genres": ["Drama"], "rating": 8.0}
+        got = await shared["service"].explain_results([row], (titles.SEED, "movie"))
+        return got["why_scores"][str(titles.SHARED)]
+
+    series, movie = await why(SERIES), await why(MOVIE)
+    assert {"cast_sim", "keyword_sim"} <= series.keys(), series
+    assert not {"cast_sim", "keyword_sim"} & movie.keys(), movie

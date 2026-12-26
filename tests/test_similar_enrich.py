@@ -102,7 +102,7 @@ def _fakes(monkeypatch, **overrides) -> list:
         return {key: {"director_ids": [key[0] * 100]} for key in keys}
 
     async def semantic(pool, seeds, candidates, columns=None, weights=None,
-                       seed_vectors=None):
+                       seed_vectors=None, given_seeds=None):
         calls.append(("semantic", list(seeds), list(candidates), columns, weights,
                       seed_vectors))
         return {}
@@ -154,6 +154,25 @@ async def test_measured_similarities_fill_the_harvested_ones_in_without_replacin
 
     assert st.seed_sim_by_seed == {(155, "movie"): {(1, "movie"): 0.9, (2, "movie"): 0.4},
                                    (27205, "movie"): {(2, "movie"): 0.7}}
+
+
+async def test_a_given_vector_replaces_the_harvest_of_its_own_seed_only(monkeypatch):
+    """The harvest was measured from the stored vector. A candidate the
+    given one could not be compared with has no cosine, not the old one."""
+    async def semantic(*_args, seed_vectors=None, given_seeds=None, **_kwargs):
+        given_seeds.add((155, "movie"))
+        return {(155, "movie"): {(1, "movie"): 0.1}, (27205, "movie"): {(1, "movie"): 0.3}}
+
+    _fakes(monkeypatch, semantic_similarity_by_key=semantic)
+    st = _state([_row(1), _row(2)], seeds=(155, 27205),
+                seed_vectors={155: {"embedding": [0.1, 0.2]}})
+    st.seed_sim_by_seed = {(155, "movie"): {(1, "movie"): 0.9, (2, "movie"): 0.8},
+                           (27205, "movie"): {(1, "movie"): 0.7}}
+
+    await stage.enrich_pool(_Svc(), st)
+
+    assert st.seed_sim_by_seed == {(155, "movie"): {(1, "movie"): 0.1},
+                                   (27205, "movie"): {(1, "movie"): 0.7}}
 
 
 async def test_two_titles_with_one_id_are_measured_apart(monkeypatch):

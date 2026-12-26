@@ -11,7 +11,9 @@ All functions are synchronous with no I/O dependencies.
 from __future__ import annotations
 
 import math
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
+
+from loguru import logger
 
 from .config import KEYWORDS_STYLE, MIN_VOTE_COUNT, VOTE_FLOOR_TV
 from . import db
@@ -513,6 +515,7 @@ async def semantic_similarity_by_key(
     columns: Optional[List[str]] = None,
     weights: Optional[List[float]] = None,
     seed_vectors: Optional[Dict[int, Dict[str, list]]] = None,
+    given_seeds: Optional[Set[MediaKey]] = None,
 ) -> Dict[MediaKey, Dict[MediaKey, float]]:
     """The overview cosine of every (seed, candidate) pair, titles given
     and answered by (tmdb_id, media_type): a movie and a series that share
@@ -528,10 +531,14 @@ async def semantic_similarity_by_key(
     `seed_vectors` ({id: {column: vector}}) is keyed by bare id, as
     `find_similar` takes it, and stands for the seed with that id in
     either medium. A given vector is used instead of the stored one, and
-    the seed needs no row in the catalog.
+    the seed needs no row in the catalog. One whose length is not the
+    column's dimension is dropped with a warning, alone: the seed keeps
+    its stored vectors. The seeds measured from a given vector are added
+    to `given_seeds`.
     """
     return await _pair_similarities(
-        pool, _by_medium(seeds), _by_medium(candidates), columns, weights, seed_vectors)
+        pool, _by_medium(seeds), _by_medium(candidates), columns, weights, seed_vectors,
+        given_seeds)
 
 
 async def semantic_overview_similarity_batch(
@@ -566,6 +573,7 @@ async def _pair_similarities(
     columns: Optional[List[str]],
     weights: Optional[List[float]],
     seed_vectors: Optional[Dict[int, Dict[str, list]]],
+    given_seeds: Optional[Set[MediaKey]] = None,
 ) -> Dict[MediaKey, Dict[MediaKey, float]]:
     """The queries and the blend behind the two functions above."""
     if not any(candidates) or not any(seeds):
@@ -612,15 +620,21 @@ async def _pair_similarities(
         # are all there is for a seed the catalog does not hold.
         given: Dict[MediaKey, Dict[str, list]] = {}
         if seed_vectors:
+            try:
+                seed_vectors = await _fitting_vectors(
+                    conn, seed_vectors, {*seeds[0], *seeds[1]}, cols, candidates)
+            except (asyncpg.UndefinedColumnError, asyncpg.UndefinedObjectError):
+                return {}
             stored_ids = {sid for sid, _mt in seed_vecs}
             for ids, mt in zip(seeds, ("movie", "tv")):
                 for sid in ids:
-                    vectors = {c: v for c, v in (seed_vectors.get(sid) or {}).items()
-                               if c in col_weights and v is not None and len(v)}
+                    vectors = seed_vectors.get(sid)
                     key = (sid, mt)
                     if vectors and (key in seed_vecs or sid not in stored_ids):
                         given[key] = vectors
                         seed_vecs.setdefault(key, {}).update(vectors)
+            if given_seeds is not None:
+                given_seeds.update(given)
 
         usable = {
             key: vecs for key, vecs in seed_vecs.items()
@@ -679,6 +693,37 @@ async def _pair_similarities(
             ) / max(w_sum, 1e-9)
         if per_cand:
             out[seed] = per_cand
+    return out
+
+
+async def _fitting_vectors(
+    conn, seed_vectors: Dict[int, Dict[str, list]], seed_ids: Set[int],
+    cols: List[str], candidates: _IdsByMedium,
+) -> Dict[int, Dict[str, list]]:
+    """The given vectors that can be compared with the candidates' own:
+    of the request's seeds, in the blend's columns, of the column's
+    dimension. Checked before the comparison, since a statement that
+    fails would cost the other seeds theirs."""
+    out: Dict[int, Dict[str, list]] = {}
+    for col in cols:
+        given = {sid: vectors[col] for sid, vectors in seed_vectors.items()
+                 if sid in seed_ids and vectors and vectors.get(col) is not None
+                 and len(vectors[col])}
+        if not given:
+            continue
+        rows = await db.fetch(conn,
+            f"SELECT vector_dims(c.{col}) AS dims"
+            f" FROM {_fact_emb_titles(col, '$1', '$2')} c"
+            f" WHERE c.{col} IS NOT NULL LIMIT 1",
+            *candidates,
+        )
+        for sid, vector in given.items():
+            if rows and len(vector) != rows[0]["dims"]:
+                logger.warning(
+                    f"seed_vectors: the vector given for seed {sid} in {col} has"
+                    f" {len(vector)} dimensions, the catalog has {rows[0]['dims']}: ignored")
+            else:
+                out.setdefault(sid, {})[col] = vector
     return out
 
 

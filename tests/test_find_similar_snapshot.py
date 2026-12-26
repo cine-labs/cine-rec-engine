@@ -232,7 +232,7 @@ async def _run_once(monkeypatch, spec: dict, ttl_cache) -> dict:
                 out[sid] = picked
         return out
 
-    async def semantic_by_key(pool, seeds, candidates, **kwargs):
+    async def semantic_by_key(pool, seeds, candidates, given_seeds=None, **kwargs):
         # the same canned answers, for the statement that knows the medium
         by_id = await semantic(pool, [sid for sid, _ in seeds],
                                list(dict.fromkeys(cid for cid, _ in candidates)), **kwargs)

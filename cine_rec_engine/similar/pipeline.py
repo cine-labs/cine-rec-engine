@@ -104,6 +104,12 @@ async def find_similar(
             config; a solo key swaps the KNN retrieval column, collapses
             the cosine blend to that column, and applies its tuned
             cosine feature weight.
+        seed_vectors: {tmdb_id: {embedding column: vector}} the caller
+            computed. The candidates' similarity to that seed is measured
+            from the given vector instead of the stored one, whichever
+            channel recalled them. The KNN channel itself still searches
+            by the stored vector. A vector of another dimension is
+            ignored, with a warning.
         exclude: Optional set of (tmdb_id, media_type) pairs the user
             already watched — filtered from the results AFTER the cache
             (the cached payload stays user-agnostic) and BEFORE the

@@ -9,14 +9,14 @@ reason.)"""
 
 from __future__ import annotations
 
-from typing import List
+from typing import List, Set
 
 from loguru import logger
 
 from ..layers import hooks as _hooks
 from ..queries import apply_recall_filters, enrich_by_key, filters_fingerprint
 from ..scoring import optimize_candidate_selection, semantic_similarity_by_key
-from .state import SimilarState, media_key, seed_guard
+from .state import MediaKey, SimilarState, media_key, seed_guard
 
 
 async def prefilter(svc, st: SimilarState) -> bool:
@@ -71,6 +71,8 @@ async def enrich_pool(svc, st: SimilarState) -> None:
     # degrade to legacy bigram similarity.
     emb_column = req.emb_column
     if cand_keys:
+        given: Set[MediaKey] = set()
+        extra = {"given_seeds": given} if req.seed_vectors else {}
         try:
             # A space on a layer's own table has a query of its own.
             batched = await _hooks.pair_similarity(svc, st)
@@ -82,10 +84,16 @@ async def enrich_pool(svc, st: SimilarState) -> None:
                     columns=[emb_column] if emb_column else None,
                     weights=[1.0] if emb_column else None,
                     seed_vectors=req.seed_vectors,
+                    **extra,
                 )
         except Exception as e:
             logger.debug(f"batched semantic similarity failed: {e}")
             batched = {}
+            given.clear()
+        # The harvest was measured from the stored vector: for a seed whose
+        # vector the caller gave, those are not its similarities.
+        for seed_key in given:
+            st.seed_sim_by_seed.pop(seed_key, None)
         for seed_key, sims in batched.items():
             existing = st.seed_sim_by_seed.setdefault(seed_key, {})
             for key, sim in sims.items():
