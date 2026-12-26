@@ -44,7 +44,7 @@ def score_candidates(st: SimilarState) -> None:
 
     enriched = st.enriched
     seed_sim_by_seed = st.seed_sim_by_seed
-    raw_per_seed: dict[MediaKey, dict[int, float]] = {}
+    raw_per_seed: dict[MediaKey, dict[MediaKey, float]] = {}
     results: List[dict] = []
     # Per-entity profiles built ONCE (not once per pair) + the request's
     # weights as a list — the pair loop below is pure set ops + math.
@@ -60,7 +60,7 @@ def score_candidates(st: SimilarState) -> None:
         cp = _svc._entity_profile(cand, cand_data, genres_override=cand_genres)
         cand_genres_set = set(cand_genres) if cand_genres else None
 
-        seed_score_map: dict[int, float] = {}
+        seed_score_map: dict[MediaKey, float] = {}
         weighted_scores: list[float] = []
         for si, (seed, seed_key, w, sp) in enumerate(
                 zip(seed_infos, seed_keys, weights, seed_profiles)):
@@ -74,7 +74,7 @@ def score_candidates(st: SimilarState) -> None:
             if ext is not None:
                 score += ext[si][ci]
             if score > 0:
-                seed_score_map[seed["id"]] = score
+                seed_score_map[seed_key] = score
                 weighted_scores.append(score * w)
 
         if not weighted_scores:

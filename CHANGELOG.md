@@ -60,6 +60,12 @@ versions follow [SemVer](https://semver.org/).
 - README: the scorer has 28 features, 22 of them with learned weights.
 
 ### Changed
+- `find_similar([(155, "movie"), (155, "tv")])` is two seeds. The request
+  kept one media type per id, so the pair became the series twice. The
+  list is now balanced between both, each has its own scores, and a
+  weight by id in `seed_weights` applies to both. The cache keeps the
+  per-seed scores by "<id>:<media_type>" and its format version is 5:
+  entries written before are not read.
 - On a version tag, the PyPI release, the container image and the Rust
   wheels each wait for both test workflows, Python's and Rust's, to pass
   on the tagged commit.

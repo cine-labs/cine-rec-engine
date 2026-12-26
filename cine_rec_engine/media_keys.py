@@ -23,6 +23,11 @@ def media_key(row: dict) -> MediaKey:
     return (row["id"], row.get("media_type") or "movie")
 
 
+def encode_key(key: MediaKey) -> str:
+    """A title as a JSON object key: "<id>:<media_type>"."""
+    return f"{key[0]}:{key[1]}"
+
+
 def result_key(row: dict) -> MediaKey:
     """The same identity for a result row (`tmdb_id`, not `id`)."""
     return (row["tmdb_id"], row.get("media_type") or "movie")

@@ -36,6 +36,18 @@ def test_an_int_is_one_seed_and_tuples_carry_their_medium():
     assert keyed.seed_media_types == {155: "movie", 1396: "tv", 762: "movie"}
 
 
+def test_the_seeds_are_the_titles_asked_for():
+    assert _resolve([(155, "movie"), (155, "tv")]).seeds == ((155, "movie"), (155, "tv"))
+    assert _resolve([155, 27205]).seeds == ((155, None), (27205, None))
+    assert _resolve([155], media_type="tv").seeds == ((155, "tv"),)
+
+
+def test_the_key_tells_a_movie_and_series_pair_from_either_twice():
+    both = _key([(155, "movie"), (155, "tv")])
+    assert both == _key([(155, "tv"), (155, "movie")])
+    assert both not in (_key([(155, "tv"), (155, "tv")]), _key([(155, "movie"), (155, "movie")]))
+
+
 def test_seeds_are_capped_at_twenty():
     many = list(range(1, 30))
     assert _resolve(many).tmdb_ids == many[:MAX_SEEDS]

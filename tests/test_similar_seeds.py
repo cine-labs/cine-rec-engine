@@ -80,15 +80,13 @@ async def test_keyed_seeds_are_grouped_by_their_medium(asked):
         (155, "movie"), (1396, "tv"), (27205, "movie")]
 
 
-async def test_one_medium_per_id_the_last_one_wins(asked):
-    """The request carries one medium per id, so the same id given in
-    both media is one seed looked up twice, not two seeds."""
+async def test_a_movie_and_a_series_with_one_id_are_two_seeds(asked):
     st = _state([(155, "tv"), (155, "movie")])
 
     await stage.load_seed_infos(_Svc(), st)
 
-    assert asked == [([155, 155], "movie")]
-    assert [s["title"] for s in st.seed_infos] == ["Knightfall", "Knightfall"]
+    assert sorted(map(str, asked)) == ["([155], 'movie')", "([155], 'tv')"]
+    assert [s["title"] for s in st.seed_infos] == ["Knightfall Tales", "Knightfall"]
 
 
 async def test_a_request_level_medium_narrows_the_lookup(asked):

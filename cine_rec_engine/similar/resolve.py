@@ -97,28 +97,24 @@ def resolve_request(
 
     # Normalize input and extract per-seed media_types
     seed_media_types: Dict[int, str] = {}
+    seeds: List[Tuple[int, Optional[str]]]
     if isinstance(tmdb_id, int):
-        tmdb_ids = [tmdb_id]
+        seeds = [(tmdb_id, media_type)]
     elif tmdb_id and isinstance(tmdb_id[0], tuple):
         # List[Tuple[int, str]] — per-seed media_type
-        tmdb_ids = []
-        for sid, smt in tmdb_id:
-            tmdb_ids.append(sid)
-            seed_media_types[sid] = smt
+        seeds = [(sid, smt or media_type) for sid, smt in tmdb_id]
+        seed_media_types = dict(tmdb_id[:MAX_SEEDS])
     else:
-        tmdb_ids = list(tmdb_id)  # type: ignore[arg-type]
+        seeds = [(sid, media_type) for sid in tmdb_id]  # type: ignore[misc]
 
     # Cap seed count to avoid excessive candidate generation
-    if len(tmdb_ids) > MAX_SEEDS:
-        logger.debug(f"Recommendation: capping {len(tmdb_ids)} seeds to {MAX_SEEDS}")
-        tmdb_ids = tmdb_ids[:MAX_SEEDS]
-        if seed_media_types:
-            seed_media_types = {
-                sid: mt for sid, mt in seed_media_types.items() if sid in set(tmdb_ids)
-            }
+    if len(seeds) > MAX_SEEDS:
+        logger.debug(f"Recommendation: capping {len(seeds)} seeds to {MAX_SEEDS}")
+        seeds = seeds[:MAX_SEEDS]
 
     return SimilarRequest(
-        tmdb_ids=tmdb_ids,
+        tmdb_ids=[sid for sid, _ in seeds],
+        seeds=tuple(seeds),
         seed_media_types=seed_media_types,
         media_type=media_type,
         limit=limit,
@@ -150,7 +146,8 @@ def build_cache_key(svc, req: SimilarRequest) -> str:
     # Build media_type fingerprint for cache key
     if req.seed_media_types:
         mt_fingerprint = ",".join(
-            f"{sid}={req.seed_media_types[sid]}" for sid in sorted(req.seed_media_types)
+            f"{sid}={mt or 'any'}"
+            for sid, mt in sorted(req.seeds, key=lambda s: (s[0], s[1] or ""))
         )
     elif req.media_type:
         mt_fingerprint = req.media_type
