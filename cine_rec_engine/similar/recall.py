@@ -151,9 +151,9 @@ async def recall_pool(svc, st: SimilarState) -> None:
     """Run every channel for every seed and leave the result on
     `st.channel_rows[channel][seed]`.
 
-    Channels with a batched form run ONE query for all seeds. Non-classic
-    failures degrade silently: they arrive as Exceptions in the matrix
-    and `assemble_pool` counts them."""
+    Channels with a batched form run ONE query for all seeds. A failure
+    arrives as an Exception in the matrix; `assemble_pool` goes on
+    without it and marks the answer degraded."""
     seeds = st.seed_infos
     tasks = [asyncio.ensure_future(ch.fetch(svc, seeds, st.req)) for ch in CORE_CHANNELS]
     rows = await asyncio.gather(*tasks, return_exceptions=True)
@@ -172,13 +172,12 @@ def assemble_pool(st: SimilarState) -> None:
     seen_keys: set = set()
     candidates: List[dict] = []
     knn_sim_by_seed: dict[MediaKey, dict[MediaKey, float]] = {}
+    failures: dict[str, list] = {}  # channel -> its seeds' errors
     for si, seed in enumerate(st.seed_infos):
         for channel, rows_per_seed in zip(st.channel_names, st.channel_rows):
             res = rows_per_seed[si]
             if isinstance(res, BaseException):
-                logger.debug(
-                    f"Recommendation: {channel} recall failed for seed {seed['id']}: {res}"
-                )
+                failures.setdefault(channel, []).append(res)
                 _metrics.observe_channel(channel, 0)
                 continue
             _metrics.observe_channel(channel, len(res))
@@ -192,6 +191,9 @@ def assemble_pool(st: SimilarState) -> None:
                 if key not in seen_keys and key not in guarded:
                     seen_keys.add(key)
                     candidates.append(c)
+    for channel, errors in failures.items():
+        st.mark_degraded(f"{channel} recall failed for {len(errors)} of"
+                         f" {len(st.seed_infos)} seeds: {errors[0]!r}")
     st.candidates = candidates
     st.seen_keys = seen_keys
     st.seed_sim_by_seed = knn_sim_by_seed

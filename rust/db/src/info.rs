@@ -230,13 +230,16 @@ pub type CinematicTags = (Option<String>, Option<String>, Vec<String>);
 
 /// Seed cinematic structure tags (step 1b) — narrative/pacing/
 /// emotional_arc powers narrative_match + the mood features. Missing
-/// rows leave the seed's tags unset (Python degrades the whole read).
+/// rows leave the seed's tags unset, and so does a table or a column that
+/// is not installed; any other error is the caller's to degrade on.
 pub async fn fetch_cinematic_tags(
     db: &Db,
     keys: &[TitleKey],
 ) -> Result<HashMap<TitleKey, CinematicTags>, DbError> {
-    // degrade — tags stay unset
-    Ok(cinematic_tags(db, keys).await.unwrap_or_default())
+    match cinematic_tags(db, keys).await.map_err(|e| e.into_degraded("cinematic")) {
+        Err(DbError::ChannelOff { .. }) => Ok(HashMap::new()),
+        read => read,
+    }
 }
 
 /// The tags of these titles, by (tmdb_id, media_type). The one optional
@@ -311,25 +314,16 @@ pub struct RecallFilters {
     pub max_runtime: Option<i64>,
 }
 
-/// Result of the eligibility query: the eligible (id, media_type) set,
-/// or `degraded` when the filter tables are missing (caller keeps the
-/// unfiltered list — a filter never 500s a query path).
-#[derive(Debug, Default)]
-pub struct FilterOutcome {
-    pub eligible: HashSet<(i64, String)>,
-    pub degraded: bool,
-}
-
+/// The eligible (id, media_type) among `candidates` — or
+/// `DbError::FilterUnavailable` when the query fails: a list the filter
+/// never saw is not an answer to it.
 pub async fn apply_recall_filters(
     db: &Db,
     candidates: &[(i64, String)],
     filters: &RecallFilters,
-) -> Result<FilterOutcome, DbError> {
+) -> Result<HashSet<TitleKey>, DbError> {
     if filters == &RecallFilters::default() || candidates.is_empty() {
-        return Ok(FilterOutcome {
-            eligible: candidates.iter().cloned().collect(),
-            degraded: false,
-        });
+        return Ok(candidates.iter().cloned().collect());
     }
     let movie_ids: Vec<i64> = {
         let mut v: Vec<i64> = candidates
@@ -446,12 +440,8 @@ pub async fn apply_recall_filters(
     .await;
 
     match res {
-        Ok(()) => Ok(FilterOutcome { eligible, degraded: false }),
-        // filter tables missing — degrade open (Python: except Exception)
-        Err(_) => Ok(FilterOutcome {
-            eligible: candidates.iter().cloned().collect(),
-            degraded: true,
-        }),
+        Ok(()) => Ok(eligible),
+        Err(e) => Err(DbError::FilterUnavailable(Box::new(e))),
     }
 }
 

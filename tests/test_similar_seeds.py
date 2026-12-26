@@ -6,6 +6,7 @@ answer."""
 
 from __future__ import annotations
 
+import asyncpg
 import pytest
 
 from cine_rec_engine import queries
@@ -80,15 +81,13 @@ async def test_keyed_seeds_are_grouped_by_their_medium(asked):
         (155, "movie"), (1396, "tv"), (27205, "movie")]
 
 
-async def test_one_medium_per_id_the_last_one_wins(asked):
-    """The request carries one medium per id, so the same id given in
-    both media is one seed looked up twice, not two seeds."""
+async def test_a_movie_and_a_series_with_one_id_are_two_seeds(asked):
     st = _state([(155, "tv"), (155, "movie")])
 
     await stage.load_seed_infos(_Svc(), st)
 
-    assert asked == [([155, 155], "movie")]
-    assert [s["title"] for s in st.seed_infos] == ["Knightfall", "Knightfall"]
+    assert sorted(map(str, asked)) == ["([155], 'movie')", "([155], 'tv')"]
+    assert [s["title"] for s in st.seed_infos] == ["Knightfall Tales", "Knightfall"]
 
 
 async def test_a_request_level_medium_narrows_the_lookup(asked):
@@ -181,3 +180,18 @@ async def test_a_failing_lookup_leaves_the_seeds_as_they_are(monkeypatch, error)
 def test_the_stage_uses_the_shared_query_functions():
     assert stage.get_movie_info_batch is queries.get_movie_info_batch
     assert stage.fetch_cinematic_tags is queries.fetch_cinematic_tags
+
+
+@pytest.mark.parametrize("error, reported", [
+    (asyncpg.UndefinedTableError("no table"), False),
+    (asyncpg.UndefinedColumnError("no column"), False),
+    (ConnectionError("lost"), True),
+])
+async def test_only_a_read_that_may_pass_is_reported(monkeypatch, error, reported):
+    """What is not installed would mark every answer degraded for good."""
+    async def boom(*_args):
+        raise error
+
+    monkeypatch.setattr(stage, "fetch_cinematic_tags", boom)
+    said = await stage.attach_seed_cinematic(_Svc(), [{"id": 155, "media_type": "movie"}])
+    assert (said is error) is reported

@@ -17,6 +17,8 @@ from __future__ import annotations
 import time
 from typing import Any, Dict
 
+from . import vector_status
+
 # latency bucket upper bounds in ms (last is +inf)
 _LATENCY_BUCKETS_MS = (5, 10, 25, 50, 100, 250, 500, 1000, float("inf"))
 
@@ -181,6 +183,8 @@ def render_prometheus(registry: Any = None) -> str:
                              f'{s[outcome]}')
             lines.append(f'cine_rec_layer_ms_sum{{{labels}}} '
                          f'{round(s["mean_ms"] * s["calls"], 3)}')
+    for what in vector_status.off():
+        lines.append(f'cine_rec_vectors_off{{column="{what}"}} 1')
     if registry is not None:
         for bound in registry.layers:
             lines.append(f'cine_rec_layer_loaded{{layer="{bound.name}",'

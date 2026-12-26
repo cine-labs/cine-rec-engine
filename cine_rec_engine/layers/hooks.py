@@ -24,8 +24,6 @@ import math
 from operator import mul
 from typing import Any, Dict, FrozenSet, List, Mapping, Optional, Set, Tuple
 
-from loguru import logger
-
 from .. import queries as _queries
 from ..similar import rerank as _similar_rerank
 from ..similar.recall import assemble_pool, recall_pool
@@ -405,11 +403,10 @@ async def cache_key(svc: Any, key: str) -> str:
 
 def cache_ttl(svc: Any, st: Any) -> int:
     """How long a computed list is cached: the service's hour — unless a
-    layer failed or was skipped while it was computed. That list lacks
-    the layer, so it is kept a minute, and the problem never sticks in
-    the cache for an hour."""
-    run = getattr(st, "layer_run", None)
-    if run is not None and run.degraded:
+    recall channel, the overview cosine or a layer failed (or a layer was
+    skipped) while it was computed. That list lacks something, so it is
+    kept a minute, and the problem never sticks in the cache for an hour."""
+    if st.degraded:
         return DEGRADED_CACHE_TTL
     return svc.CACHE_TTL
 
@@ -447,7 +444,7 @@ async def pair_similarity(
     try:
         return await _spaces.pair_similarity(svc.pool, space, seeds, cands)
     except Exception as e:  # noqa: BLE001 — the cosine is off for this request, no more
-        logger.debug(f"layers: space {space.name} cosine failed: {e!r}")
+        st.mark_degraded(f"the cosine of space {space.name} failed: {e!r}")
         return {}
 
 
@@ -536,7 +533,7 @@ async def _recall_channels(svc: Any, st: Any) -> None:
     try:
         rows = await _queries.hydrate_candidates(svc.pool, keys)
     except Exception as e:  # noqa: BLE001 — the engine's own query; the rest goes on
-        logger.debug(f"layers: completing the recalled candidates failed: {e!r}")
+        st.mark_degraded(f"completing the layers' candidates failed: {e!r}")
         return
     catalog = {(row["id"], row.get("media_type") or "movie"): row for row in rows}
 

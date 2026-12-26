@@ -44,8 +44,7 @@ async fn recall_filters_smoke() {
     let out = apply_recall_filters(&db, &cands, &RecallFilters::default())
         .await
         .unwrap();
-    assert_eq!(out.eligible.len(), 2);
-    assert!(!out.degraded);
+    assert_eq!(out.len(), 2);
 
     // a genre filter: find one real genre id first (any genre of title 11)
     let rows = db
@@ -64,8 +63,18 @@ async fn recall_filters_smoke() {
         ..Default::default()
     };
     let out = apply_recall_filters(&db, &cands, &f).await.unwrap();
-    assert!(!out.degraded, "demo schema has the genre map tables");
-    assert!(out.eligible.contains(&(11, "movie".to_string())));
+    assert!(out.contains(&(11, "movie".to_string())));
+
+    // a filter that cannot be read is an error, never "everything passes"
+    let dsn = std::env::var("CINE_REC_INTEGRATION_DSN").unwrap();
+    let map = cine_rec_db::SchemaMap::from_mapping([(
+        "tmdb_movie_genres_map",
+        "cine_test_no_such_table",
+    )])
+    .unwrap();
+    let broken = Db::connect_with_map(&dsn, map).await.unwrap();
+    let err = apply_recall_filters(&broken, &cands, &f).await.unwrap_err();
+    assert!(matches!(err, cine_rec_db::DbError::FilterUnavailable(_)), "{err}");
 }
 
 #[tokio::test]

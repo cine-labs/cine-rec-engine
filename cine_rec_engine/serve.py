@@ -41,6 +41,7 @@ from pydantic import BaseModel
 
 from . import __version__
 from . import init_db
+from . import vector_status
 from .config import env_int
 from .impressions import consume as consume_impression
 from .impressions import verify as verify_impression
@@ -49,8 +50,8 @@ from .layers.registry import health as layers_health
 from .layers.registry import layers_of
 from .model_spaces import REC_MODELS, normalize_model
 from .page import compose_page
-from .queries import normalize_filters
-from .service import RecommendationService
+from .queries import FilterUnavailable, normalize_filters
+from .service import RecommendationService, similar_answer
 from .text_query import by_text
 
 # Result-size ceiling. Env-configurable (CINE_REC_MAX_LIMIT) so a caller
@@ -240,6 +241,16 @@ def create_app(
         description=__doc__,
     )
 
+    @app.exception_handler(FilterUnavailable)
+    async def filters_unavailable(_request: Request, e: FilterUnavailable) -> JSONResponse:
+        """The one answer that is refused rather than degraded: without
+        its filters it would hold what the caller asked to leave out."""
+        from loguru import logger
+
+        logger.warning(f"503: {e}")  # the cause stays in the log
+        return JSONResponse(status_code=503, content={
+            "detail": "the session filters cannot be applied right now"})
+
     # -- auth: env-driven API keys, or a caller-injected dependency ----
     # (unset + no hook = open service, same on/off idiom as CORS).
     api_keys = [k.strip() for k in (os.getenv("CINE_REC_API_KEYS") or "")
@@ -323,11 +334,14 @@ def create_app(
 
         The body lists the layers too, each with its status: a layer
         that is failing is reported and never fails the probe — it
-        degrades the answers, not the service."""
+        degrades the answers, not the service. `vectors_off` names each
+        embedding column (or pgvector itself) the engine found missing,
+        and why: the vector channels answer nothing there."""
         try:
             svc = request.app.state.service
             await svc.pool.fetchval("SELECT 1")
-            return {"status": "ok", "db": True, "layers": layers_health(layers_of(svc))}
+            return {"status": "ok", "db": True, "layers": layers_health(layers_of(svc)),
+                    "vectors_off": vector_status.off()}
         except Exception:
             return JSONResponse(
                 status_code=503, content={"status": "degraded", "db": False})
@@ -363,8 +377,8 @@ def create_app(
                                     exclude_genres, max_runtime)
         # user_id without an explicit exclude must still arm the per-user
         # pass (watched/dislike filtering) — None would skip it entirely.
-        results = await svc.find_similar(
-            seeds,
+        results, degraded = await similar_answer(
+            svc, seeds,
             limit=limit,
             randomness=randomness,
             allow_cross_media=allow_cross_media,
@@ -375,7 +389,7 @@ def create_app(
             filters=req_filters,
             explore=explore,
         )
-        payload = {"results": results, "count": len(results)}
+        payload = {"results": results, "count": len(results), "degraded": degraded}
         if why and results:
             first = seeds[0]
             seed_key = first if isinstance(first, tuple) else (

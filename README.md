@@ -124,7 +124,7 @@ curl 'localhost:8000/v1/gorse/recommend/42?limit=12'   # Gorse adapter: ["155:mo
 curl 'localhost:8000/v1/page?user_id=42&rows=top_picks,because:155,discover,hidden_gems'
 curl 'localhost:8000/v1/by-text?q=like+Inception+but+darker'
 curl -X POST localhost:8000/v1/feedback -d '{"token":"<impression>","outcome":"watch","tmdb_id":111}'
-curl 'localhost:8000/health'    # DB readiness, and each enabled layer's status
+curl 'localhost:8000/health'    # DB readiness, each enabled layer's status, vector columns that are missing
 curl 'localhost:8000/metrics'   # latency (whole request and per stage), cache hit rate, channel coverage, layer hooks (Prometheus text)
 ```
 
@@ -135,6 +135,15 @@ or sessions: it is meant for an internal network or behind your own
 gateway, and `CINE_REC_API_KEYS` turns on static-key auth
 (`X-API-Key` or `Authorization: Bearer`) for every data route while
 `/health` stays open for healthchecks.
+
+`"degraded": true` in an answer means a part that should have shaped it
+failed on the way — a recall channel, the embedding cosine, a layer. The
+list is what the rest found, it is cached for a minute instead of an
+hour, and the log says what failed. In Python, `find_similar_detailed`
+returns `(results, degraded)`; `find_similar` returns the list alone.
+
+A request with session filters (years, genres, runtime) that cannot be
+read from the database is answered 503, not with an unfiltered list.
 
 `/similar` is item-to-item — `user_id` optionally filters watched
 titles, advances sagas, and gently tilts near-ties toward the user

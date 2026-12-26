@@ -144,6 +144,18 @@ async fn service_compute_matches_python_on_frozen_seeds() {
                 "case {name}[{i}].director_ids (set)"
             );
         }
+        // Nothing failed, and a seed of the raw scores is "<id>:<media_type>"
+        assert!(!got.degraded, "case {name}: degraded");
+        let typed: std::collections::HashSet<String> = spec
+            .seeds
+            .iter()
+            .filter_map(|(id, mt)| mt.as_ref().map(|mt| format!("{id}:{mt}")))
+            .collect();
+        if typed.len() == spec.seeds.len() {
+            let seen: std::collections::HashSet<String> =
+                got.raw_per_seed.values().flat_map(|m| m.keys().cloned()).collect();
+            assert!(!seen.is_empty() && seen.is_subset(&typed), "case {name}: {seen:?}");
+        }
         println!("case {name}: {} rows OK", got.results.len());
     }
 }
@@ -356,4 +368,51 @@ async fn explain_matches_python_on_frozen_sample() {
         }
     }
     println!("explain parity: {} ids OK", want_why.len());
+}
+
+/// A tag of the wrong type is a read that failed, for the caller to
+/// degrade on; a table that is not there is no tags. And a request-wide
+/// media type of "" is none at all.
+#[tokio::test]
+async fn unreadable_seed_tags_are_an_error_and_an_absent_table_is_not() {
+    let Some(dsn) = dsn() else {
+        eprintln!("skipping (no CINE_REC_INTEGRATION_DSN)");
+        return;
+    };
+    let tags_in = |table: &'static str| {
+        let dsn = dsn.clone();
+        async move {
+            let map = cine_rec_db::SchemaMap::from_mapping([("tmdb_cinematic", table)]).unwrap();
+            Db::connect_with_map(&dsn, map).await.unwrap()
+        }
+    };
+    let db = Db::connect(&dsn).await.unwrap();
+    db.fetch("DROP TABLE IF EXISTS cine_test_tags_unreadable", &[]).await.unwrap();
+    db.fetch(
+        "CREATE TABLE cine_test_tags_unreadable AS SELECT 155::bigint AS media_id, \
+         'movie'::text AS media_type, 1 AS narrative_complexity, 'slow'::text AS pacing, \
+         ARRAY[]::text[] AS emotional_arc",
+        &[],
+    )
+    .await
+    .unwrap();
+    let key = [(155, "movie".to_string())];
+    let unreadable = cine_rec_db::info::fetch_cinematic_tags(
+        &tags_in("cine_test_tags_unreadable").await, &key).await;
+    db.fetch("DROP TABLE cine_test_tags_unreadable", &[]).await.unwrap();
+    assert!(unreadable.is_err());
+
+    let absent = tags_in("cine_test_no_such_table").await;
+    let tags = cine_rec_db::info::fetch_cinematic_tags(&absent, &key).await.unwrap();
+    assert!(tags.is_empty());
+
+    let fx = fixture();
+    let mut spec: ComputeSpec =
+        serde_json::from_value(fx["cases"][0]["spec"].clone()).unwrap();
+    for seed in &mut spec.seeds {
+        seed.1 = None;
+    }
+    spec.media_type = Some(String::new());
+    let got = compute_find_similar(&absent, &spec).await.unwrap();
+    assert!(!got.results.is_empty() && !got.degraded);
 }

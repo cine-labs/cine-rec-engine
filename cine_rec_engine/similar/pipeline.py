@@ -27,7 +27,7 @@ from .resolve import build_cache_key, resolve_request
 from .score import score_candidates
 from .seam import dispatch_seed_sync, get_cache
 from .seeds import attach_seed_cinematic, load_seed_infos
-from .state import SimilarState
+from .state import SimilarAnswer, SimilarState
 
 
 class _Timed:
@@ -165,6 +165,42 @@ async def find_similar(
         - genres: list[str]
         - poster_path: str | None
     """
+    answer = await find_similar_detailed(
+        svc, tmdb_id, limit=limit, randomness=randomness,
+        allow_cross_media=allow_cross_media, seed_weights=seed_weights,
+        media_type=media_type, rec_model=rec_model, exclude=exclude,
+        seed_vectors=seed_vectors, seed_info_override=seed_info_override, user_id=user_id,
+        extra_candidates=extra_candidates, extra_factory=extra_factory,
+        extra_limit=extra_limit, filters=filters, explore=explore,
+        user_context=user_context, sync_mode=sync_mode)
+    return answer.results
+
+
+async def find_similar_detailed(
+    svc,
+    tmdb_id: Union[int, List[int], List[Tuple[int, str]]],
+    limit: Optional[int] = None,
+    randomness: float = 0.0,
+    allow_cross_media: bool = False,
+    seed_weights: Optional[Dict[int, float]] = None,
+    media_type: Optional[str] = None,
+    rec_model: Optional[str] = None,
+    exclude: Optional[set] = None,
+    seed_vectors: Optional[Dict[int, Dict[str, list]]] = None,
+    seed_info_override: Optional[dict] = None,
+    user_id: Optional[int] = None,
+    extra_candidates: Optional[List[dict]] = None,
+    extra_factory: Optional[Callable[[], Awaitable[List[dict]]]] = None,
+    extra_limit: int = 60,
+    filters: Optional[dict] = None,
+    explore: Optional[float] = None,
+    user_context: Optional[dict] = None,
+    sync_mode: Optional[str] = None,
+) -> SimilarAnswer:
+    """`find_similar` — the same arguments, the same list — with whether
+    the answer is degraded: a recall channel, the overview cosine or a
+    layer failed while it was computed. A degraded list is cached for a
+    minute, and a hit on it is degraded too."""
     layers = layers_of(svc)
     with _Timed("resolve"):
         req = resolve_request(
@@ -188,8 +224,12 @@ async def find_similar(
                 # The stored payload stays user-agnostic: the per-user
                 # pass runs on the copy this call got.
                 with _Timed("personalize"):
-                    return await personalize(
-                        svc, req, prefetch, hit.results, hit.movie_ratio)
+                    run = (layers.runtime.run(svc.pool, req, None)
+                           if layers.rerankers_post else None)
+                    results = await personalize(
+                        svc, req, prefetch, hit.results, hit.movie_ratio, layer_run=run)
+                return SimilarAnswer(
+                    results, hit.degraded or bool(run is not None and run.degraded))
         except Exception as e:
             logger.debug(f"Recommendation cache error: {e}")
 
@@ -197,9 +237,11 @@ async def find_similar(
 
     with _Timed("load_seeds"):
         if not await load_seed_infos(svc, st):
-            return []
+            return SimilarAnswer([])
         seed_infos = st.seed_infos
-        await attach_seed_cinematic(svc, seed_infos)
+        failure = await attach_seed_cinematic(svc, seed_infos)
+        if failure is not None:
+            st.mark_degraded(f"the seeds' cinematic tags failed: {failure!r}")
         await _hooks.enrich_seeds(svc, st)
 
         # What the list is balanced to: the share of the seeds that are
@@ -222,11 +264,11 @@ async def find_similar(
         await _hooks.recall(svc, st)
     if not st.candidates:
         logger.debug(f"Recommendation: no candidates for {req.tmdb_ids}")
-        return []
+        return SimilarAnswer([], st.degraded)
 
     with _Timed("prefilter"):
         if not await prefilter(svc, st):
-            return []
+            return SimilarAnswer([], st.degraded)
 
     with _Timed("enrich"):
         await enrich_pool(svc, st)
@@ -248,5 +290,6 @@ async def find_similar(
             await cache_store(svc, cache, cache_key, st)
 
     with _Timed("personalize"):
-        return await personalize(svc, req, prefetch, st.results, st.movie_ratio,
-                                 layer_run=st.layer_run)
+        results = await personalize(svc, req, prefetch, st.results, st.movie_ratio,
+                                    layer_run=st.layer_run)
+    return SimilarAnswer(results, st.degraded)

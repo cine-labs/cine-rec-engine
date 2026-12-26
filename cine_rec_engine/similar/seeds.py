@@ -5,12 +5,13 @@ shim (`_dispatch_seed_sync`): tests replace it there."""
 from __future__ import annotations
 
 import asyncio
-from typing import List
+from typing import List, Optional
 
+import asyncpg
 from loguru import logger
 
-from ..queries import fetch_cinematic_tags, get_movie_info_batch
-from .state import SimilarState
+from ..queries import cinematic_lookup, fetch_cinematic_tags, get_movie_info_batch
+from .state import SimilarState, media_key
 
 
 async def load_seed_infos(svc, st: SimilarState) -> bool:
@@ -29,25 +30,17 @@ async def load_seed_infos(svc, st: SimilarState) -> bool:
     if req.seed_info_override and tmdb_ids:
         seed_infos = [dict(req.seed_info_override, id=tmdb_ids[0])]
     else:
-        if req.seed_media_types:
-            # Group IDs by media_type so each group is a single query
-            groups: dict[str, list[int]] = {}
-            for sid in tmdb_ids:
-                mt = req.seed_media_types.get(sid, req.media_type or "")
-                groups.setdefault(mt, []).append(sid)
-            batch_tasks = [
-                get_movie_info_batch(svc.pool, ids, media_type=mt if mt else None)
-                for mt, ids in groups.items()
-            ]
-            batch_results = await asyncio.gather(*batch_tasks)
-        else:
-            batch_results = [
-                await get_movie_info_batch(svc.pool, tmdb_ids, media_type=req.media_type)]
-
-        seed_map: dict[int, dict] = {}
-        for br in batch_results:
-            seed_map.update(br)
-        seed_infos = [seed_map[sid] for sid in tmdb_ids if sid in seed_map]
+        # Group the ids by media_type so each group is a single query. The
+        # answers stay apart: a movie and a series can share an id.
+        groups: dict[Optional[str], list[int]] = {}
+        for sid, mt in req.seeds:
+            groups.setdefault(mt or None, []).append(sid)
+        answers = await asyncio.gather(*(
+            get_movie_info_batch(svc.pool, ids, media_type=mt)
+            for mt, ids in groups.items()))
+        found = dict(zip(groups, answers))
+        seed_infos = [found[mt or None][sid] for sid, mt in req.seeds
+                      if sid in found[mt or None]]
     if not seed_infos:
         logger.warning(f"Recommendation: none of {tmdb_ids} found")
         return False
@@ -55,25 +48,29 @@ async def load_seed_infos(svc, st: SimilarState) -> bool:
     return True
 
 
-async def attach_seed_cinematic(svc, seed_infos: List[dict]) -> None:
+async def attach_seed_cinematic(svc, seed_infos: List[dict]) -> Optional[Exception]:
     """Tag each seed in place with its narrative structure, pacing and
     emotional arc — what the narrative-match and the mood features read.
-    A seed without tags keeps None there: those features score 0."""
+    A seed without tags keeps None there: those features score 0. Returns
+    the error when the read failed; a missing table or column is no error,
+    the tags are optional."""
     try:
         pool = svc.pool
         assert pool is not None  # initialize() ran — caller contract
         async with pool.acquire() as conn:
-            narr_rows = await fetch_cinematic_tags(
+            tags_of = cinematic_lookup(await fetch_cinematic_tags(
                 conn,
                 [s["id"] for s in seed_infos],
                 [s["media_type"] for s in seed_infos],
-            )
-        narr_map = {r["media_id"]: r["narrative_complexity"] for r in narr_rows}
-        pacing_m = {r["media_id"]: r["pacing"] for r in narr_rows}
-        arc_m = {r["media_id"]: list(r["emotional_arc"] or []) for r in narr_rows}
+            ))
         for s in seed_infos:
-            s["narrative"] = narr_map.get(s["id"])
-            s["pacing"] = pacing_m.get(s["id"])
-            s["emotional_arc"] = arc_m.get(s["id"], [])
-    except Exception as e:
+            tags = tags_of(media_key(s))
+            s["narrative"] = tags["narrative_complexity"] if tags else None
+            s["pacing"] = tags["pacing"] if tags else None
+            s["emotional_arc"] = list(tags["emotional_arc"] or []) if tags else []
+    except (asyncpg.UndefinedTableError, asyncpg.UndefinedColumnError,
+            asyncpg.UndefinedObjectError) as e:
         logger.debug(f"seed cinematic fetch skipped: {e}")
+    except Exception as e:  # noqa: BLE001 — the caller marks the answer
+        return e
+    return None

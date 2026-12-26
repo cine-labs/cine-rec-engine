@@ -8,7 +8,9 @@ working set the stages hand to each other.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, NamedTuple, Optional, Set, Tuple
+
+from loguru import logger
 
 from ..layers.registry import LayerRegistry
 from ..media_keys import (  # noqa: F401 — re-exported for the stages
@@ -20,6 +22,16 @@ from ..media_keys import (  # noqa: F401 — re-exported for the stages
 )
 
 MAX_SEEDS = 20
+
+
+class SimilarAnswer(NamedTuple):
+    """What `find_similar_detailed` returns: the ranked list, and whether
+    something that should have shaped it failed on the way — a recall
+    channel, the overview cosine, a layer. Such a list is right as far as
+    it goes, and a later request may get a better one."""
+
+    results: List[dict]
+    degraded: bool = False
 
 
 def seed_guard(req: "SimilarRequest") -> Set[MediaKey]:
@@ -37,11 +49,7 @@ def seed_guard_ids(req: "SimilarRequest") -> set:
     """`seed_guard` in the form the per-user passes take: a seed with a
     known media type as its (id, media_type) key, a bare seed as its bare
     id (`media_keys.guard_keys` reads both)."""
-    out: set = set()
-    for sid in req.tmdb_ids:
-        mt = req.seed_media_types.get(sid) or req.media_type
-        out.add((sid, mt) if mt else sid)
-    return out
+    return {(sid, mt) if mt else sid for sid, mt in req.seeds}
 
 
 @dataclass(frozen=True)
@@ -50,7 +58,8 @@ class SimilarRequest:
     it."""
 
     tmdb_ids: List[int]
-    seed_media_types: Dict[int, str]      # only for (id, media_type) seeds
+    seed_media_types: Dict[int, str]      # only for (id, media_type) seeds;
+    # one medium per id, so read `seeds` for which titles were asked for
     media_type: Optional[str]
     limit: Optional[int]
     randomness: float
@@ -71,6 +80,10 @@ class SimilarRequest:
     session_filters: Optional[dict]
     explore_share: float
     sync_mode: str
+    # The seeds as asked for, in order: (id, its media type — the
+    # request's when the seed has none — or None when neither says). A
+    # movie and a series that share an id are two seeds.
+    seeds: Tuple[Tuple[int, Optional[str]], ...] = ()
     # The layer's embedding space `rec_model` selected ("<layer>.<key>"),
     # when it did. None for the engine's own space — and then nothing in
     # the pipeline looks at it.
@@ -100,8 +113,8 @@ class SimilarState:
     # {(seed_id, media_type): {(cand_id, media_type): cosine}}
     seed_sim_by_seed: Dict[MediaKey, Dict[MediaKey, float]] = field(default_factory=dict)
     results: List[dict] = field(default_factory=list)
-    # {(cand_id, media_type): {seed_id: score}}
-    raw_per_seed: Dict[MediaKey, Dict[int, float]] = field(default_factory=dict)
+    # {(cand_id, media_type): {(seed_id, media_type): score}}
+    raw_per_seed: Dict[MediaKey, Dict[MediaKey, float]] = field(default_factory=dict)
     # Layers (docs/rfc-layers.md). The registry in force — empty unless a
     # layer is enabled — and what they computed for this pool.
     layers: LayerRegistry = field(default_factory=lambda: LayerRegistry.EMPTY)
@@ -119,3 +132,16 @@ class SimilarState:
     layer_channel_names: Tuple[str, ...] = ()
     layer_channel_rows: List[list] = field(default_factory=list)
     layer_intake: Dict[str, List[dict]] = field(default_factory=dict)
+    # A part of the engine's own failed, in a way that may pass
+    # (`mark_degraded`). A layer's failures are on `layer_run`.
+    failed: bool = False
+
+    def mark_degraded(self, what: str) -> None:
+        """This answer lacks something it should have: say so in the log,
+        in the answer and in how long it is cached."""
+        self.failed = True
+        logger.warning(f"Recommendation: {what} — the answer is degraded")
+
+    @property
+    def degraded(self) -> bool:
+        return self.failed or bool(getattr(self.layer_run, "degraded", False))

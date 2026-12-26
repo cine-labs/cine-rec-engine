@@ -3,6 +3,7 @@
 Pure semantics + API contracts; DB-backed pieces are monkeypatched.
 """
 
+import contextlib
 import asyncio
 import itertools
 
@@ -235,7 +236,7 @@ class TestByText:
                 assert seeds == [text_query.VIRTUAL_SEED_ID]
                 return []
 
-        async def fake_popular(pool, limit=120, filters=None):
+        async def fake_popular(pool, limit=120, filters=None, failures=None):
             return [{"tmdb_id": 1, "via": "text"}]
 
         monkeypatch.setattr(q, "generate_popular_candidates", fake_popular)
@@ -324,12 +325,12 @@ class TestDiscoverRow:
             return [0.1, 0.2]
 
         async def fake_discovery(pool, uvec, exclude_ids, limit=60,
-                                 emb_column=None):
+                                 emb_column=None, filters=None, failures=None):
             assert exclude_ids == [80]
             return [{"tmdb_id": 777, "media_type": "movie",
                      "title": "Far Out", "knn_similarity": 0.7}]
 
-        async def fake_top_genres(pool, user_id, limit=3):
+        async def fake_top_genres(pool, user_id, limit=3, failures=None):
             return [80]
 
         monkeypatch.setattr(uv, "ensure_user_vector", fake_ensure)
@@ -341,6 +342,53 @@ class TestDiscoverRow:
         assert [r["kind"] for r in page["rows"]] == ["discover"]
         assert page["rows"][0]["titles"][0]["tmdb_id"] == 777
 
+    async def test_every_title_the_query_found_is_in_the_row(self, monkeypatch):
+        """From the statement's own columns, with nothing of the query
+        layer replaced: the page tells titles apart by tmdb_id, and a
+        movie and a series may share one."""
+        import cine_rec_engine.queries as q
+        import cine_rec_engine.user_vector as uv
+        from cine_rec_engine.impressions import verify
+        from cine_rec_engine.page import compose_page
+        from tests.test_page import FakePageService
+
+        found = [(11, "movie"), (12, "movie"), (12, "tv"), (13, "movie"), (14, "tv")]
+
+        class Conn:
+            async def fetch(self, *_args):
+                return [{"id": i, "title": f"T{i}", "title_en": f"T{i}", "media_type": mt,
+                         "overview": "", "overview_en": "", "vote_average": 7.5,
+                         "vote_count": 100, "popularity": 1.0, "poster_path": None,
+                         "collection_id": None, "release_year": 2001,
+                         "knn_similarity": 0.5} for i, mt in found]
+
+        class Pool:
+            @contextlib.asynccontextmanager
+            async def acquire(self):
+                yield Conn()
+
+        async def vector(*_args, **_kwargs):
+            return [0.1, 0.2]
+
+        async def top_genres(pool, user_id, limit=3, failures=None):
+            return [80]
+
+        async def codec(_conn):
+            return True
+
+        monkeypatch.setattr(uv, "ensure_user_vector", vector)
+        monkeypatch.setattr(q, "top_user_genre_ids", top_genres)
+        monkeypatch.setattr(q, "attach_codec", codec)
+        service = FakePageService()
+        service.pool = Pool()
+
+        page = await compose_page(service, user_id=4242, rows="discover", row_limit=4)
+        row, = page["rows"]
+        assert [(t["tmdb_id"], t["media_type"]) for t in row["titles"]] == found[:4]
+        assert all(t["rating"] == 7.5 for t in row["titles"])
+        # and a click can be attributed to its title
+        assert verify(row["impression"])["i"] == [list(k) for k in found[:4]]
+
     async def test_discover_omitted_without_vector(self, monkeypatch):
         import cine_rec_engine.queries as q
         import cine_rec_engine.user_vector as uv
@@ -351,7 +399,7 @@ class TestDiscoverRow:
                             max_age_hours=None):
             return None
 
-        async def fake_top_genres(pool, user_id, limit=3):
+        async def fake_top_genres(pool, user_id, limit=3, failures=None):
             return [80]
 
         monkeypatch.setattr(uv, "ensure_user_vector", no_vector)

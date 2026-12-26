@@ -7,18 +7,20 @@ the user runs on the copy a call gets, never on the stored list.
 
 from __future__ import annotations
 
-from typing import Dict, List, NamedTuple, Optional
+from typing import Dict, List, NamedTuple, Optional, Union
 
 from loguru import logger
 
 from .. import metrics as _metrics
 from ..layers import hooks as _hooks
-from .state import MediaKey, SimilarRequest, SimilarState, result_key
+from ..media_keys import encode_key
+from .state import MediaKey, SimilarRequest, SimilarState, media_key, result_key
 
 
 class CacheHit(NamedTuple):
     results: List[dict]
     movie_ratio: float
+    degraded: bool = False
 
 
 async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHit]:
@@ -34,8 +36,11 @@ async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHi
     logger.debug(f"Recommendation cache HIT: {len(req.tmdb_ids)} seeds")
     # Stored format: {"movie_ratio": float, "results": list,
     #                 "seed_ids": list, "raw_per_seed": dict}
-    # raw_per_seed is keyed "<id>:<media_type>" (`encode_raw_per_seed`).
+    # A title, seed or candidate, is "<id>:<media_type>" in both
+    # (`media_keys.encode_key`).
+    degraded = False
     if isinstance(cached, dict):
+        degraded = bool(cached.get("degraded"))
         movie_ratio = cached["movie_ratio"]
         results = cached["results"]
 
@@ -56,15 +61,15 @@ async def cache_lookup(cache, key: str, req: SimilarRequest) -> Optional[CacheHi
         movie_count = sum(1 for r in cached if r["media_type"] == "movie")
         movie_ratio = movie_count / len(cached) if cached else 1.0
         results = cached
-    return CacheHit(results, movie_ratio)
+    return CacheHit(results, movie_ratio, degraded)
 
 
 async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
     """Store the list as it left the reranker. A failed store is logged
     and forgotten: the cache is an optimization, never a dependency.
 
-    An hour, as ever — but a minute when a layer failed or was skipped
-    on the way: that list lacks the layer (`layers.hooks.cache_ttl`)."""
+    An hour, as ever — but a minute when something failed on the way
+    (`layers.hooks.cache_ttl`), and then the entry says it is degraded."""
     if not cache:
         return
     try:
@@ -73,8 +78,9 @@ async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
             {
                 "movie_ratio": st.movie_ratio,
                 "results": st.results,
-                "seed_ids": [s["id"] for s in st.seed_infos],
+                "seed_ids": [encode_key(media_key(s)) for s in st.seed_infos],
                 "raw_per_seed": encode_raw_per_seed(st.raw_per_seed),
+                "degraded": st.degraded,
             },
             ttl=_hooks.cache_ttl(svc, st),
         )
@@ -84,10 +90,17 @@ async def cache_store(svc, cache, key: str, st: SimilarState) -> None:
         logger.debug(f"Recommendation cache store error: {e}")
 
 
-def encode_raw_per_seed(raw_per_seed: Dict[MediaKey, Dict[int, float]]) -> dict:
-    """raw_per_seed as the JSON cache can hold it: a candidate's
-    (id, media_type) becomes the string "<id>:<media_type>"."""
-    return {f"{cid}:{mt}": seed_map for (cid, mt), seed_map in raw_per_seed.items()}
+def encode_raw_per_seed(raw_per_seed: Dict[MediaKey, Dict[MediaKey, float]]) -> dict:
+    """raw_per_seed as the JSON cache can hold it: every (id, media_type),
+    the candidate's and the seed's, becomes "<id>:<media_type>"."""
+    return {encode_key(cand): {encode_key(seed): score for seed, score in seed_map.items()}
+            for cand, seed_map in raw_per_seed.items()}
+
+
+def _as_seed(value) -> Union[MediaKey, int, None]:
+    """A seed of the payload: its (id, media_type), or the bare id older
+    payloads and direct callers give."""
+    return _as_media_key(value) or _as_int_key(value)
 
 
 def _as_int_key(value) -> Optional[int]:
@@ -118,7 +131,7 @@ def _as_media_key(value) -> Optional[MediaKey]:
 
 
 def reweight_from_raw(
-    seed_ids: list[int],
+    seed_ids: list,
     raw_per_seed: dict,
     cached_results: list[dict],
     seed_weights: Dict[int, float],
@@ -126,13 +139,18 @@ def reweight_from_raw(
     """Re-compute weighted average from cached raw per-seed scores.
 
     Used when a cached result is hit but the caller provides different seed_weights.
-    The payload arrives JSON-restored: candidate keys are "<id>:<media_type>"
-    and seed keys may be strings — both are normalized back here, and a
+    The payload arrives JSON-restored: a candidate or a seed is
+    "<id>:<media_type>" — normalized back here, so a movie and a series
+    given as two seeds keep their own scores — or a seed's bare id. The
+    weights are by id, and one applies to both titles that share it. A
     result row is matched on its (tmdb_id, media_type), so a movie and a
     series that share an id keep their own scores. A bare candidate id
     (the payload's older form) still matches the row with that id.
     """
-    weights = [1.0 / float(seed_weights.get(sid, 1.0)) for sid in seed_ids]
+    seeds = [_as_seed(seed) for seed in seed_ids]
+    ids = [seed[0] if isinstance(seed, tuple) else seed for seed in seeds]
+    weights = [1.0 / float(seed_weights.get(sid, 1.0)) if sid is not None else 1.0
+               for sid in ids]
     total_weight = sum(weights)
     if total_weight <= 0:
         return cached_results
@@ -146,10 +164,10 @@ def reweight_from_raw(
         if not seed_map:
             continue
         cand_key = _as_media_key(ckey)
-        scores = {sid_key: score for sid, score in seed_map.items()
-                  if (sid_key := _as_int_key(sid)) is not None}
+        scores = {seed: score for raw, score in seed_map.items()
+                  if (seed := _as_seed(raw)) is not None}
         weighted = sum(
-            scores[sid] * w for sid, w in zip(seed_ids, weights) if sid in scores
+            scores[seed] * w for seed, w in zip(seeds, weights) if seed in scores
         )
         if weighted <= 0:
             continue

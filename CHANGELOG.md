@@ -58,15 +58,68 @@ versions follow [SemVer](https://semver.org/).
   measured; they were always given 0.
 - The pre-commit hook is found: its file is now `.pre-commit-config.yaml`.
 - README: the scorer has 28 features, 22 of them with learned weights.
+- The `discover` row of `/v1/page` showed two titles at most, without a
+  `tmdb_id`: its titles came with an `id` only, so all movies counted as
+  one title, and all series. They carry `tmdb_id` and `rating` now, like
+  the other rows.
 
 ### Changed
+- `find_similar([(155, "movie"), (155, "tv")])` is two seeds. The request
+  kept one media type per id, so the pair became the series twice. The
+  list is now balanced between both, each has its own scores, and a
+  weight by id in `seed_weights` applies to both. The cache keeps the
+  per-seed scores by "<id>:<media_type>".
 - On a version tag, the PyPI release, the container image and the Rust
   wheels each wait for both test workflows, Python's and Rust's, to pass
   on the tagged commit.
-- The cache format version is 5: entries of 1.4.1 are not read, so no
+- The cache format version is 6: entries of 1.4.1 are not read, so no
   score from before the fixes above is served after an upgrade.
+- A recall channel, the overview cosine or the outside candidates that
+  fail are logged as a warning (they were a debug line), and the list is
+  cached for a minute instead of an hour. Only a failed layer shortened
+  it before.
+- **Session filters apply to every candidate.** The rows a caller brings
+  (`extra_candidates`, `extra_factory`) joined after the filters had run,
+  so `/v1/by-text?exclude_genres=27` could answer with horror. The gems
+  and trending rows of `/v1/page`, and the popularity fallback of
+  `/v1/by-text`, read only the years; they read the genres and the
+  runtime too. An outside row that is not in the catalog cannot be
+  checked, and a request with filters leaves it out.
+- `/v1/page` hands its filters to the `top_picks` and `discover` rows too;
+  they ignored them. `recommend_for_user` takes `filters`, as
+  `find_similar` does. A candidate without a `media_type` is a movie for
+  the filters, as everywhere else, and is no longer always left out.
+- **Session filters that fail are an error.** When the filter query
+  failed, `find_similar(filters=...)` returned the unfiltered list, so a
+  request for "no horror" could get horror. `queries.FilterUnavailable`
+  (a `RuntimeError`) is raised instead, and the HTTP routes answer 503;
+  the page's filtered rows and `/v1/by-text` do the same. Requests
+  without filters are not affected. Neither is a page row or a text query
+  on a catalog of one medium: the side that is not installed is empty.
+- A row of `/v1/page` whose read fails is a warning, marks the page
+  `degraded` and is not cached. It was an empty row, kept for ten
+  minutes. A page whose user's top genres cannot be read is degraded
+  too.
+- `/v1/by-text` is `degraded` when the encoder, the vector recall or the
+  popularity fallback fails. No encoder, or no embedding column, is the
+  documented fallback and is not.
+- The Rust crates follow: two seeds that share an id, `degraded` in the
+  compute result, and an error for filters that cannot be read. A failed
+  overview cosine there degrades the answer, where it failed the request.
+- An error while attaching the vector codec counts as "pgvector is not
+  installed" only when it says so. A lost connection there is a failure
+  like any other.
 
 ### Added
+- `find_similar_detailed`, on the service and in
+  `cine_rec_engine.find_similar`: the arguments of `find_similar`,
+  answering `(results, degraded)`. `find_similar` still returns the list.
+- A `degraded` field in the answers of `/v1/similar`, `/v1/by-text`,
+  `/v1/for-user` and `/v1/page` (true for a page that lost a row too).
+- `vectors_off` in `/health` and `cine_rec_vectors_off` in `/metrics`:
+  the embedding columns, or pgvector itself, that the engine found
+  missing. This is one warning in the log and does not mark answers
+  degraded or fail the probe.
 - `scoring.semantic_similarity_by_key(pool, seeds, candidates)`: the
   batched cosine by (id, media_type). `semantic_overview_similarity_batch`
   keeps its signature and its answer by bare id.

@@ -528,8 +528,9 @@ mod tests {
             None, &weights, &DecayConfig::default(), None,
         );
         assert_eq!(out.raw_per_seed.len(), 2);
-        let movie = out.raw_per_seed[&(42, "movie".to_string())][&1];
-        let tv = out.raw_per_seed[&(42, "tv".to_string())][&1];
+        let seed_id: CandKey = (1, "movie".into());
+        let movie = out.raw_per_seed[&(42, "movie".to_string())][&seed_id];
+        let tv = out.raw_per_seed[&(42, "tv".to_string())][&seed_id];
         // the cosine reached the movie only
         assert!(movie > tv, "{movie} vs {tv}");
         // and so did the enrichment: the series only
@@ -831,6 +832,11 @@ pub fn cand_key(c: &CandidateRow) -> CandKey {
     c.key()
 }
 
+/// Python's `encode_key`: a title as a JSON object key.
+pub fn encode_key(key: &CandKey) -> String {
+    format!("{}:{}", key.0, key.1)
+}
+
 /// The same identity for a seed.
 pub fn seed_key(s: &SeedInfo) -> CandKey {
     (s.id, s.media_type.clone())
@@ -925,6 +931,8 @@ pub struct RecallOutcome {
     /// the walk's dedup state — the extras merge continues it
     pub seen_keys: HashSet<CandKey>,
     pub guard: HashSet<CandKey>,
+    /// a channel failed for some seed: the pool lacks what it had
+    pub degraded: bool,
 }
 
 pub async fn recall_pool(
@@ -1037,25 +1045,21 @@ pub async fn recall_pool(
         director_slots,
     ];
 
+    let degraded = channels
+        .iter()
+        .flatten()
+        .any(|slot| matches!(slot, ChannelSlot::Failed(_)));
+
     let (mut candidates, knn_sims) = assemble_pool(seed_infos, channels, guard);
     let seen_keys: HashSet<CandKey> = candidates.iter().map(cand_key).collect();
 
     // 2b. session filters at the recall boundary
     if filters != &cine_rec_db::info::RecallFilters::default() {
-        let cands_meta: Vec<(i64, String)> = candidates
-            .iter()
-            .map(|c| (c.id, c.media_type.clone().unwrap_or_default()))
-            .collect();
-        let outcome = cine_rec_db::info::apply_recall_filters(db, &cands_meta, filters).await?;
-        if !outcome.degraded {
-            candidates.retain(|c| {
-                outcome
-                    .eligible
-                    .contains(&(c.id, c.media_type.clone().unwrap_or_default()))
-            });
-        }
+        let cands_meta: Vec<CandKey> = candidates.iter().map(cand_key).collect();
+        let eligible = cine_rec_db::info::apply_recall_filters(db, &cands_meta, filters).await?;
+        candidates.retain(|c| eligible.contains(&cand_key(c)));
     }
-    Ok(RecallOutcome { candidates, knn_sims, seen_keys, guard: guard.clone() })
+    Ok(RecallOutcome { candidates, knn_sims, seen_keys, guard: guard.clone(), degraded })
 }
 
 // join_all without pulling the futures crate: wrap the three per-seed
@@ -1344,7 +1348,7 @@ pub struct ScoreOutcome {
     pub results: Vec<ScoredItem>,
     /// per-candidate per-seed raw scores (cache/re-weight payload),
     /// by the candidate's (id, media_type)
-    pub raw_per_seed: HashMap<CandKey, HashMap<i64, f64>>,
+    pub raw_per_seed: HashMap<CandKey, HashMap<CandKey, f64>>,
     pub movie_ratio: f64,
 }
 
@@ -1381,7 +1385,7 @@ pub fn score_candidates(
         .collect();
     let empty_enrichment = Enrichment::default();
 
-    let mut raw_per_seed: HashMap<CandKey, HashMap<i64, f64>> = HashMap::new();
+    let mut raw_per_seed: HashMap<CandKey, HashMap<CandKey, f64>> = HashMap::new();
     let mut results: Vec<ScoredItem> = Vec::new();
     let empty_sims: HashMap<CandKey, f64> = HashMap::new();
     let seed_keys: Vec<CandKey> = seed_infos.iter().map(seed_key).collect();
@@ -1400,9 +1404,9 @@ pub fn score_candidates(
             Some(cand_genres.iter().cloned().collect())
         };
 
-        let mut seed_score_map: HashMap<i64, f64> = HashMap::new();
+        let mut seed_score_map: HashMap<CandKey, f64> = HashMap::new();
         let mut weighted_scores: Vec<f64> = Vec::new();
-        for (i, seed) in seed_infos.iter().enumerate() {
+        for i in 0..seed_infos.len() {
             let overview_sim = seed_sims
                 .get(&seed_keys[i])
                 .unwrap_or(&empty_sims)
@@ -1419,7 +1423,7 @@ pub fn score_candidates(
                 &weights.heuristic27,
             );
             if score > 0.0 {
-                seed_score_map.insert(seed.id, score);
+                seed_score_map.insert(seed_keys[i].clone(), score);
                 weighted_scores.push(score * inf_w[i]);
             }
         }
@@ -1627,8 +1631,12 @@ pub struct ComputeResult {
     pub results: Vec<ScoredItemSerde>,
     pub movie_ratio: f64,
     /// per-candidate per-seed raw scores (parity + cache payload shape):
-    /// keyed "<id>:<media_type>", as Python's cache stores them
-    pub raw_per_seed: HashMap<String, HashMap<i64, f64>>,
+    /// every title, seed or candidate, is "<id>:<media_type>", as in
+    /// Python's cache
+    pub raw_per_seed: HashMap<String, HashMap<String, f64>>,
+    /// a recall channel, the overview cosine, the seeds' cinematic tags or
+    /// the uvec extras failed on the way (Python's `find_similar_detailed`)
+    pub degraded: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -1655,56 +1663,36 @@ pub async fn compute_find_similar(
     db: &Db,
     spec: &ComputeSpec,
 ) -> Result<ComputeResult, cine_rec_db::DbError> {
-    // seed normalization + MAX_SEEDS cap (Python keeps order, filters
-    // the per-seed media map to the survivors)
-    let mut tmdb_ids: Vec<i64> = Vec::new();
-    let mut seed_media_types: HashMap<i64, String> = HashMap::new();
-    for (sid, mt) in &spec.seeds {
-        tmdb_ids.push(*sid);
-        if let Some(mt) = mt {
-            seed_media_types.insert(*sid, mt.clone());
-        }
-    }
-    if tmdb_ids.len() > MAX_SEEDS {
-        tmdb_ids.truncate(MAX_SEEDS);
-        let keep: HashSet<i64> = tmdb_ids.iter().copied().collect();
-        seed_media_types.retain(|k, _| keep.contains(k));
-    }
-
-    // 1. seed infos — one batch per media-type group when composite
-    //    keys were given, else a single batch (Python gathers the
-    //    group queries; sequential here — identical result map)
-    let mut seed_map: HashMap<i64, SeedInfo> = HashMap::new();
-    if !seed_media_types.is_empty() {
-        let mut groups: Vec<(String, Vec<i64>)> = Vec::new();
-        for sid in &tmdb_ids {
-            let mt = seed_media_types
-                .get(sid)
-                .cloned()
-                .or_else(|| spec.media_type.clone())
-                .unwrap_or_default();
-            match groups.iter_mut().find(|(g, _)| *g == mt) {
-                Some((_, ids)) => ids.push(*sid),
-                None => groups.push((mt, vec![*sid])),
-            }
-        }
-        for (mt, ids) in groups {
-            let mt_opt = if mt.is_empty() { None } else { Some(mt.as_str()) };
-            for (id, info) in cine_rec_db::info::get_movie_info_batch(db, &ids, mt_opt).await? {
-                seed_map.insert(id, info);
-            }
-        }
-    } else {
-        seed_map = cine_rec_db::info::get_movie_info_batch(
-            db,
-            &tmdb_ids,
-            spec.media_type.as_deref(),
-        )
-        .await?;
-    }
-    let mut seed_infos: Vec<SeedInfo> = tmdb_ids
+    // seed normalization + MAX_SEEDS cap: the titles asked for, in order.
+    // A seed without a media type takes the request's; a movie and a
+    // series that share an id are two seeds (Python's `req.seeds`).
+    let seeds: Vec<(i64, Option<String>)> = spec
+        .seeds
         .iter()
-        .filter_map(|sid| seed_map.get(sid).cloned())
+        .take(MAX_SEEDS)
+        .map(|(sid, mt)| {
+            let mt = mt.clone().filter(|m| !m.is_empty());
+            (*sid, mt.or_else(|| spec.media_type.clone().filter(|m| !m.is_empty())))
+        })
+        .collect();
+
+    // 1. seed infos — one batch per media type (Python gathers the group
+    //    queries; sequential here), the answers kept apart by it
+    let mut groups: Vec<(Option<String>, Vec<i64>)> = Vec::new();
+    for (sid, mt) in &seeds {
+        match groups.iter_mut().find(|(g, _)| g == mt) {
+            Some((_, ids)) => ids.push(*sid),
+            None => groups.push((mt.clone(), vec![*sid])),
+        }
+    }
+    let mut found: HashMap<Option<String>, HashMap<i64, SeedInfo>> = HashMap::new();
+    for (mt, ids) in groups {
+        let infos = cine_rec_db::info::get_movie_info_batch(db, &ids, mt.as_deref()).await?;
+        found.insert(mt, infos);
+    }
+    let mut seed_infos: Vec<SeedInfo> = seeds
+        .iter()
+        .filter_map(|(sid, mt)| found[mt].get(sid).cloned())
         .collect();
     if seed_infos.is_empty() {
         return Ok(ComputeResult::default());
@@ -1712,7 +1700,13 @@ pub async fn compute_find_similar(
 
     // 1b. cinematic tags — mutate onto the infos (Python mutates dicts)
     let seed_keys: Vec<CandKey> = seed_infos.iter().map(seed_key).collect();
-    let tags = cine_rec_db::info::fetch_cinematic_tags(db, &seed_keys).await?;
+    let mut degraded = false;
+    let tags = cine_rec_db::info::fetch_cinematic_tags(db, &seed_keys)
+        .await
+        .unwrap_or_else(|_| {
+            degraded = true;
+            HashMap::new()
+        });
     for s in &mut seed_infos {
         if let Some((narrative, pacing, arc)) = tags.get(&seed_key(s)) {
             s.narrative = narrative.clone();
@@ -1730,29 +1724,22 @@ pub async fn compute_find_similar(
     let filters = spec.filters.clone();
     // the seeds' own titles, from the request (Python's `seed_guard`):
     // a typed seed guards its title, a bare id both media
-    let guard_seeds: Vec<(i64, Option<String>)> = tmdb_ids
-        .iter()
-        .map(|sid| {
-            let mt = seed_media_types
-                .get(sid)
-                .cloned()
-                .filter(|m| !m.is_empty())
-                .or_else(|| spec.media_type.clone());
-            (*sid, mt)
-        })
-        .collect();
-    let guard = seed_guard_keys(&guard_seeds);
+    let guard = seed_guard_keys(&seeds);
     let mut pool = recall_pool(db, &seed_infos, &args, &filters, &guard).await?;
-    if pool.candidates.is_empty() {
-        return Ok(ComputeResult::default());
+    degraded |= pool.degraded;
+    // seen_keys is the pool before the filters. When they emptied it, the
+    // extras can still answer (they are filtered on their own below).
+    let has_extras = spec.uvec_extra.is_some();
+    if pool.seen_keys.is_empty() || (pool.candidates.is_empty() && !has_extras) {
+        return Ok(ComputeResult { degraded, ..Default::default() });
     }
 
     // 4. intake filter over the merged seed genres
     let all_genres: Vec<String> =
         seed_infos.iter().flat_map(|s| s.genres.clone()).collect();
     pool.candidates = optimize_candidate_selection(pool.candidates, &all_genres, OPTIMIZE_TARGET);
-    if pool.candidates.is_empty() {
-        return Ok(ComputeResult::default());
+    if pool.candidates.is_empty() && !has_extras {
+        return Ok(ComputeResult { degraded, ..Default::default() });
     }
 
     // 5. batch-enrich
@@ -1764,6 +1751,7 @@ pub async fn compute_find_similar(
     //     absent by construction — Python's order, kept faithfully)
     let mut seed_sims = pool.knn_sims.clone();
     let cand_keys: Vec<CandKey> = pool.candidates.iter().map(cand_key).collect();
+    //     A failure leaves the harvest (Python's `mark_degraded`).
     let batched = cine_rec_db::info::semantic_similarity_by_key(
         db,
         &seed_keys,
@@ -1772,7 +1760,11 @@ pub async fn compute_find_similar(
         &spec.emb_column,
         None,
     )
-    .await?;
+    .await
+    .unwrap_or_else(|_| {
+        degraded = true;
+        HashMap::new()
+    });
     for (seed, sims) in batched {
         let entry = seed_sims.entry(seed).or_default();
         for (cand, sim) in sims {
@@ -1790,13 +1782,23 @@ pub async fn compute_find_similar(
             &spec.emb_column,
         )
         .await
-        .unwrap_or_default();
-        for c in extras {
-            let key = cand_key(&c);
-            if !pool.guard.contains(&key) && pool.seen_keys.insert(key) {
-                pool.candidates.push(c);
-            }
-        }
+        .unwrap_or_else(|_| {
+            degraded = true;
+            Vec::new()
+        });
+        let mut fresh: Vec<CandidateRow> = extras
+            .into_iter()
+            .filter(|c| {
+                let key = cand_key(c);
+                !pool.guard.contains(&key) && pool.seen_keys.insert(key)
+            })
+            .collect();
+        // recalled after the prefilter: the session filters see them here
+        // (empty filters let everything through, without a query)
+        let keys: Vec<CandKey> = fresh.iter().map(cand_key).collect();
+        let eligible = cine_rec_db::info::apply_recall_filters(db, &keys, &filters).await?;
+        fresh.retain(|c| eligible.contains(&cand_key(c)));
+        pool.candidates.extend(fresh);
     }
 
     // 6–8. the scoring loop
@@ -1846,7 +1848,10 @@ pub async fn compute_find_similar(
         raw_per_seed: outcome
             .raw_per_seed
             .into_iter()
-            .map(|((cid, mt), m)| (format!("{cid}:{mt}"), m))
+            .map(|(cand, m)| {
+                (encode_key(&cand), m.iter().map(|(s, v)| (encode_key(s), *v)).collect())
+            })
             .collect(),
+        degraded,
     })
 }

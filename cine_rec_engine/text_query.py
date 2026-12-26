@@ -79,14 +79,25 @@ async def by_text(
     randomness: float = 0.0,
     explore: Optional[float] = None,
 ) -> dict:
-    """Query text in, ranked titles out — the cold-start anchor."""
+    """Query text in, ranked titles out — the cold-start anchor.
+
+    `degraded` when the encoder or a recall failed on the way (it may
+    pass: the answer is what was read, and the fallback ranked it). No
+    encoder configured, or no embedding column to search, is a state of
+    the installation — the documented fallback, not a degradation.
+    """
+    from .queries import normalize_filters
+
     query = (query or "").strip()
     if not query:
         raise ValueError("q must not be empty")
+    # as find_similar reads them: the popularity fallback puts them in SQL
+    filters = normalize_filters(filters)
     recall_limit = max(120, limit * 4)
 
     anchor: Optional[list] = None
     extra: Optional[List[dict]] = None
+    failed: list = []
     encoder = load_encoder()
     if encoder is not None:
         try:
@@ -96,13 +107,14 @@ async def by_text(
             extra = await generate_user_vector_candidates(
                 service.pool, anchor, limit=recall_limit)
         except Exception as e:
-            logger.debug(f"/by-text encoder path failed, degrading: {e}")
+            logger.warning(f"/by-text encoder path failed, degrading: {e!r}")
             anchor, extra = None, None
+            failed.append(e)
     if not extra:
         from .queries import generate_popular_candidates
 
         extra = await generate_popular_candidates(
-            service.pool, limit=recall_limit, filters=filters)
+            service.pool, limit=recall_limit, filters=filters, failures=failed)
         anchor = None  # no same-space vector — text features only
 
     seed_vectors = None
@@ -111,7 +123,10 @@ async def by_text(
 
         seed_vectors = {VIRTUAL_SEED_ID: {EMBEDDING_COLUMN: anchor}}
 
-    results = await service.find_similar(
+    from .service import similar_answer
+
+    results, degraded = await similar_answer(
+        service,
         [VIRTUAL_SEED_ID],
         limit=limit,
         randomness=randomness,
@@ -126,4 +141,5 @@ async def by_text(
         "results": results,
         "count": len(results),
         "vector_used": anchor is not None,
+        "degraded": degraded or bool(failed),
     }

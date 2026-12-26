@@ -39,7 +39,7 @@ class _Svc:
 def _state(req, **fields) -> SimilarState:
     return SimilarState(
         req=req, seed_infos=[{"id": 155, "media_type": "movie"}], movie_ratio=1.0,
-        results=[{"tmdb_id": 1, "score": 9.0}], raw_per_seed={(1, "movie"): {155: 9.0}},
+        results=[{"tmdb_id": 1, "score": 9.0}], raw_per_seed={(1, "movie"): {(155, "movie"): 9.0}},
         **fields)
 
 
@@ -120,14 +120,16 @@ async def test_a_reweight_keeps_a_movie_and_a_series_sharing_an_id_apart():
 def test_the_stored_per_seed_scores_survive_a_json_round_trip():
     import json
 
-    raw = {(42, "movie"): {155: 9.0}, (42, "tv"): {155: 1.0}}
+    raw = {(42, "movie"): {(155, "movie"): 9.0, (155, "tv"): 3.0},
+           (42, "tv"): {(155, "movie"): 1.0, (155, "tv"): 5.0}}
     restored = json.loads(json.dumps(stage.encode_raw_per_seed(raw)))
     rows = [{"tmdb_id": 42, "media_type": "movie", "score": 0.0},
             {"tmdb_id": 42, "media_type": "tv", "score": 0.0}]
 
-    out = stage.reweight_from_raw([155], restored, rows, {155: 1.0})
+    out = stage.reweight_from_raw(["155:movie", "155:tv"], restored, rows, {155: 2.0})
 
-    assert [(r["media_type"], r["score"]) for r in out] == [("movie", 9.0), ("tv", 1.0)]
+    # one weight for the id: both seeds have it, so each counts the same
+    assert [(r["media_type"], r["score"]) for r in out] == [("movie", 6.0), ("tv", 3.0)]
 
 
 async def test_without_per_seed_scores_there_is_nothing_to_reweight():
@@ -155,7 +157,8 @@ async def test_the_store_holds_the_user_agnostic_payload():
     assert cache.writes == [(
         "k",
         {"movie_ratio": 1.0, "results": [{"tmdb_id": 1, "score": 9.0}],
-         "seed_ids": [155], "raw_per_seed": {"1:movie": {155: 9.0}}},
+         "seed_ids": ["155:movie"], "raw_per_seed": {"1:movie": {"155:movie": 9.0}},
+         "degraded": False},
         3600,
     )]
     assert metrics.snapshot()["cache"]["store"] == 1

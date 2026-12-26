@@ -22,6 +22,7 @@ from loguru import logger
 
 from .scoring import _modality as _modality
 from .similar.pipeline import find_similar as find_similar
+from .similar.pipeline import find_similar_detailed as find_similar_detailed
 from .similar.cache_io import (  # noqa: F401 — the old name, importable from here
     reweight_from_raw as _reweight_from_raw,
 )
