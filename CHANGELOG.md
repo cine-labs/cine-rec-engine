@@ -81,6 +81,9 @@ versions follow [SemVer](https://semver.org/).
   (a `RuntimeError`) is raised instead, and the HTTP routes answer 503;
   the page's filtered rows and `/v1/by-text` do the same. Requests
   without filters are not affected.
+- The Rust crates follow: two seeds that share an id, `degraded` in the
+  compute result, and an error for filters that cannot be read. A failed
+  overview cosine there degrades the answer, where it failed the request.
 - An error while attaching the vector codec counts as "pgvector is not
   installed" only when it says so. A lost connection there is a failure
   like any other.

@@ -30,6 +30,10 @@ pub enum DbError {
         channel: &'static str,
         reason: String,
     },
+    /// The session filters could not be read. Never a degrade: a list
+    /// they did not see holds what the caller asked to leave out
+    /// (Python's `FilterUnavailable`).
+    FilterUnavailable(Box<DbError>),
     /// Invalid caller input (the port of Python's ValueError paths —
     /// §A required fields, feedback kinds, skip-decay bounds).
     Invalid(String),
@@ -55,6 +59,7 @@ impl std::fmt::Display for DbError {
             DbError::ChannelOff { channel, reason } => {
                 write!(f, "channel '{channel}' off: {reason}")
             }
+            DbError::FilterUnavailable(e) => write!(f, "the session filters failed: {e}"),
             DbError::Invalid(msg) => write!(f, "invalid input: {msg}"),
         }
     }
