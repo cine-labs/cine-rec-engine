@@ -1,0 +1,1283 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Content-based movie & series recommendations over your own PostgreSQL TMDB mirror">
+      
+      
+      
+        <link rel="canonical" href="https://cine-labs.github.io/cine-rec-engine/layers/">
+      
+      
+        <link rel="prev" href="../rfc-next-evolution/">
+      
+      
+        <link rel="next" href="../rfc-layers/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Layers - cine-rec-engine</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#layers" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="cine-rec-engine" class="md-header__button md-logo" aria-label="cine-rec-engine" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            cine-rec-engine
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Layers
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/cine-labs/cine-rec-engine" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cine-labs/cine-rec-engine
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="cine-rec-engine" class="md-nav__button md-logo" aria-label="cine-rec-engine" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    cine-rec-engine
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/cine-labs/cine-rec-engine" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    cine-labs/cine-rec-engine
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HTTP API
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../personalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Personalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../benchmark/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Public benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stability/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stability policy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rfc-next-evolution/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Next evolution
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layers
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layers
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-a-layer-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a layer comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-layer-can-add" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a layer can add
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weights
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#budgets-and-failure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budgets and failure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing one
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-layer-over-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A layer over HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rfc-layers/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Layers (RFC)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="/demo/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Live demo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#quick-start" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Quick start
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-a-layer-comes-from" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where a layer comes from
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-a-layer-can-add" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a layer can add
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Configuration
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weights" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weights
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#budgets-and-failure" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Budgets and failure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#writing-one" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Writing one
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#a-layer-over-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A layer over HTTP
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="layers">Layers</h1>
+<p>A layer adds to the engine without changing it: features that join the
+score, candidates the engine's own channels do not find, data fetched
+for the seeds and the candidates, a rerank, a vector space of its own.
+The core — its 28 features, its weights, its golden vectors, its
+compiled paths — stays as it is, and with no layer enabled nothing runs
+and no answer changes.</p>
+<p>A layer runs in-process, as plain Python, with no sandbox. That is why
+nothing loads unless it is asked for by name — and a layer that belongs
+to someone else can run behind an HTTP boundary instead
+(<a href="#a-layer-over-http">below</a>).</p>
+<p>How to use layers is this page. Why they are shaped as they are is
+<a href="../rfc-layers/">the RFC</a>. The layer API is
+<a href="../stability/#provisional-the-layer-api">provisional</a>.</p>
+<h2 id="quick-start">Quick start</h2>
+<p>The repository ships the smallest layer there is,
+<a href="../examples/layers/same_language/"><code>examples/layers/same_language/</code></a>:
+one feature — two titles made in the same language — with nothing to
+migrate and nothing to build.</p>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">CINE_REC_LAYERS</span><span class="o">=</span>same_language
+<span class="nb">export</span><span class="w"> </span><span class="nv">CINE_REC_LAYER_PATHS</span><span class="o">=</span><span class="nv">$REPO</span>/examples/layers/same_language/same_language/layer.py:LAYER
+
+cine-rec<span class="w"> </span>layers<span class="w"> </span>check<span class="w">                 </span><span class="c1"># what a server would load, and why not</span>
+cine-rec<span class="w"> </span>layers<span class="w"> </span>explain<span class="w"> </span><span class="m">27205</span><span class="w"> </span><span class="m">155</span><span class="w">     </span><span class="c1"># the feature on one pair, next to the core's</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code>layers      same_language 0.1.0
+
+feature                        label                                  value   weight      adds
+…
+same_language.same_language    made in the same language             1.0000   0.0000    0.0000
+</code></pre></div>
+<p>The feature is computed, named under its layer, and adds nothing: every
+layer's features start at weight 0, so enabling a layer changes no
+order. Give it one and it counts —
+<a href="#weights">weights</a>:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span><span class="nt">"same_language"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"weights"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"same_language"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.5</span><span class="p">}}}</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">CINE_REC_LAYERS_CONFIG</span><span class="o">=</span>/etc/cine-rec/layers.json
+cine-rec<span class="w"> </span>layers<span class="w"> </span>explain<span class="w"> </span><span class="m">27205</span><span class="w"> </span><span class="m">155</span><span class="w">     </span><span class="c1"># now: value 1.0000, weight 1.5, adds 1.5</span>
+</code></pre></div>
+<h2 id="where-a-layer-comes-from">Where a layer comes from</h2>
+<table>
+<thead>
+<tr>
+<th>It is</th>
+<th>Then</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>an installed package with an entry point in the group <code>cine_rec_engine.layers</code></td>
+<td>name it in <code>CINE_REC_LAYERS</code></td>
+</tr>
+<tr>
+<td>a file</td>
+<td><code>CINE_REC_LAYER_PATHS=/opt/layers/mood.py:LAYER</code> — and name it too</td>
+</tr>
+<tr>
+<td>given in code</td>
+<td><code>RecommendationService(layers=[LAYER()])</code>, or <code>layers.register(LAYER())</code> once — that alone enables it</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="k">[project.entry-points.</span><span class="s2">"cine_rec_engine.layers"</span><span class="k">]</span>
+<span class="n">mood</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"mood.layer:LAYER"</span>
+</code></pre></div>
+<p>A file makes a layer available; <code>CINE_REC_LAYERS</code> alone decides what is
+on. A file wins over an installed package of the same name — it is the
+development override. <code>CINE_REC_LAYERS=*</code> enables every installed layer;
+that is for development, and a layer that came in through <code>*</code> never
+stops a startup. Nothing is imported until it is enabled: a package that
+is installed and switched off runs no code.</p>
+<h2 id="what-a-layer-can-add">What a layer can add</h2>
+<p>Each is optional; a layer returns its parts from hooks of the same name.</p>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>What it adds</th>
+<th>Where it runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>features()</code></td>
+<td><strong>FeatureProviders</strong> — one number per pair per feature, joined to the score</td>
+<td>once over the whole seeds × candidates matrix, before the core loop</td>
+</tr>
+<tr>
+<td><code>channels()</code></td>
+<td><strong>RecallChannels</strong> — candidates the core does not find</td>
+<td>in parallel with the core's four</td>
+</tr>
+<tr>
+<td><code>enrichers()</code></td>
+<td><strong>Enrichers</strong> — data for the seeds, the candidates or both</td>
+<td>over the seeds, then over the final candidate pool</td>
+</tr>
+<tr>
+<td><code>rerankers()</code></td>
+<td><strong>Rerankers</strong> — reorder or re-score the list</td>
+<td>before the cache, after it, or both</td>
+</tr>
+<tr>
+<td><code>spaces()</code></td>
+<td><strong>EmbeddingSpaces</strong> — a vector column of the layer's own</td>
+<td>selected per request</td>
+</tr>
+<tr>
+<td><code>migrations()</code> with <code>tables()</code></td>
+<td>tables in a schema of the layer's own</td>
+<td><code>cine-rec layers migrate</code></td>
+</tr>
+<tr>
+<td><code>jobs()</code></td>
+<td><strong>Jobs</strong> — the work that fills those tables</td>
+<td><code>cine-rec layers build</code></td>
+</tr>
+<tr>
+<td><code>setup(pool, config)</code></td>
+<td>whatever the layer needs once</td>
+<td>at startup</td>
+</tr>
+<tr>
+<td><code>cache_token(pool)</code></td>
+<td>what changes when the layer's data does</td>
+<td>read at most once a minute</td>
+</tr>
+<tr>
+<td><code>describe(seed, cand, feature)</code></td>
+<td>a line for the <em>why</em> in place of a feature's label</td>
+<td>with the results</td>
+</tr>
+</tbody>
+</table>
+<p>A feature's full name is <code>&lt;layer&gt;.&lt;feature&gt;</code> — that is how a weights
+file, the config file and the <em>why</em> name it. The score of a pair is the
+core score plus <code>Σ weight × value</code> over the layers, computed outside the
+core's vector; a pair the genre gate refuses gets nothing from the
+layers. A layer's EmbeddingSpace is chosen with
+<code>find_similar(..., rec_model="&lt;layer&gt;.&lt;key&gt;")</code>, never through the
+model list.</p>
+<h2 id="configuration">Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Default</th>
+<th>What it controls</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CINE_REC_LAYERS</code></td>
+<td>off</td>
+<td>comma-separated names of the layers to enable; <code>*</code> = every installed one</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYER_PATHS</code></td>
+<td>off</td>
+<td>comma-separated <code>path.py:NAME</code> — layers as files</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_CONFIG</code></td>
+<td>off</td>
+<td>path to the JSON config file (below)</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_STRICT</code></td>
+<td><code>1</code></td>
+<td><code>0</code>: a layer that cannot load is warned about and skipped</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_AUTO_MIGRATE</code></td>
+<td>off</td>
+<td><code>1</code>: apply the layers' pending migrations at startup</td>
+</tr>
+<tr>
+<td><code>CINE_REC_LAYERS_BUDGET_MS</code></td>
+<td>40</td>
+<td>what the layers' hooks may take together, per request</td>
+</tr>
+</tbody>
+</table>
+<p>The config file is JSON, with a section per layer:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"person_dna"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"timeout_ms"</span><span class="p">:</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"weights"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"director_style"</span><span class="p">:</span><span class="w"> </span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"cast_persona"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"config"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"min_credits"</span><span class="p">:</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span>
+<span class="w">    </span><span class="nt">"db_role"</span><span class="p">:</span><span class="w"> </span><span class="s2">"cine_rec_layer_person_dna"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timeout_ms</code></td>
+<td>the layer's own budget for every one of its hooks, in place of the per-kind defaults</td>
+</tr>
+<tr>
+<td><code>weights</code></td>
+<td>the deployment default for its features, by short name</td>
+</tr>
+<tr>
+<td><code>config</code></td>
+<td>the layer's own object: what its <code>setup</code>, its jobs and its hooks get as <code>ctx.config</code></td>
+</tr>
+<tr>
+<td><code>db_role</code></td>
+<td>a database role each of its queries runs as on the request path (<code>SET LOCAL ROLE</code>) — how a layer gets grants of its own</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Loading.</strong> The layers are discovered, validated and set up when
+<code>RecommendationService.initialize</code> runs — never at import. A layer that
+was enabled explicitly (in code, or by name) and cannot load stops the
+startup with the reason; under <code>CINE_REC_LAYERS_STRICT=0</code> it is warned
+about and skipped, and the rest go on. A config file that cannot be read
+is always fatal. Until a layer's migrations have run it does not load:
+run <code>cine-rec layers migrate</code> first, or set
+<code>CINE_REC_LAYERS_AUTO_MIGRATE=1</code>. A vector space whose column is missing
+is switched off with a warning; the layer itself loads.</p>
+<p><code>cine-rec layers check</code> is that validation without a server, and it
+reports every layer that was skipped with the reason:</p>
+<div class="highlight"><pre><span></span><code>cine-rec<span class="w"> </span>layers<span class="w"> </span>list<span class="w"> </span><span class="o">[</span>--all<span class="o">]</span><span class="w"> </span><span class="o">[</span>--json<span class="o">]</span><span class="w">    </span><span class="c1"># installed, enabled, and whether it loads</span>
+cine-rec<span class="w"> </span>layers<span class="w"> </span>check<span class="w"> </span><span class="o">[</span>--json<span class="o">]</span><span class="w">           </span><span class="c1"># what a server would start with</span>
+</code></pre></div>
+<p><code>list</code> does not open a database, and it does not import a layer that is
+not enabled — installed is not enabled — unless <code>--all</code> asks for it.</p>
+<h2 id="the-commands">The commands</h2>
+<div class="highlight"><pre><span></span><code>cine-rec<span class="w"> </span>layers<span class="w"> </span>migrate<span class="w"> </span><span class="o">[</span>name<span class="o">]</span><span class="w">                   </span><span class="c1"># apply pending migrations, recorded with a checksum</span>
+cine-rec<span class="w"> </span>layers<span class="w"> </span>build<span class="w"> </span><span class="o">[</span>name<span class="o">]</span><span class="w"> </span><span class="o">[</span>--full<span class="o">]</span><span class="w"> </span><span class="o">[</span>--job<span class="w"> </span>NAME<span class="o">]</span><span class="w">   </span><span class="c1"># run the layer's jobs in dependency order</span>
+cine-rec<span class="w"> </span>layers<span class="w"> </span>drop<span class="w"> </span>&lt;name&gt;<span class="w"> </span>--yes<span class="w">                </span><span class="c1"># its declared tables and its migration record</span>
+cine-rec<span class="w"> </span>layers<span class="w"> </span>explain<span class="w"> </span>&lt;seed&gt;<span class="w"> </span>&lt;cand&gt;<span class="w"> </span><span class="o">[</span>--all<span class="o">]</span><span class="w"> </span><span class="o">[</span>--json<span class="o">]</span>
+cine-rec<span class="w"> </span>layers<span class="w"> </span>new<span class="w"> </span>&lt;name&gt;<span class="w"> </span><span class="o">[</span>--dir<span class="w"> </span>DIR<span class="o">]</span><span class="w">           </span><span class="c1"># a layer project to start from</span>
+</code></pre></div>
+<p>A title is an id, or <code>id:tv</code>. <code>explain</code> shows one pair feature by
+feature — the core's and the layers', each with its value, its weight
+and what it adds — which is how to see what a layer does before trusting
+it. <code>build</code> runs each job with the start of its own last successful run
+as its watermark; <code>--full</code> rebuilds from nothing. A job that fails stops
+that layer's build there. Scheduling is not built in: a timer, or
+<code>ingest refresh</code>, calls the command.</p>
+<h2 id="weights">Weights</h2>
+<p>An extension weight comes, highest first, from the learned weights file
+(<code>CINE_REC_SCORER=learned</code> and <code>CINE_REC_WEIGHTS</code>), the layer's
+<code>weights</code> in the config file, or <code>FeatureSpec.default_weight</code> — which is
+0 unless the layer says otherwise. A layer whose features are all at
+weight 0 is not computed at all: it cannot move a score.</p>
+<p>A weights file names a layer's features under their layer, and records
+the versions it was fitted against:</p>
+<div class="highlight"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"feature_names"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"cosine_sim"</span><span class="p">,</span><span class="w"> </span><span class="s2">"…"</span><span class="p">,</span><span class="w"> </span><span class="s2">"mood.same_mood"</span><span class="p">],</span>
+<span class="w">  </span><span class="nt">"weights"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"cosine_sim"</span><span class="p">:</span><span class="w"> </span><span class="mf">9.5</span><span class="p">,</span><span class="w"> </span><span class="nt">"…"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nt">"mood.same_mood"</span><span class="p">:</span><span class="w"> </span><span class="mf">1.25</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">"layers"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"mood"</span><span class="p">:</span><span class="w"> </span><span class="s2">"1.2.0"</span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+<p>A file without dotted names loads exactly as it always did. A dotted
+name no enabled layer provides is dropped with a warning, and so is a
+layer at another version than the file records — the weights still
+apply.</p>
+<p>To fit the weights on your own preference judgments, the public tuner
+takes the same flag:</p>
+<div class="highlight"><pre><span></span><code><span class="nv">CINE_REC_LAYERS</span><span class="o">=</span>mood<span class="w"> </span>python<span class="w"> </span>eval/tune_weights.py<span class="w"> </span><span class="se">\</span>
+<span class="w">    </span>--dsn<span class="w"> </span>postgresql://…<span class="w"> </span>--judgments<span class="w"> </span>mine.jsonl<span class="w"> </span>--out<span class="w"> </span>my-weights.json
+<span class="nv">CINE_REC_SCORER</span><span class="o">=</span>learned<span class="w"> </span><span class="nv">CINE_REC_WEIGHTS</span><span class="o">=</span>/abs/my-weights.json<span class="w"> </span>cine-rec<span class="w"> </span>serve
+</code></pre></div>
+<p>The layers' features follow the public 22 on every row and start at 0.
+The report sets the fit beside the core fitted alone on the same split,
+so "the layers" is what they are worth on those judgments. Your judgments
+and your fitted numbers are yours: they do not belong in this repository.</p>
+<h2 id="budgets-and-failure">Budgets and failure</h2>
+<p>Every hook runs under a budget, and a slow or failing layer switches
+itself off — it never takes a request or the service down with it.</p>
+<table>
+<thead>
+<tr>
+<th>Hook</th>
+<th>Budget</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RecallChannel</td>
+<td>30 ms per channel</td>
+</tr>
+<tr>
+<td>Enricher</td>
+<td>20 ms per call</td>
+</tr>
+<tr>
+<td>FeatureProvider</td>
+<td>10 ms per <code>compute_batch</code></td>
+</tr>
+<tr>
+<td>Reranker</td>
+<td>5 ms</td>
+</tr>
+<tr>
+<td><code>describe</code></td>
+<td>5 ms</td>
+</tr>
+<tr>
+<td>All the layers together</td>
+<td>40 ms of hook time per request</td>
+</tr>
+</tbody>
+</table>
+<p>Only what the hooks take is counted, not the engine's own time between
+them. A hook that comes after the budget is spent is skipped. Synchronous
+hooks (<code>compute_batch</code>, <code>rerank</code>) cannot be interrupted: with
+<code>offload = True</code> the provider or reranker runs in a worker thread under
+its budget and a late result is discarded; without it the overrun is
+measured after the fact and the output is dropped. On the request path a
+layer's database access is read-only — <code>ctx.pool</code> and <code>ctx.fetch</code> run
+every statement in a READ ONLY transaction with a statement timeout.</p>
+<p>A hook that fails five times in a row, or more than 20% of at least 20
+calls within five minutes, is switched off for five minutes; then one
+call is a trial.</p>
+<p><strong>Degraded, never wrong.</strong> A result computed while a layer failed or was
+skipped lacks that layer's part, so it is cached for a minute instead of
+an hour, and the answer says so:</p>
+<ul>
+<li><code>/health</code> lists every layer: <code>ok</code>, or <code>degraded</code> with the hooks a
+  breaker has switched off, and each one skipped at startup with why. A
+  layer never changes the probe's status code.</li>
+<li><code>/metrics</code> counts every call per layer and hook by outcome
+  (<code>ok</code>, <code>error</code>, <code>timeout</code>, <code>overrun</code>, <code>shape</code>, <code>budget</code>, <code>open</code>) with
+  its time, plus <code>cine_rec_layer_loaded</code> and <code>cine_rec_layer_circuit_open</code>.</li>
+<li>A result list carries what a layer wrote for its rows as
+  <code>ext[&lt;layer&gt;]</code> — everything except the keys its FeatureProviders read,
+  which are scoring input and stay off the rows and out of the cache.</li>
+</ul>
+<h2 id="writing-one">Writing one</h2>
+<p>Start from the example, or from the template:</p>
+<div class="highlight"><pre><span></span><code>cine-rec<span class="w"> </span>layers<span class="w"> </span>new<span class="w"> </span>mood<span class="w"> </span>--dir<span class="w"> </span>~/layers<span class="w">     </span><span class="c1"># a package, a layer, a migration, the tests</span>
+<span class="nb">cd</span><span class="w"> </span>~/layers/mood<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>pytest
+</code></pre></div>
+<p><code>pytest</code> runs the engine's contract with the layer — the kit in
+<code>cine_rec_engine.layers.testing</code>, which a suite inherits as
+<code>class TestMyLayer(LayerContract): layer = LAYER</code>. It checks that the
+layer is well formed and every key a provider <code>requires</code> is provided;
+that <code>compute_batch</code> returns its declared shape, in its declared range
+and the same answer twice; that a channel answers one list per seed, an
+Enricher only the keys it was asked, a Reranker no row it was not given;
+that the migrations apply and apply again as nothing; and that
+<code>compute_batch</code> stays inside its budget. With <code>fixtures = "demo"</code> it
+runs over the catalog's own titles.</p>
+<p>A few rules that are easy to get wrong:</p>
+<ul>
+<li>A provider's <code>requires</code> names <code>"&lt;layer&gt;.&lt;key&gt;"</code>: the layer's name, and
+  a key one of its Enrichers <code>provides</code>. A layer whose provider requires
+  what no Enricher provides does not load.</li>
+<li>Values are clipped to the spec's declared range and NaN becomes 0; a
+  wrong shape counts as a failure of the layer, and its features score 0.</li>
+<li>A <code>pre_cache</code> Reranker that depends on who is asking fails the
+  contract: what it does is stored in the shared cache, so its answer
+  must be the same whatever the request carries. A <code>post_cache</code> one runs
+  on every request, cache hit included, and sees the user only when the
+  layer declares <code>reads_user_data = True</code>.</li>
+<li>Storage: <code>tables()</code> names the layer's tables, <code>migrations()</code> their
+  SQL, and <code>{t_&lt;layer&gt;__&lt;table&gt;}</code> reaches them wherever the table map
+  puts them — <code>ext_&lt;layer&gt;</code> by default. A migration that ran never
+  changes: add the next one. Only a job writes.</li>
+<li>Raise <code>version</code> when what a feature means changes: the version enters
+  the cache key, and the weights file records it.</li>
+</ul>
+<p>A larger layer — profiles of directors, cast and crew, four jobs, six
+features, a recall channel and a reranker — lives in its own repository,
+<a href="https://github.com/cine-labs/cine-rec-person-dna"><code>cine-rec-person-dna</code></a>.
+It needs more credits than the scorer reads; the ingest keeps as many as
+you ask it to (<a href="../data/#the-built-in-ingest-recommended">the data contract</a>).</p>
+<h2 id="a-layer-over-http">A layer over HTTP</h2>
+<p><code>cine_rec_engine.layers.RemoteLayer</code> runs a layer's code on another
+service: the engine holds a <code>RemoteLayer(url, manifest)</code> — the endpoint's
+manifest as a parsed object or as the path of its JSON file, or
+<code>RemoteLayer.discover(url)</code> to ask the endpoint for it — given in code
+like any layer, and every hook call is one JSON request to
+<code>POST /enrich</code>, <code>/recall</code>, <code>/features</code> or <code>/rerank</code>, under the same
+budget and breaker a local layer's runs under. <code>GET /manifest</code> says what
+the endpoint serves, and it is compared with the engine's copy at
+startup — a different layer fails it, an unreachable one only warns. No
+SQL, no request context and no user crosses the wire. Tables, migrations
+and jobs are the remote service's own; the engine does not offer them
+over HTTP.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.sections", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
