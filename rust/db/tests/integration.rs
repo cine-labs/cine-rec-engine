@@ -10,7 +10,7 @@
 //! the default dev loop. Every test asserts n > 0 on the data it reads:
 //! a test that measured nothing is a bug (the empty-bench lesson).
 
-use cine_rec_db::recall::{enrich_candidates_batch, generate_candidates, generate_knn_candidates};
+use cine_rec_db::recall::{enrich_by_key, generate_candidates, generate_knn_candidates};
 use cine_rec_db::Db;
 
 fn dsn() -> Option<String> {
@@ -157,17 +157,13 @@ integration_test!(enrichment_covers_candidates, |db, _dsn| {
     )
     .await
     .expect("genre channel");
-    let ids: Vec<i64> = cands.iter().map(|c| c.id).collect();
-    let media: Vec<String> = cands
-        .iter()
-        .map(|c| c.media_type.clone().unwrap_or_default())
-        .collect();
-    assert!(!ids.is_empty());
+    let keys: Vec<_> = cands.iter().map(|c| c.key()).collect();
+    assert!(!keys.is_empty());
 
-    let enriched = enrich_candidates_batch(db, &ids, Some(&media))
+    let enriched = enrich_by_key(db, &keys)
         .await
         .expect("enrichment");
-    assert_eq!(enriched.len(), ids.len(), "every candidate gets a bundle");
+    assert_eq!(enriched.len(), keys.len(), "every candidate gets a bundle");
     // most demo candidates carry at least cast/keywords enrichment
     let with_any = enriched
         .values()
@@ -401,3 +397,48 @@ async fn gem_rows(db: &Db, mode: &str, limit: usize) -> Vec<cine_rec_db::recall2
         .await
         .expect(mode)
 }
+
+integration_test!(cinematic_tags_match_on_the_pair_when_the_table_can, |db, dsn| {
+    use cine_rec_db::info::fetch_cinematic_tags;
+    use cine_rec_db::SchemaMap;
+
+    // the optional table under a name of the test's own, in both shapes:
+    // with media_type, and as shipped, keyed by media_id alone
+    for (table, medium, rows) in [
+        ("cine_test_cinematic_paired", "media_type text,", "(155, 'movie', 'nonlinear'), (155, 'tv', 'anthology')"),
+        ("cine_test_cinematic_by_id", "", "(155, 'nonlinear')"),
+    ] {
+        let drop_table = format!("DROP TABLE IF EXISTS {table}");
+        db.fetch(&drop_table, &[]).await.expect("drop");
+        db.fetch(
+            &format!(
+                "CREATE TABLE {table} (media_id bigint, {medium} narrative_complexity text, \
+                 pacing text, emotional_arc text[])"
+            ),
+            &[],
+        )
+        .await
+        .expect("create");
+        let columns = if medium.is_empty() { "media_id" } else { "media_id, media_type" };
+        db.fetch(
+            &format!("INSERT INTO {table} ({columns}, narrative_complexity) VALUES {rows}"),
+            &[],
+        )
+        .await
+        .expect("insert");
+
+        let map = SchemaMap::from_mapping([("tmdb_cinematic", table)]).expect("map");
+        let mapped = Db::connect_with_map(dsn, map).await.expect("connect with map");
+        let (movie, series) = ((155, "movie".to_string()), (155, "tv".to_string()));
+        let tags = fetch_cinematic_tags(&mapped, &[movie.clone(), series.clone()]).await;
+        let enriched = enrich_by_key(&mapped, std::slice::from_ref(&series)).await;
+        db.fetch(&drop_table, &[]).await.expect("drop");
+
+        let of_series = if medium.is_empty() { "nonlinear" } else { "anthology" };
+        let tags = tags.expect("tags");
+        assert_eq!(tags[&movie].0.as_deref(), Some("nonlinear"), "{table}");
+        assert_eq!(tags[&series].0.as_deref(), Some(of_series), "{table}");
+        let enriched = enriched.expect("enrichment");
+        assert_eq!(enriched[&series].narrative.as_deref(), Some(of_series), "{table}");
+    }
+});

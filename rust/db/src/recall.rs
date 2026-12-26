@@ -16,6 +16,10 @@ use std::collections::HashMap;
 
 use crate::executor::{row, Bind, Db, DbError};
 
+/// A title's identity: TMDB ids collide across media (movie 155 is not
+/// tv 155), so a title is keyed by (tmdb_id, media_type).
+pub type TitleKey = (i64, String);
+
 /// A recall candidate row — the Python dict shape of
 /// `generate_candidates` / KNN rows.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -41,6 +45,17 @@ pub struct CandidateRow {
 }
 
 impl CandidateRow {
+    /// Python's `media_key`: the row's (id, media_type); a row without a
+    /// media type is a movie.
+    pub fn key(&self) -> TitleKey {
+        let mt = self
+            .media_type
+            .as_deref()
+            .filter(|m| !m.is_empty())
+            .unwrap_or("movie");
+        (self.id, mt.to_string())
+    }
+
     /// TMDB behavioral rank (`via="tmdb"` rows carry it).
     pub fn tmdb_rank(&self) -> Option<i64> {
         self.tmdb_rank
@@ -293,10 +308,11 @@ pub async fn generate_candidates(
         )
         .await?
     };
-    let mut seen: std::collections::HashSet<i64> = cands.iter().map(|c| c.id).collect();
+    let mut seen: std::collections::HashSet<TitleKey> =
+        cands.iter().map(CandidateRow::key).collect();
     for r in &q_rows {
         let c = CandidateRow::from_recall_row(r)?;
-        if seen.insert(c.id) {
+        if seen.insert(c.key()) {
             cands.push(c);
         }
     }
@@ -305,7 +321,7 @@ pub async fn generate_candidates(
 }
 
 /// One enrichment bundle — the per-candidate dict shape of
-/// `enrich_candidates_batch`.
+/// `enrich_by_key`.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Enrichment {
     pub director: Option<String>,
@@ -325,131 +341,114 @@ pub struct Enrichment {
     pub emotional_arc: Vec<String>,
 }
 
-/// `enrich_candidates_batch` — director/writer/composer/dp/cast/
-/// keywords/companies/networks/collection/language/narrative for many
-/// candidates in batched queries.
+/// The two parameters every enrichment statement takes: the ids and,
+/// aligned with them, the media types.
+fn key_binds(keys: &[TitleKey]) -> [(&'static str, Bind); 2] {
+    [
+        ("ids", Bind::I64Array(keys.iter().map(|k| k.0).collect())),
+        ("mts", Bind::TextArray(keys.iter().map(|k| k.1.clone()).collect())),
+    ]
+}
+
+/// The (media_id, media_type) a row of those statements is about.
+fn row_key(r: &sqlx::postgres::PgRow, id_column: &str) -> Result<TitleKey, DbError> {
+    Ok((
+        row::opt_i64(r, id_column)?.unwrap_or_default(),
+        row::opt_text(r, "media_type")?.unwrap_or_default(),
+    ))
+}
+
+/// `enrich_by_key` — director/writer/composer/dp/cast/keywords/
+/// companies/networks/collection/language/narrative for many titles in
+/// batched queries, by (tmdb_id, media_type): a movie and a series that
+/// share an id are two entries, each with its own data. Every key asked
+/// for is in the answer.
 ///
 /// Degrade: keywords and cinematic tolerate a MISSING TABLE (channel
 /// off in place); everything else must exist.
-pub async fn enrich_candidates_batch(
+pub async fn enrich_by_key(
     db: &Db,
-    candidate_ids: &[i64],
-    media_types: Option<&[String]>,
-) -> Result<HashMap<i64, Enrichment>, DbError> {
-    if candidate_ids.is_empty() {
-        return Ok(HashMap::new());
-    }
-
-    let mut out: HashMap<i64, Enrichment> = candidate_ids
+    keys: &[TitleKey],
+) -> Result<HashMap<TitleKey, Enrichment>, DbError> {
+    let mut out: HashMap<TitleKey, Enrichment> = keys
         .iter()
-        .map(|id| (*id, Enrichment::default()))
+        .map(|key| (key.clone(), Enrichment::default()))
         .collect();
+    if out.is_empty() {
+        return Ok(out);
+    }
+    let binds = key_binds(keys);
 
     // Batch: directors — names for display/string-fallback plus the
     // person_id array the scoring layer matches on.
-    let director_sql = if media_types.is_some() {
-        r#"
-                SELECT c.media_id,
-                       MIN(p.name) as director,
-                       ARRAY_AGG(c.person_id) as director_ids
-                FROM {t_tmdb_crew} c
-                JOIN {t_tmdb_people} p ON c.person_id = p.id
-                WHERE (c.media_id, c.media_type) IN (
-                          SELECT * FROM unnest($1::bigint[], $2::text[])
-                      )
-                  AND c.job IN ('Director', 'Creator')
-                GROUP BY c.media_id
-                "#
-    } else {
-        r#"
-                SELECT c.media_id,
-                       MIN(p.name) as director,
-                       ARRAY_AGG(c.person_id) as director_ids
-                FROM {t_tmdb_crew} c
-                JOIN {t_tmdb_people} p ON c.person_id = p.id
-                WHERE c.media_id = ANY($1::bigint[])
-                  AND c.job IN ('Director', 'Creator')
-                GROUP BY c.media_id
-                "#
-    };
-    let director_binds: Vec<(&'static str, Bind)> = match media_types {
-        Some(mts) => vec![
-            ("ids", Bind::I64Array(candidate_ids.to_vec())),
-            ("mts", Bind::TextArray(mts.to_vec())),
-        ],
-        None => vec![("ids", Bind::I64Array(candidate_ids.to_vec()))],
-    };
-    for r in db.fetch(director_sql, &director_binds).await? {
-        let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
-        let e = out.entry(mid).or_default();
+    const DIRECTOR_SQL: &str = r#"
+            SELECT c.media_id, c.media_type,
+                   MIN(p.name) as director,
+                   ARRAY_AGG(c.person_id) as director_ids
+            FROM {t_tmdb_crew} c
+            JOIN {t_tmdb_people} p ON c.person_id = p.id
+            WHERE (c.media_id, c.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
+              AND c.job IN ('Director', 'Creator')
+            GROUP BY c.media_id, c.media_type
+            "#;
+    for r in db.fetch(DIRECTOR_SQL, &binds).await? {
+        let e = out.entry(row_key(&r, "media_id")?).or_default();
         e.director = row::opt_text(&r, "director")?;
         e.director_ids = row::opt_i64_array(&r, "director_ids")?.unwrap_or_default();
     }
 
     // Batch: writers (person_ids for the writer-DNA match)
-    let writer_sql = if media_types.is_some() {
-        r#"
-                SELECT c.media_id, ARRAY_AGG(DISTINCT c.person_id) as writer_ids
-                FROM {t_tmdb_crew} c
-                WHERE (c.media_id, c.media_type) IN (
-                          SELECT * FROM unnest($1::bigint[], $2::text[])
-                      )
-                  AND c.job = 'Writer'
-                GROUP BY c.media_id
-                "#
-    } else {
-        r#"
-                SELECT c.media_id, ARRAY_AGG(DISTINCT c.person_id) as writer_ids
-                FROM {t_tmdb_crew} c
-                WHERE c.media_id = ANY($1::bigint[])
-                  AND c.job = 'Writer'
-                GROUP BY c.media_id
-                "#
-    };
-    for r in db.fetch(writer_sql, &director_binds).await? {
-        let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
-        out.entry(mid).or_default().writer_ids =
+    const WRITER_SQL: &str = r#"
+            SELECT c.media_id, c.media_type,
+                   ARRAY_AGG(DISTINCT c.person_id) as writer_ids
+            FROM {t_tmdb_crew} c
+            WHERE (c.media_id, c.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
+              AND c.job = 'Writer'
+            GROUP BY c.media_id, c.media_type
+            "#;
+    for r in db.fetch(WRITER_SQL, &binds).await? {
+        out.entry(row_key(&r, "media_id")?).or_default().writer_ids =
             row::opt_i64_array(&r, "writer_ids")?.unwrap_or_default();
     }
 
     // Batch: composer + cinematographer ids (cinematic DNA beyond the
     // director — the visual/audio language of a body of work)
     const DNA_SQL: &str = r#"
-            SELECT c.media_id,
+            SELECT c.media_id, c.media_type,
                    ARRAY_AGG(c.person_id) FILTER (WHERE c.job = 'Original Music Composer')
                        AS composer_ids,
                    ARRAY_AGG(c.person_id) FILTER (WHERE c.job = 'Director of Photography')
                        AS dp_ids
             FROM {t_tmdb_crew} c
-            WHERE c.media_id = ANY($1::bigint[])
+            WHERE (c.media_id, c.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
               AND c.job IN ('Original Music Composer', 'Director of Photography')
-            GROUP BY c.media_id
+            GROUP BY c.media_id, c.media_type
             "#;
-    for r in db
-        .fetch(DNA_SQL, &[("ids", Bind::I64Array(candidate_ids.to_vec()))])
-        .await?
-    {
-        let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
-        let e = out.entry(mid).or_default();
+    for r in db.fetch(DNA_SQL, &binds).await? {
+        let e = out.entry(row_key(&r, "media_id")?).or_default();
         e.composer_ids = row::opt_i64_array(&r, "composer_ids")?.unwrap_or_default();
         e.dp_ids = row::opt_i64_array(&r, "dp_ids")?.unwrap_or_default();
     }
 
-    // Batch: cast (top 5 per movie, ordered) — names for display,
+    // Batch: cast (top 5 per title, ordered) — names for display,
     // person_ids for transliteration-proof similarity.
     const CAST_SQL: &str = r#"
-            SELECT c.media_id, p.name, c.person_id
+            SELECT c.media_id, c.media_type, p.name, c.person_id
             FROM {t_tmdb_cast} c
             JOIN {t_tmdb_people} p ON c.person_id = p.id
-            WHERE c.media_id = ANY($1::bigint[])
+            WHERE (c.media_id, c.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
             ORDER BY c.cast_order ASC NULLS LAST
             "#;
-    for r in db
-        .fetch(CAST_SQL, &[("ids", Bind::I64Array(candidate_ids.to_vec()))])
-        .await?
-    {
-        let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
-        let e = out.entry(mid).or_default();
+    for r in db.fetch(CAST_SQL, &binds).await? {
+        let e = out.entry(row_key(&r, "media_id")?).or_default();
         if e.cast_list.len() < 5 {
             if let Some(name) = row::opt_text(&r, "name")? {
                 e.cast_list.push(name);
@@ -462,23 +461,18 @@ pub async fn enrich_candidates_batch(
 
     // Batch: keywords (graceful degradation if tables missing)
     const KEYWORDS_SQL: &str = r#"
-                SELECT mk.media_id, k.name
-                FROM {t_tmdb_media_keywords} mk
-                JOIN {t_tmdb_keywords} k ON mk.keyword_id = k.id
-                WHERE mk.media_id = ANY($1::bigint[])
-                "#;
-    match db
-        .fetch(
-            KEYWORDS_SQL,
-            &[("ids", Bind::I64Array(candidate_ids.to_vec()))],
-        )
-        .await
-    {
+            SELECT mk.media_id, mk.media_type, k.name
+            FROM {t_tmdb_media_keywords} mk
+            JOIN {t_tmdb_keywords} k ON mk.keyword_id = k.id
+            WHERE (mk.media_id, mk.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
+            "#;
+    match db.fetch(KEYWORDS_SQL, &binds).await {
         Ok(rows) => {
             for r in rows {
-                let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
                 if let Some(name) = row::opt_text(&r, "name")? {
-                    out.entry(mid).or_default().keywords.push(name);
+                    out.entry(row_key(&r, "media_id")?).or_default().keywords.push(name);
                 }
             }
         }
@@ -491,56 +485,42 @@ pub async fn enrich_candidates_batch(
 
     // Batch: production companies
     const COMPANY_SQL: &str = r#"
-            SELECT mc.media_id, pc.name
+            SELECT mc.media_id, mc.media_type, pc.name
             FROM {t_tmdb_media_companies} mc
             JOIN {t_tmdb_production_companies} pc ON mc.company_id = pc.id
-            WHERE mc.media_id = ANY($1::bigint[])
+            WHERE (mc.media_id, mc.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
             "#;
-    for r in db
-        .fetch(
-            COMPANY_SQL,
-            &[("ids", Bind::I64Array(candidate_ids.to_vec()))],
-        )
-        .await?
-    {
-        let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
+    for r in db.fetch(COMPANY_SQL, &binds).await? {
         if let Some(name) = row::opt_text(&r, "name")? {
-            out.entry(mid).or_default().companies.push(name);
+            out.entry(row_key(&r, "media_id")?).or_default().companies.push(name);
         }
     }
 
     // Batch: networks (TV)
     const NETWORK_SQL: &str = r#"
-            SELECT mn.media_id, n.name
+            SELECT mn.media_id, mn.media_type, n.name
             FROM {t_tmdb_media_networks} mn
             JOIN {t_tmdb_networks} n ON mn.network_id = n.id
-            WHERE mn.media_id = ANY($1::bigint[])
+            WHERE (mn.media_id, mn.media_type) IN (
+                      SELECT * FROM unnest($1::bigint[], $2::text[])
+                  )
             "#;
-    for r in db
-        .fetch(
-            NETWORK_SQL,
-            &[("ids", Bind::I64Array(candidate_ids.to_vec()))],
-        )
-        .await?
-    {
-        let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
+    for r in db.fetch(NETWORK_SQL, &binds).await? {
         if let Some(name) = row::opt_text(&r, "name")? {
-            out.entry(mid).or_default().networks.push(name);
+            out.entry(row_key(&r, "media_id")?).or_default().networks.push(name);
         }
     }
 
     // Batch: collection_ids + original_language (modality feature)
     const COLL_SQL: &str = r#"
-            SELECT id, collection_id, original_language
+            SELECT id, media_type, collection_id, original_language
             FROM {t_tmdb_media}
-            WHERE id = ANY($1::bigint[])
+            WHERE (id, media_type) IN (SELECT * FROM unnest($1::bigint[], $2::text[]))
             "#;
-    for r in db
-        .fetch(COLL_SQL, &[("ids", Bind::I64Array(candidate_ids.to_vec()))])
-        .await?
-    {
-        let id = row::opt_i64(&r, "id")?.unwrap_or_default();
-        let e = out.entry(id).or_default();
+    for r in db.fetch(COLL_SQL, &binds).await? {
+        let e = out.entry(row_key(&r, "id")?).or_default();
         e.collection_id = row::opt_i64(&r, "collection_id")?;
         e.original_language = row::opt_text(&r, "original_language")?;
     }
@@ -548,22 +528,13 @@ pub async fn enrich_candidates_batch(
     // Batch: cinematic structure tags (narrative/pacing/emotional_arc)
     // for the narrative-match + mood features. Graceful when enrichment
     // is partial.
-    const CIN_SQL: &str = r#"
-                SELECT media_id, narrative_complexity, pacing, emotional_arc
-                FROM {t_tmdb_cinematic}
-                WHERE media_id = ANY($1::bigint[])
-                "#;
-    match db
-        .fetch(CIN_SQL, &[("ids", Bind::I64Array(candidate_ids.to_vec()))])
-        .await
-    {
-        Ok(rows) => {
-            for r in rows {
-                let mid = row::opt_i64(&r, "media_id")?.unwrap_or_default();
-                let e = out.entry(mid).or_default();
-                e.narrative = row::opt_text(&r, "narrative_complexity")?;
-                e.pacing = row::opt_text(&r, "pacing")?;
-                e.emotional_arc = row::opt_text_array(&r, "emotional_arc")?.unwrap_or_default();
+    match crate::info::cinematic_tags(db, keys).await {
+        Ok(tags) => {
+            for (key, (narrative, pacing, arc)) in tags {
+                let e = out.entry(key).or_default();
+                e.narrative = narrative;
+                e.pacing = pacing;
+                e.emotional_arc = arc;
             }
         }
         Err(e) => match e.into_degraded("cinematic") {

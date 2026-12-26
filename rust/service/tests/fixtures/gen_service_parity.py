@@ -22,9 +22,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
 sys.path.insert(0, str(REPO_ROOT))
+sys.path.insert(0, str(REPO_ROOT / "tests" / "integration"))
 
 import asyncpg  # noqa: E402
 
+import shared_id_titles  # noqa: E402
 from cine_rec_engine import service as svc_mod  # noqa: E402
 from cine_rec_engine import config as _cfg  # noqa: E402
 from cine_rec_engine.config import (  # noqa: E402
@@ -117,6 +119,9 @@ async def main() -> None:
         fs_mod._get_cache = _no_cache
 
         picks = await pick_seeds(pool)
+        # two titles that share an id, for the shared_id_* cases; they
+        # stay in the database, for the replay to find
+        await shared_id_titles.add(pool, EMBEDDING_COLUMN)
         async def uvec_of(user):
             from cine_rec_engine.user_vector import load_user_vector
             return await load_user_vector(pool, user, None)
@@ -146,6 +151,12 @@ async def main() -> None:
              "filters": {"year_min": 2000, "genre_ids": [picks["genre"]]}},
             {"name": "cross_media_tv_seed", "seeds": [(picks["tv"], "tv")],
              "allow_cross_media": True, "limit": 30},
+            # movie 69557 and tv 69557 in one catalog: with the first only
+            # the movie is a candidate, with the second both are
+            {"name": "shared_id_one", "seeds": [(shared_id_titles.SEED, "movie")]},
+            {"name": "shared_id_both",
+             "seeds": [(shared_id_titles.SEED, "movie"), (picks["tv"], "tv")],
+             "allow_cross_media": True, "limit": None},
             {"name": "recommend_910001_core", "seeds": plan_seeds,
              "limit": 30, "uvec_extra": ([f for f in uvec], 60)},
         ]
@@ -175,6 +186,11 @@ async def main() -> None:
                 extra_limit=uvec_extra[1] if uvec_extra else 60,
             )
             assert len(results) > 0, f"case {case['name']}: EMPTY — n>0 rule"
+            shared = {r["media_type"] for r in results
+                      if r["tmdb_id"] == shared_id_titles.SHARED}
+            expected = {"shared_id_one": {"movie"}, "shared_id_both": {"movie", "tv"}}
+            assert shared == expected.get(case["name"], shared), (
+                f"case {case['name']}: 69557 came back as {shared}")
             # ACTIVITY GATE: the embedding channels must be LIVE — a
             # silently degraded cosine_sim is the double-degenerate
             # false-parity the review caught

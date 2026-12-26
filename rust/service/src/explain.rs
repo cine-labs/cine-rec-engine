@@ -6,7 +6,7 @@ use std::collections::HashMap;
 
 use cine_rec_db::executor::{Db, DbError};
 use cine_rec_db::info::SeedInfo;
-use cine_rec_db::recall::enrich_candidates_batch;
+use cine_rec_db::recall::{enrich_by_key, TitleKey};
 use cine_rec_scoring::real::{entity_profile, vec_from_profiles};
 
 use crate::similar::{cand_entity, enrichment_entity, seed_entity, WeightLists};
@@ -167,33 +167,31 @@ pub type WhyEntry = (Vec<String>, Vec<(String, f64)>);
 /// to empty on any read failure.
 pub async fn explain_results(
     db: &Db,
-    result_ids: &[(i64, String)],
-    genres_by_id: &HashMap<i64, Vec<String>>,
+    results: &[TitleKey],
+    genres_by_key: &HashMap<TitleKey, Vec<String>>,
     seed: &SeedInfo,
     weights: &WeightLists,
     weights_by_name: &HashMap<String, f64>,
-) -> Result<HashMap<i64, WhyEntry>, DbError> {
-    if result_ids.is_empty() {
+) -> Result<HashMap<TitleKey, WhyEntry>, DbError> {
+    if results.is_empty() {
         return Ok(HashMap::new());
     }
     // enrich candidates (degrade to empty per candidate)
-    let ids: Vec<i64> = result_ids.iter().map(|(id, _)| *id).collect();
-    let media: Vec<String> = result_ids.iter().map(|(_, mt)| mt.clone()).collect();
-    let enriched = enrich_candidates_batch(db, &ids, Some(&media)).await?;
+    let enriched = enrich_by_key(db, results).await?;
 
     let seed_ent = seed_entity(seed);
     let sp = entity_profile(&seed_ent, None, None);
     let empty_enrichment = Default::default();
-    let mut out: HashMap<i64, WhyEntry> = HashMap::new();
+    let mut out: HashMap<TitleKey, WhyEntry> = HashMap::new();
 
-    for (cid, mt) in result_ids {
-        let e = enriched.get(cid).unwrap_or(&empty_enrichment);
+    for key in results {
+        let e = enriched.get(key).unwrap_or(&empty_enrichment);
         let data_ent = enrichment_entity(e);
         // candidate Entity mirrors what Python's enriched dict carries;
         // the enriched row REPLACES the recall row wholesale there
-        let mut cand_ent = cand_entity(&cand_row_of(*cid, mt, genres_by_id));
+        let mut cand_ent = cand_entity(&cand_row_of(key, genres_by_key));
         cand_ent.director = e.director.clone();
-        let genres = genres_by_id.get(cid).cloned().unwrap_or_default();
+        let genres = genres_by_key.get(key).cloned().unwrap_or_default();
         let cp = entity_profile(&cand_ent, Some(&data_ent), Some(&genres));
         let vec = vec_from_profiles(
             &sp,
@@ -204,7 +202,7 @@ pub async fn explain_results(
             &weights.heuristic27,
         );
         out.insert(
-            *cid,
+            key.clone(),
             (
                 explain_features(&vec, weights_by_name, 3)
                     .into_iter()
@@ -219,11 +217,14 @@ pub async fn explain_results(
 
 /// minimal cand row carrier for the explain path (the results carry
 /// id/media_type/genres only; everything else the enrichment supplies)
-fn cand_row_of(cid: i64, mt: &str, genres_by_id: &HashMap<i64, Vec<String>>) -> cine_rec_db::recall::CandidateRow {
+fn cand_row_of(
+    key: &TitleKey,
+    genres_by_key: &HashMap<TitleKey, Vec<String>>,
+) -> cine_rec_db::recall::CandidateRow {
     cine_rec_db::recall::CandidateRow {
-        id: cid,
-        media_type: Some(mt.to_string()),
-        genres: genres_by_id.get(&cid).cloned().unwrap_or_default(),
+        id: key.0,
+        media_type: Some(key.1.clone()),
+        genres: genres_by_key.get(key).cloned().unwrap_or_default(),
         ..Default::default()
     }
 }
